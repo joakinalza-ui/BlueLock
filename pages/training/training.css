@@ -56,7 +56,6 @@ body{
     color:#cfe0ff;
 }
 .tr-turn b{ color:#fff; font-size:20px; }
-.tr-top-actions{ display:flex; gap:8px; }
 
 .tr-status{
     display:grid;
@@ -318,15 +317,6 @@ body{
 .tr-final-row .v{ font-variant-numeric:tabular-nums; }
 .tr-final-row .tr-medal{ min-width:26px; height:26px; font-size:11px; }
 .tr-final-tags{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; }
-
-/* generador de combustible */
-.tr-fuel-status{ font-size:14px; font-weight:800; color:#ffb04d; margin-bottom:2px; }
-.tr-fuel-since{ font-size:11px; color:var(--dim); margin-bottom:6px; }
-.tr-fuel-acc{ font-size:20px; font-weight:900; margin:8px 0 6px; font-variant-numeric:tabular-nums; }
-.tr-fuel-fill{ background:linear-gradient(90deg,#d9830f,#ffd66b); }
-.tr-fuel-fill.is-full{ background:linear-gradient(90deg,#35d07f,#9dffc4); }
-.tr-fuel-balance{ margin-top:12px; font-size:12px; color:var(--dim); }
-.tr-fuel-balance b{ color:#fff; }
 
 .tr-toast{
     position:fixed; left:50%; bottom:40px; transform:translateX(-50%);

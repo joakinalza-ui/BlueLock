@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Entrenamiento</title>
-    <link rel="stylesheet" href="training.css?v=2">
+    <link rel="stylesheet" href="training.css?v=3">
 </head>
 <body>
 
@@ -25,10 +25,6 @@
         <header class="tr-top">
             <a class="tr-back" href="../../index.html" aria-label="Volver"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
             <div class="tr-turn">Turno <b id="tr-turn">1</b> / 18</div>
-            <div class="tr-top-actions">
-                <button class="tr-icon-btn" id="tr-fuel-btn" type="button" aria-label="Generador de Combustible de Ego" title="Combustible de Ego">⛽</button>
-                <button class="tr-icon-btn" id="tr-sound-btn" type="button" aria-label="Sonido" title="Sonido">🔊</button>
-            </div>
         </header>
 
         <section class="tr-status">
@@ -103,26 +99,9 @@
         </div>
     </div>
 
-    <!-- Generador de Combustible de Ego (el de siempre) -->
-    <div class="tr-overlay" id="tr-fuel" hidden>
-        <div class="tr-modal">
-            <p class="tr-modal-kicker">Generador pasivo</p>
-            <h2>Combustible de Ego</h2>
-            <p class="tr-fuel-status" id="training-status">Inactiva</p>
-            <p class="tr-fuel-since" id="training-since" hidden></p>
-            <p class="tr-fuel-acc"><span id="training-accrued">0</span> / <span id="training-cap">1200</span></p>
-            <div class="tr-bar"><div class="tr-bar-fill tr-fuel-fill" id="training-progress-fill"></div></div>
-            <p class="tr-modal-text" id="training-hint">Inicia la generación para empezar a acumular Combustible de Ego.</p>
-            <button class="tr-primary" id="training-start-btn" type="button">Iniciar</button>
-            <button class="tr-primary" id="training-collect-btn" type="button" hidden>Recoger</button>
-            <p class="tr-fuel-balance">Combustible de Ego actual: <b id="training-balance">0</b></p>
-            <button class="tr-ghost" id="tr-fuel-close" type="button">Cerrar</button>
-        </div>
-    </div>
-
     <div id="training-toast" class="tr-toast" hidden></div>
 
-    <script src="training.js?v=2"></script>
+    <script src="training.js?v=3"></script>
 
 </body>
 </html>

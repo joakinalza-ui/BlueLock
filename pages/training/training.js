@@ -73,56 +73,6 @@ function fmt(n) { return Math.round(n).toLocaleString("es-ES"); }
 function clampStat(v) { return Math.max(0, Math.min(MAX_STAT, Math.round(v))); }
 
 // ---------------------------------------------------------------
-// Sonido (Web Audio, todo sintetizado)
-// ---------------------------------------------------------------
-const SOUND_KEY = "bl_training_sound";
-let audioCtx = null;
-let soundOn = localStorage.getItem(SOUND_KEY) !== "0";
-
-function getAudio() {
-    if (!soundOn) return null;
-    if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return null;
-        audioCtx = new Ctx();
-    }
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    return audioCtx;
-}
-
-function tone(freq, dur, type, vol, delay, slideTo) {
-    const ctx = getAudio();
-    if (!ctx) return;
-    const t0 = ctx.currentTime + (delay || 0);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.05);
-}
-
-const SFX = {
-    click() { tone(660, 0.07, "square", 0.06); },
-    up() { tone(523, 0.1, "triangle", 0.14); tone(659, 0.1, "triangle", 0.14, 0.08); tone(784, 0.16, "triangle", 0.14, 0.16); },
-    rest() { tone(392, 0.35, "sine", 0.12); tone(330, 0.45, "sine", 0.1, 0.25); tone(262, 0.6, "sine", 0.09, 0.5); },
-    fail() { tone(220, 0.25, "sawtooth", 0.12, 0, 90); tone(150, 0.3, "square", 0.08, 0.12, 70); },
-    motiv() { tone(440, 0.1, "square", 0.07); tone(587, 0.12, "square", 0.07, 0.09); tone(880, 0.18, "triangle", 0.1, 0.18); },
-    fanfare() {
-        [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.15, i * 0.12));
-        tone(1047, 0.7, "square", 0.07, 0.5);
-        tone(784, 0.7, "triangle", 0.1, 0.5);
-    },
-};
-
-function play(name) { if (soundOn && SFX[name]) SFX[name](); }
-
-// ---------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------
 let state = null;
@@ -339,22 +289,18 @@ function toast(text) {
 // Acciones
 // ---------------------------------------------------------------
 function checkRankUps(before) {
-    let fanfare = false;
     let gold = false;
     STATS.forEach((s) => {
         if (rankIndex(state.stats[s.key]) > rankIndex(before.stats[s.key])) {
-            fanfare = true;
             toast(`${s.name}: rango ${rankOf(state.stats[s.key])}`);
             if (rankIndex(state.stats[s.key]) >= 7) gold = true;
         }
     });
     const nowR = rating();
     if (rankIndex(nowR) > rankIndex(before.rating)) {
-        fanfare = true;
         toast(`¡Valoración global ${rankOf(nowR)}!`);
         if (rankIndex(nowR) >= 7) gold = true;
     }
-    if (fanfare) setTimeout(() => play("fanfare"), 250);
     if (gold) goldFlash();
 }
 
@@ -378,14 +324,12 @@ function doTrain(key) {
         state.energy = Math.max(0, state.energy - o.cost - 6);
         state.mood = Math.max(0, state.mood - 1);
         shake();
-        play("fail");
         floatText("¡Fallo!", "bad");
         if (small > 0) setTimeout(() => floatText(`+${fmt(small)} ${def.name}`, "info"), 220);
     } else {
         state.stats[key] = clampStat(state.stats[key] + pts);
         state.energy = Math.max(0, state.energy - o.cost);
         o.mates.forEach((i) => { state.cards[i].friend = Math.min(100, state.cards[i].friend + rand(9, 15)); });
-        play("up");
         floatText(`+${fmt(pts)} ${def.name}`);
         if (o.synergy) setTimeout(() => floatText("¡Sinergia!", "info"), 200);
         if (state.mood >= 2 && chance(0.25)) {
@@ -406,7 +350,6 @@ function doRest() {
     state.busy = true;
     const gain = rand(35, 55);
     state.energy = Math.min(100, state.energy + gain);
-    play("rest");
     floatText(`+${gain}% energía`, "info");
     if (state.mood < 3 && chance(0.35)) {
         state.mood += 1;
@@ -421,7 +364,6 @@ function doMotivate() {
     state.busy = true;
     if (state.mood < 3) state.mood += 1;
     state.energy = Math.min(100, state.energy + 15);
-    play("motiv");
     floatText(state.mood === 3 ? "¡FLOW!" : "Estado mental ▲", "info");
     setTimeout(() => floatText("+15% energía", "info"), 250);
     renderAll();
@@ -465,16 +407,13 @@ function openEvent() {
 
 function applyEventChoice(opt) {
     const before = snapshot();
-    play("click");
     $("tr-event").hidden = true;
     if (opt.tag) {
         if (!state.tags.includes(opt.tag)) state.tags.push(opt.tag);
         floatText(`★ ${opt.tag}`, "info");
-        play("up");
     } else {
         const list = opt.multi || [[opt.stat, opt.pts]];
         list.forEach(([k, p]) => { state.stats[k] = clampStat(state.stats[k] + p); });
-        play("up");
         list.forEach(([k, p], i) => setTimeout(() => floatText(`+${p} ${STATS.find((s) => s.key === k).name}`), i * 200));
     }
     state.busy = false;
@@ -496,67 +435,7 @@ function showFinal() {
     }).join("");
     $("tr-final-tags").innerHTML = state.tags.map((t) => `<span class="tr-tag">★ ${t}</span>`).join("");
     $("tr-final").hidden = false;
-    play("fanfare");
     if (rankIndex(r) >= 7) goldFlash();
-}
-
-// ---------------------------------------------------------------
-// Generador de Combustible de Ego (el pasivo de siempre)
-// ---------------------------------------------------------------
-let fuelTimer = null;
-
-function formatElapsed(ms) {
-    const totalMinutes = Math.floor(ms / 60000);
-    return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
-}
-
-function renderFuel() {
-    const statusEl = $("training-status");
-    const sinceEl = $("training-since");
-    const fillEl = $("training-progress-fill");
-    const startBtn = $("training-start-btn");
-    const collectBtn = $("training-collect-btn");
-    const active = isTrainingActive();
-    const capAmount = getTrainingCapAmount();
-    $("training-cap").textContent = capAmount.toLocaleString("es-ES");
-    $("training-balance").textContent = getEgoFuel().toLocaleString("es-ES");
-
-    if (!active) {
-        statusEl.textContent = "Inactiva";
-        sinceEl.hidden = true;
-        startBtn.hidden = false;
-        collectBtn.hidden = true;
-        $("training-accrued").textContent = "0";
-        fillEl.style.width = "0%";
-        fillEl.classList.remove("is-full");
-        $("training-hint").textContent = "Inicia la generación para empezar a acumular Combustible de Ego.";
-        return;
-    }
-    statusEl.textContent = "Generando";
-    sinceEl.hidden = false;
-    sinceEl.textContent = `Activa desde hace ${formatElapsed(Date.now() - getTrainingStart())}`;
-    startBtn.hidden = true;
-    collectBtn.hidden = false;
-    const accrued = getTrainingAccrued();
-    $("training-accrued").textContent = accrued.toLocaleString("es-ES");
-    fillEl.style.width = `${Math.min(100, (accrued / capAmount) * 100)}%`;
-    fillEl.classList.toggle("is-full", accrued >= capAmount);
-    collectBtn.disabled = accrued <= 0;
-    $("training-hint").textContent = accrued >= capAmount
-        ? "Has alcanzado el tope de acumulación. Recoge para seguir generando."
-        : `Genera ${getTrainingRatePerHour()} de Combustible de Ego por hora.`;
-}
-
-function openFuel() {
-    renderFuel();
-    $("tr-fuel").hidden = false;
-    clearInterval(fuelTimer);
-    fuelTimer = setInterval(renderFuel, 1000);
-}
-
-function closeFuel() {
-    $("tr-fuel").hidden = true;
-    clearInterval(fuelTimer);
 }
 
 // ---------------------------------------------------------------
@@ -586,30 +465,11 @@ function startRun() {
 document.addEventListener("DOMContentLoaded", () => {
     $("tr-train-grid").addEventListener("click", (e) => {
         const btn = e.target.closest(".tr-train");
-        if (btn && !btn.disabled) { play("click"); doTrain(btn.dataset.stat); }
+        if (btn && !btn.disabled) { doTrain(btn.dataset.stat); }
     });
-    $("tr-rest").addEventListener("click", () => { play("click"); doRest(); });
-    $("tr-motiv").addEventListener("click", () => { play("click"); doMotivate(); });
-    $("tr-again").addEventListener("click", () => { play("click"); startRun(); });
-
-    const soundBtn = $("tr-sound-btn");
-    const paintSound = () => { soundBtn.textContent = soundOn ? "🔊" : "🔇"; };
-    paintSound();
-    soundBtn.addEventListener("click", () => {
-        soundOn = !soundOn;
-        localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0");
-        paintSound();
-        play("click");
-    });
-
-    $("tr-fuel-btn").addEventListener("click", () => { play("click"); openFuel(); });
-    $("tr-fuel-close").addEventListener("click", closeFuel);
-    $("training-start-btn").addEventListener("click", () => { startTraining(); renderFuel(); });
-    $("training-collect-btn").addEventListener("click", () => {
-        const amount = collectTraining();
-        renderFuel();
-        if (amount > 0) toast(`+${amount} Combustible de Ego`);
-    });
+    $("tr-rest").addEventListener("click", doRest);
+    $("tr-motiv").addEventListener("click", doMotivate);
+    $("tr-again").addEventListener("click", startRun);
 
     startRun();
 });
