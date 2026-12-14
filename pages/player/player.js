@@ -9,7 +9,10 @@ function renderHero() {
     img.src = resolveAssetPath(spritePath);
     img.alt = character.name;
     img.setAttribute("data-real-sprite", String(hasRealSprite));
-    img.parentElement.classList.toggle("is-action", isActionArt(character.sprite));
+    const hero = document.getElementById("player-hero");
+    hero.classList.toggle("is-action", isActionArt(character.sprite));
+    hero.setAttribute("data-el", character.element);
+    document.getElementById("player-mark").textContent = character.equipoOriginal || "";
 
     const positionEl = document.getElementById("player-hero-position");
     positionEl.textContent = character.position;
@@ -20,19 +23,23 @@ function renderHero() {
 
     const elementIcon = PLAYER_DETAIL_ELEMENT_ICONS[character.element] || "";
     document.getElementById("player-element").textContent = `${elementIcon} ${character.element}`;
-    document.getElementById("player-element").setAttribute("data-el", character.element);
 
     document.getElementById("player-level").textContent = isCharacterUnlocked(character)
-        ? `Nv. ${getCharacterLevel(character.id)} / ${getLevelCap(character)}`
-        : "Bloqueado";
+        ? getCharacterLevel(character.id)
+        : "🔒";
 
     document.getElementById("player-team").textContent = character.equipoOriginal
         ? `Equipo ${character.equipoOriginal}`
-        : "Equipo: Sin asignar";
+        : "Sin equipo";
 }
 
 function renderStats() {
-    document.getElementById("player-stats").innerHTML = buildStatBarsMarkup(character);
+    const stats = getCharacterStatsAtLevel(character);
+    document.getElementById("player-stats").innerHTML = Object.keys(PLAYER_DETAIL_STAT_LABELS).map((key) => {
+        const value = stats[key] || 0;
+        const width = Math.min(100, (value / STAT_BAR_MAX) * 100);
+        return `<div class="pf-stat"><span>${PLAYER_DETAIL_STAT_LABELS[key]}</span><b>${value}</b><i style="--w:${width}%"></i></div>`;
+    }).join("");
 }
 
 // Las habilidades con las que empieza a entrenar; la multicolor sube
@@ -71,22 +78,14 @@ function refreshPlayer() {
     renderPassives();
     renderTechniques();
     renderLevelUpSection();
-    fitPlayerScreenToViewport();
 }
 
-// Copias repetidas: suben el tope de nivel (solo informativo, se
-// consiguen en el Gacha, el Mapa de Fichajes o con comodines).
-function renderCopiesSection() {
-    const section = document.getElementById("player-copies-section");
-    section.hidden = !isCharacterUnlocked(character);
-    if (section.hidden) return;
-
-    const copies = getCharacterCopies(character.id);
-    document.getElementById("player-copies-current").textContent = `Copias repetidas ${copies} / ${COPIES_MAX}`;
-    document.getElementById("player-copies-cap").textContent = `Tope Nv. ${getLevelCap(character)}`;
-    document.getElementById("player-copies-hint").textContent = copies >= COPIES_MAX
-        ? "Tope máximo conseguido."
-        : `Con la próxima copia el tope sube a ${getLevelCap(character, copies + 1)}${copies === 0 ? " y consigues su 3ª carta" : ""}.`;
+// Copias repetidas: no suben el nivel; mejoran su multicolor y su ayuda
+// como apoyo.
+function renderCopiesNote() {
+    const note = document.getElementById("player-copies-note");
+    note.hidden = !isCharacterUnlocked(character);
+    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una mejora su habilidad multicolor y su bono como apoyo; la primera le da su 3ª carta.`;
 }
 
 function renderTechniques() {
@@ -100,10 +99,10 @@ function renderTechniques() {
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
-function getAffordableLevels(level, cap, coins) {
+function getAffordableLevels(level, coins) {
     let levels = 0;
     let cost = 0;
-    while (level + levels < cap && cost + getLevelUpCost(level + levels) <= coins) {
+    while (level + levels < LEVEL_MAX && cost + getLevelUpCost(level + levels) <= coins) {
         cost += getLevelUpCost(level + levels);
         levels++;
     }
@@ -118,49 +117,44 @@ function levelUpBy(levels, cost) {
     refreshPlayer();
 }
 
-// Cualquier jugador conseguido puede subir, hasta su tope.
+// Cualquier jugador conseguido sube con monedas, hasta LEVEL_MAX.
 function renderLevelUpSection() {
     const section = document.getElementById("player-levelup-section");
+    const wallet = document.getElementById("player-wallet");
     section.hidden = !isCharacterUnlocked(character);
+    wallet.hidden = section.hidden;
     if (section.hidden) return;
 
     const level = getCharacterLevel(character.id);
-    const cap = getLevelCap(character);
     const coins = getEgoFuel();
     const btn = document.getElementById("player-levelup-btn");
     const maxBtn = document.getElementById("player-levelup-max-btn");
+    const coin = `<img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas">`;
+    const format = (n) => n.toLocaleString("es-ES");
 
-    document.getElementById("player-levelup-current").textContent = `Nv. ${level} / ${cap}`;
-    document.getElementById("player-levelup-fuel").textContent = `💰 ${coins.toLocaleString("es-ES")} monedas`;
+    document.getElementById("player-levelup-fuel").textContent = `${format(coins)} monedas`;
+    btn.onclick = null;
+    btn.disabled = true;
+    maxBtn.hidden = true;
 
-    if (level >= cap) {
-        document.getElementById("player-levelup-cost").textContent =
-            cap >= LEVEL_MAX ? "" : "Consigue otra copia para subir el tope.";
-        btn.textContent = cap >= LEVEL_MAX ? "Nivel máximo" : "Tope alcanzado";
-        btn.disabled = true;
-        btn.onclick = null;
-        maxBtn.hidden = true;
+    if (level >= LEVEL_MAX) {
+        btn.textContent = "Nivel máximo";
         return;
     }
 
     const cost = getLevelUpCost(level);
-    document.getElementById("player-levelup-cost").textContent = `Coste: 💰 ${cost.toLocaleString("es-ES")}`;
-
     if (coins < cost) {
-        btn.textContent = `Faltan 💰 ${(cost - coins).toLocaleString("es-ES")}`;
-        btn.disabled = true;
-        btn.onclick = null;
-        maxBtn.hidden = true;
+        btn.innerHTML = `Faltan ${coin} ${format(cost - coins)}`;
         return;
     }
 
-    btn.textContent = "Subir 1 nivel";
     btn.disabled = false;
+    btn.innerHTML = `+1 nivel ${coin} ${format(cost)}`;
     btn.onclick = () => levelUpBy(1, cost);
 
-    const max = getAffordableLevels(level, cap, coins);
+    const max = getAffordableLevels(level, coins);
     maxBtn.hidden = max.levels < 2;
-    maxBtn.textContent = `Subir ${max.levels} (💰 ${max.cost.toLocaleString("es-ES")})`;
+    maxBtn.innerHTML = `+${max.levels} niveles ${coin} ${format(max.cost)}`;
     maxBtn.onclick = () => levelUpBy(max.levels, max.cost);
 }
 
@@ -180,25 +174,9 @@ function initTabs() {
             document.querySelectorAll(".player-tab-panel").forEach((panel) => {
                 panel.hidden = panel.dataset.tabPanel !== tab.dataset.tab;
             });
-            fitPlayerScreenToViewport();
+            document.querySelector(".pf-body").scrollTop = 0;
         });
     });
-}
-
-// La ficha no hace scroll nunca (ver comentario en player.css sobre
-// #player-viewport/#player-screen): si el contenido natural no cabe en
-// el alto disponible, se encoge entero con transform:scale() desde
-// arriba — el ancho vuelve a quedar centrado solo porque el origen es
-// "top center". reset a scale(1) primero para medir el alto SIN
-// encoger (si no, un encogido previo falsearía la medida siguiente).
-function fitPlayerScreenToViewport() {
-    const viewport = document.getElementById("player-viewport");
-    const screen = document.getElementById("player-screen");
-    screen.style.transform = "";
-    const available = viewport.clientHeight;
-    const needed = screen.scrollHeight;
-    const scale = needed > available ? available / needed : 1;
-    screen.style.transform = scale < 1 ? `scale(${scale})` : "";
 }
 
 // El botón contextual (Cambiar jugador) refleja
@@ -241,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStats();
     renderPassives();
     renderTrainingInfo();
-    renderCopiesSection();
+    renderCopiesNote();
     renderTechniques();
     renderLevelUpSection();
     renderLockedSection();
@@ -253,6 +231,4 @@ document.addEventListener("DOMContentLoaded", () => {
     initTabs();
     initActionButton();
     initBackButton();
-    fitPlayerScreenToViewport();
-    window.addEventListener("resize", fitPlayerScreenToViewport);
 });

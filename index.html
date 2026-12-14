@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <style>*{touch-action:manipulation;}</style>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="assets/ui/apple-touch-icon.png">
@@ -17,7 +17,7 @@
 
     <link rel="icon" type="image/png" href="assets/icons/favicon.png">
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 
 <body>
@@ -27,14 +27,16 @@
     <script src="js/characters-data.js"></script>
 
     <div id="home">
-        <div id="brand-badge">
-            <img id="brand-badge-icon" src="assets/ui/kakin-logo.webp" alt="">
-            <span id="player-name-display"></span>
-        </div>
-        <div id="currency-badge">
-            <img id="currency-badge-icon" src="assets/ui/diamantes-badge.webp" alt="">
-            <span id="diamond-count-display">0</span>
-        </div>
+        <header id="home-topbar">
+            <div id="brand-badge">
+                <img src="assets/ui/blue-logo.png" alt="">
+                <span id="player-name-display"></span>
+            </div>
+            <div class="home-wallet">
+                <span class="home-coin"><img src="assets/icons/diamond.svg" alt="Diamantes"><b id="diamond-count-display">0</b></span>
+                <span class="home-coin"><img src="assets/icons/coin.svg" alt="Monedas"><b id="coin-count-display">0</b></span>
+            </div>
+        </header>
         <div id="missions-wrap">
             <img id="missions-badge" src="assets/ui/misiones-logo.webp" alt="Misiones">
             <span id="missions-notification-dot" hidden></span>

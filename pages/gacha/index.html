@@ -32,14 +32,14 @@
                 <a class="gacha-back" href="../../index.html" aria-label="Volver"><span class="gacha-back-arrow"></span></a>
                 <h1>Gacha</h1>
                 <span class="info-icon" tabindex="0">ⓘ
-                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca la garantía: al llegar al máximo, la siguiente tirada asegura un ★3. Cada copia repetida de un jugador sube 10 niveles su tope (de 60 hasta 100).</span>
+                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca la garantía: al llegar al máximo, la siguiente tirada asegura un ★3. Cada copia repetida mejora su habilidad multicolor y su ayuda como apoyo; la primera le da su 3ª carta.</span>
                 </span>
                 <span class="ticket-counter" id="ticket-counter">
                     <span class="ticket-icon">🎫</span>
                     <span id="ticket-count">0</span>
                 </span>
                 <span class="diamond-counter">
-                    <span class="diamond-icon"><img src="../../assets/ui/diamond-icon.webp" alt=""></span>
+                    <span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span>
                     <span id="diamond-count">0</span>
                 </span>
             </header>
@@ -78,11 +78,11 @@
                 <div class="pull-buttons">
                     <button class="pull-btn pull-btn-x1" id="pull-x1-btn" type="button">
                         <span class="pull-btn-title">INVOCAR x1</span>
-                        <span class="pull-btn-cost" id="pull-x1-cost"><span class="diamond-icon"><img src="../../assets/ui/diamond-icon.webp" alt=""></span> 300</span>
+                        <span class="pull-btn-cost" id="pull-x1-cost"><span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 300</span>
                     </button>
                     <button class="pull-btn pull-btn-x10" id="pull-x10-btn" type="button">
                         <span class="pull-btn-title">INVOCAR x10</span>
-                        <span class="pull-btn-cost" id="pull-x10-cost"><span class="diamond-icon"><img src="../../assets/ui/diamond-icon.webp" alt=""></span> 2.700</span>
+                        <span class="pull-btn-cost" id="pull-x10-cost"><span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 2.700</span>
                         <span class="pull-btn-guarantee-ribbon" id="pull-x10-guarantee" hidden>★3 GARANTIZADO</span>
                     </button>
                 </div>
@@ -154,7 +154,7 @@
         <div class="gacha-modal essence-shop-modal">
             <button class="gacha-modal-close" id="exchange-shop-close" type="button" aria-label="Cerrar">×</button>
             <p class="gacha-modal-title">Tienda de Intercambio</p>
-            <p class="essence-shop-hint">Los comodines salen de copias de jugadores que ya tienen el tope en 100. Gástalos para subir 10 niveles el tope de otro.</p>
+            <p class="essence-shop-hint">Los comodines salen de copias de jugadores que ya tienen todas las suyas. Gástalos para dar una copia a otro.</p>
             <div class="points-shop-balance">
                 <span class="points-shop-balance-icon">✨</span>
                 <span id="exchange-shop-balance-value">0</span>
@@ -168,7 +168,7 @@
     <div id="points-shop-toast" class="points-shop-toast" hidden></div>
     <div id="exchange-shop-toast" class="points-shop-toast" hidden></div>
 
-    <script src="gacha.js?v=6"></script>
+    <script src="gacha.js?v=7"></script>
 
 </body>
 </html>

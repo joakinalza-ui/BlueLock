@@ -19,7 +19,7 @@ function buildPlayerCardMarkup(character) {
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${owned ? buildCopyBadgeMarkup(character.id) : '<span class="player-card-lock">🔒</span>'}
+            ${owned ? "" : '<span class="player-card-lock">🔒</span>'}
             <span class="player-card-position" data-position="${character.position}">${character.position}</span>
         </span>
         ${upgradeBadge}

@@ -33,108 +33,43 @@ body{
 
 }
 
-/* Logo/badge superior izquierdo, por encima del fondo. Contenedor
-   (mismo sitio/tamaño que tenía antes la imagen sola) + icono a
-   tamaño completo dentro + nombre de jugador editable, colocado en el
-   hueco de texto de la pastilla (medido por píxeles sobre
-   kakin-logo.png: la pastilla ocupa 13.61%-90.23% horizontal y
-   33.98%-60.55% vertical del archivo). */
-
-#brand-badge{
-
+/* Barra superior: nombre a la izquierda, diamantes y monedas a la
+   derecha, por debajo de la barra de estado del móvil. */
+#home-topbar{
     position:absolute;
-    top:-55px;
-    left:-32px;
-
-    width:238px;
-    height:auto;
-
+    top:max(12px, env(safe-area-inset-top));
+    left:12px;
+    right:12px;
     z-index:10;
-
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font-family:system-ui, -apple-system, "Segoe UI", sans-serif;
+    color:#fff;
 }
-
-#brand-badge-icon{
-
-    display:block;
-    width:100%;
-    height:auto;
-
+#brand-badge, .home-coin{
+    display:flex;
+    align-items:center;
+    height:38px;
+    border-radius:19px;
+    background:rgba(8,13,28,0.82);
+    border:1px solid rgba(96,165,250,0.45);
+    box-shadow:0 4px 14px rgba(0,0,0,0.4);
 }
-
+#brand-badge{ gap:8px; padding:0 14px 0 6px; min-width:0; }
+#brand-badge img{ width:28px; height:28px; object-fit:contain; flex-shrink:0; }
 #player-name-display{
-
-    position:absolute;
-    left:40%;
-    right:11%;
-    top:33.98%;
-    height:26.57%;
-
-    display:flex;
-    align-items:center;
-
-    color:#fff;
-    font-family:sans-serif;
-    font-weight:700;
-    font-size:1.3rem;
-    line-height:1;
-    padding:0;
-
+    font-size:14px;
+    font-weight:800;
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
-
 }
-
-/* Contador de diamantes superior derecho, por encima del fondo */
-
-#currency-badge{
-
-    position:absolute;
-    top:-58px;
-    right:-50px;
-
-    width:270px;
-    height:auto;
-
-    z-index:10;
-
-}
-
-#currency-badge-icon{
-
-    display:block;
-    width:100%;
-    height:auto;
-
-}
-
-/* Contador real de diamantes, superpuesto sobre el hueco vacío que deja
-   diamantes-badge.png (misma técnica que #player-name-display sobre
-   kakin-logo.png): la pastilla vacía ocupa aprox. 43%-75% horizontal y
-   36%-55% vertical del archivo. */
-
-#diamond-count-display{
-
-    position:absolute;
-    left:43%;
-    right:25%;
-    top:36%;
-    height:19%;
-
-    display:flex;
-    align-items:center;
-
-    color:#fff;
-    font-family:sans-serif;
-    font-weight:900;
-    font-size:26px;
-    line-height:1;
-
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-
-}
+.home-wallet{ display:flex; gap:6px; flex-shrink:0; }
+.home-coin{ gap:6px; padding:0 12px 0 8px; }
+.home-coin img{ width:20px; height:20px; }
+.home-coin b{ font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 
 /* Icono de misiones, debajo del contador de diamantes. #missions-wrap
    ocupa el mismo sitio/tamaño que tenía antes la imagen sola; dentro,
@@ -146,7 +81,7 @@ body{
 #missions-wrap{
 
     position:absolute;
-    top:64px;
+    top:calc(max(12px, env(safe-area-inset-top)) + 48px);
     right:5px;
 
     width:70px;
@@ -442,7 +377,7 @@ body{
 
     position:absolute;
     right:16px;
-    bottom:95px;
+    bottom:calc(95px + env(safe-area-inset-bottom));
 
     width:52px;
     height:52px;
@@ -471,7 +406,7 @@ body{
 #bottom-menu{
 
     position:absolute;
-    bottom:-120px;
+    bottom:calc(-120px + env(safe-area-inset-bottom));
     left:49%;
     transform:translateX(-50%);
 

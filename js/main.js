@@ -547,8 +547,7 @@ function isInQuinteto(characterId) {
 }
 
 // Cada jugador tiene su PROPIO nivel (como en Blue Lock PWC): sube con
-// Monedas y lo conserva esté o no en el Quinteto. El tope depende de su
-// rareza no: lo marcan sus copias repetidas (ver getLevelCap).
+// Monedas, hasta LEVEL_MAX, y lo conserva juegue o no.
 const CHARACTER_LEVELS_KEY = "bl_character_levels";
 
 function getCharacterLevels() {
@@ -1156,15 +1155,14 @@ function sumStats(stats) {
     return Object.values(stats).reduce((total, value) => total + value, 0);
 }
 
-// Copias repetidas (como el "límite" de PWC): el primer ejemplar deja
-// subir hasta el nivel 60 y cada copia repetida sube el tope 10
-// niveles, hasta 100. También sube su Pasiva Única.
+// Copias repetidas: no influyen en el nivel. Suben su Pasiva Única y su
+// ayuda como apoyo, y la primera le da su 3ª carta.
 const COPIES_MAX = 4;
 const CHARACTER_COPIES_KEY = "bl_character_copies";
 
 // Las copias que sobran (a partir de la 5ª) se convierten en comodines,
-// que se gastan en la Tienda de Intercambio (gacha.js) para subir el
-// tope de cualquier otro jugador.
+// que se gastan en la Tienda de Intercambio (gacha.js) para dar una
+// copia a cualquier otro jugador.
 const WILDCARDS_KEY = "bl_exchange_essence";
 const WILDCARD_VALUE_BY_RARITY = { 1: 1, 2: 2, 3: 25 };
 const WILDCARD_COST_BY_RARITY = { 1: 5, 2: 10, 3: 50 };
@@ -1207,23 +1205,6 @@ function spendWildcards(amount) {
     return true;
 }
 
-// Pastilla "+N" de las cartas de jugador: cuántas copias repetidas
-// tiene (no se pinta si no tiene ninguna). overrideCopies es para las
-// cartas de RIVAL, que van con las copias fijas del partido.
-const COPY_BADGE_COLORS = [
-    { bg: "#34D399", text: "#064e3b" },
-    { bg: "#38BDF8", text: "#03293f" },
-    { bg: "#A78BFA", text: "#2e1065" },
-    { bg: "#FACC15", text: "#3a2e00" },
-];
-
-function buildCopyBadgeMarkup(characterId, overrideCopies) {
-    const copies = overrideCopies !== undefined ? overrideCopies : getCharacterCopies(characterId);
-    if (copies < 1) return "";
-    const colors = COPY_BADGE_COLORS[Math.min(COPIES_MAX, copies) - 1];
-    return `<span class="player-card-awakening" style="background:${colors.bg};color:${colors.text}">+${copies}</span>`;
-}
-
 // Nivel de la Pasiva Única: 1 con el primer ejemplar y uno más por cada
 // copia repetida (hasta 5). Cada nivel suma +22,5% de su bonus base.
 function getUniquePassiveLevel(copies) {
@@ -1251,7 +1232,7 @@ const TRANSFER_NODE_MATCHES = 11;
 const TRANSFER_WIN_DIAMONDS = 50;
 const TRANSFER_WIN_COINS = 1000;
 // Victorias de cada nodo que dan una copia repetida del fichaje
-// (completar el nodo lo deja con el tope en 100).
+// (completar el nodo lo deja con todas sus copias).
 const TRANSFER_COPY_WINS = [3, 5, 8, 11];
 const TRANSFER_PROGRESS_KEY = "bl_transfer_progress";
 
@@ -2628,20 +2609,11 @@ function spendEgoFuel(amount) {
     return true;
 }
 
+// El nivel se sube solo con monedas, igual para todos.
 const LEVEL_MAX = 100;
 
 function getLevelUpCost(level) {
     return level * 10;
-}
-
-// Tope de nivel: 60 con el primer ejemplar y +10 por cada copia repetida
-// hasta LEVEL_MAX, igual para todas las rarezas.
-const LEVEL_CAP_BASE = 60;
-const LEVEL_CAP_PER_COPY = 10;
-
-function getLevelCap(character, copies) {
-    const count = copies === undefined ? getCharacterCopies(character.id) : copies;
-    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE + count * LEVEL_CAP_PER_COPY);
 }
 
 // Puede subir de Nivel cualquier jugador conseguido que no esté en su
@@ -2649,7 +2621,7 @@ function getLevelCap(character, copies) {
 function canCharacterLevelUp(character) {
     if (!isCharacterUnlocked(character)) return false;
     const level = getCharacterLevel(character.id);
-    if (level >= getLevelCap(character)) return false;
+    if (level >= LEVEL_MAX) return false;
     return getEgoFuel() >= getLevelUpCost(level);
 }
 
@@ -2779,17 +2751,7 @@ function initHomePlayerNameDisplay() {
     const container = document.getElementById("brand-badge");
     if (!display || !container) return;
 
-    // Debe coincidir con las % de #player-name-display en css/style.css
-    // (posición y tamaño del hueco de texto dentro de la pastilla,
-    // medidos sobre #brand-badge).
-    const widthRatio = 1 - 0.4 - 0.11;
-    const heightRatio = 0.2657;
-
-    const name = getPlayerName();
-    display.textContent = name;
-    const rect = container.getBoundingClientRect();
-    const fontSize = computeFitFontSize(name, rect.width * widthRatio, rect.height * heightRatio);
-    display.style.fontSize = fontSize + "px";
+    display.textContent = getPlayerName();
 }
 
 // Mide, sobre un <img> ya cargado, en qué fracción de su altura (0-1)
@@ -3007,15 +2969,15 @@ function fitTextToWidth(el, minFontSizePx) {
     }
 }
 
-// Pinta el saldo real de diamantes (getDiamonds()) sobre el hueco vacío
-// de diamantes-badge.png. Como cada página vuelve a leer localStorage al
+// Pinta los saldos de diamantes y monedas en la barra de la Home. Como cada página vuelve a leer localStorage al
 // cargar, volver a la Home tras gastar diamantes en el Gacha ya muestra
 // el saldo actualizado sin nada más que hacer aquí.
 function initHomeDiamondDisplay() {
     const display = document.getElementById("diamond-count-display");
     if (!display) return;
     display.textContent = getDiamonds().toLocaleString("es-ES");
-    fitTextToWidth(display, 11);
+    const coins = document.getElementById("coin-count-display");
+    if (coins) coins.textContent = getEgoFuel().toLocaleString("es-ES");
 }
 
 // ===================================================================
@@ -3282,7 +3244,7 @@ function buildMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward} · 💰${DAILY_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/diamond.svg")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${DAILY_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>
@@ -3309,7 +3271,7 @@ function buildNormalMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward} · 💰${NORMAL_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/diamond.svg")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${NORMAL_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>

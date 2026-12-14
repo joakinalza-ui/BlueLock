@@ -433,3 +433,4 @@ body.live-active #match-screen{
     cursor:pointer;
 }
 .lm-final-btn.is-primary{ border-color:#60a5fa; background:linear-gradient(90deg, #1d4ed8, #3b82f6); }
+.lm-coin{ width:1em; height:1em; vertical-align:-0.12em; }

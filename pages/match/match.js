@@ -326,7 +326,6 @@ function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPositio
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${buildCopyBadgeMarkup(character.id, fixedCopies)}
             <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${"★".repeat(character.rarity)}</span>

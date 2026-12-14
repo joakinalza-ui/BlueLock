@@ -284,19 +284,6 @@ body{
     box-shadow:0 0 0 2px rgba(10,15,28,0.9), 0 0 6px rgba(250,204,21,0.8);
 }
 
-/* Despertar (AWAKENING_BADGE_COLORS en main.js decide bg/color, uno por
-   nivel) — mismo sitio en todas las cartas de la app. */
-.player-card-awakening{
-    position:absolute;
-    bottom:4px;
-    left:4px;
-    font-size:10px;
-    font-weight:700;
-    padding:1px 6px;
-    border-radius:5px;
-    letter-spacing:0.02em;
-}
-
 .player-card-stars{
     font-size:8px;
     color:#facc15;

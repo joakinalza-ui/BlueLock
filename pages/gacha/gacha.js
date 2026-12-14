@@ -62,8 +62,7 @@ function pickRarityTier(forceGuaranteed3) {
 }
 
 // Elige un personaje al azar dentro de una rareza ya decidida y
-// resuelve si es nuevo (se desbloquea) o repetido (sube su tope de
-// nivel). No decide la rareza ni toca el pity — eso es cosa de quien la
+// resuelve si es nuevo (se desbloquea) o repetido (suma una copia). No decide la rareza ni toca el pity — eso es cosa de quien la
 // llame (pullOnce con las probabilidades normales, o el sobre de
 // bienvenida con rarezas fijas).
 function resolvePullResult(rarity) {
@@ -77,8 +76,8 @@ function resolvePullResult(rarity) {
 }
 
 // Entrega una copia de un personaje: si es nuevo lo desbloquea; si ya
-// lo tienes sube su tope de nivel, y con el tope ya en 100 se convierte
-// en comodines.
+// lo tienes suma una copia, y con todas las copias se convierte en
+// comodines.
 function grantCharacterCopy(character) {
     const result = { character, isNew: !isCharacterUnlocked(character), copyGained: false, wildcardsGained: 0 };
     if (result.isNew) {
@@ -116,7 +115,7 @@ function updatePullX1CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X1) {
         costEl.innerHTML = '<span class="ticket-icon">🎫</span> GRATIS';
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/diamond-icon.webp" alt=""></span> 150';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 150';
     }
 }
 
@@ -125,7 +124,7 @@ function updatePullX10CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X10) {
         costEl.innerHTML = `<span class="ticket-icon">🎫</span> ${GACHA_TICKETS_FOR_X10} tickets — GRATIS`;
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/diamond-icon.webp" alt=""></span> 1.500';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 1.500';
     }
 }
 
@@ -502,7 +501,7 @@ function handlePointsShopRedeem(characterId) {
     } else if (result.wildcardsGained) {
         showPointsShopToast(`+${result.wildcardsGained} comodines`);
     } else {
-        showPointsShopToast(`¡Tope de ${character.name}: Nv. ${getLevelCap(character)}!`);
+        showPointsShopToast(`¡Nueva copia de ${character.name}!`);
     }
 
     renderPointsShop();
@@ -530,8 +529,8 @@ function initPointsShop() {
 
 // ===================================================================
 // Tienda de Intercambio: gasta comodines (salen de las copias de
-// personajes que ya tienen el tope en 100) para subir 10 niveles el
-// tope de cualquier otro jugador conseguido.
+// personajes que ya tienen todas sus copias) para dar una copia a
+// cualquier otro jugador conseguido.
 // ===================================================================
 
 function getExchangeShopTargetCandidates() {
@@ -555,8 +554,8 @@ function buildExchangeShopRowMarkup(character, balance) {
                 <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
             </span>
             <span class="essence-shop-row-name">${character.name}<br>${buildStars(character.rarity)}</span>
-            <span class="essence-shop-row-essence">Tope ${getLevelCap(character)}</span>
-            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${balance >= cost ? "" : "disabled"}>+10 (✨${cost})</button>
+            <span class="essence-shop-row-essence">Copias ${getCharacterCopies(character.id)}</span>
+            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${balance >= cost ? "" : "disabled"}>+1 copia (✨${cost})</button>
         </div>
     `;
 }
@@ -577,7 +576,7 @@ function handleExchangeShopGive(targetId) {
     if (!targetChar || getCharacterCopies(targetId) >= COPIES_MAX) return;
     if (!spendWildcards(WILDCARD_COST_BY_RARITY[targetChar.rarity])) return;
     addCharacterCopy(targetId);
-    showExchangeShopToast(`¡Tope de ${targetChar.name}: Nv. ${getLevelCap(targetChar)}!`);
+    showExchangeShopToast(`¡Nueva copia de ${targetChar.name}!`);
     renderExchangeShop();
     updateExchangeShopButtonCount();
 }
