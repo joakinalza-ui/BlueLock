@@ -772,22 +772,322 @@ body{
     cursor:pointer;
 }
 
-/* Resultado de la tirada: grid de cartas (1 o 10) */
+/* Banner: retrato del ★3 destacado a la derecha */
 
-.pull-result-grid{
-    display:grid;
-    grid-template-columns:repeat(4, 1fr);
-    gap:12px;
+.gacha-banner{
+    padding-right:78px;
 }
 
-.pull-result-grid.is-single{
-    grid-template-columns:1fr;
-    max-width:180px;
-    margin:0 auto;
+.gacha-banner-hero{
+    position:absolute;
+    top:0;
+    right:0;
+    bottom:0;
+    width:70px;
+    overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 35%);
+    mask-image:linear-gradient(90deg, transparent 0%, #000 35%);
+}
+
+.gacha-banner-hero[hidden]{
+    display:none;
+}
+
+.gacha-banner-hero img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:top center;
+    display:block;
+}
+
+.gacha-banner-row{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+}
+
+.gacha-banner-featured{
+    font-size:10px;
+    font-weight:700;
+    color:#facc15;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-width:0;
+}
+
+/* Confirmación de la invocación */
+
+.pull-confirm-modal{
+    max-width:340px;
+    text-align:center;
+}
+
+.pull-confirm-text{
+    font-size:13.5px;
+    line-height:1.4;
+    color:#c8d3ee;
+    margin-bottom:14px;
+}
+
+.pull-confirm-balance{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    padding:10px;
+    border-radius:10px;
+    background:#0a0f1c;
+    border:1px solid #1e2b4a;
+    font-size:16px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+    margin-bottom:16px;
+}
+
+.pull-confirm-arrow{
+    color:#7fa8ff;
+}
+
+.pull-confirm-buttons{
+    display:flex;
+    gap:10px;
+}
+
+.pull-confirm-btn{
+    flex:1;
+    padding:12px 10px;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:800;
+    cursor:pointer;
+    border:1px solid #2c3a5c;
+}
+
+.pull-confirm-btn[hidden]{
+    display:none;
+}
+
+.pull-confirm-btn:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+}
+
+.pull-confirm-cancel{
+    background:#0a0f1c;
+    color:#c8d3ee;
+}
+
+.pull-confirm-ok{
+    background:#f59e0b;
+    border-color:#f59e0b;
+    color:#1a1200;
+}
+
+/* Pantalla de resultado: balones que se abren en cartas */
+
+.pull-reveal{
+    position:fixed;
+    inset:0;
+    z-index:70;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    padding:20px 14px 24px;
+    background:
+        radial-gradient(ellipse at 50% 30%, rgba(59,130,246,0.22), transparent 60%),
+        linear-gradient(180deg, #0a1226 0%, #050810 100%);
+}
+
+.pull-reveal[hidden]{
+    display:none;
+}
+
+.pull-reveal-title{
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:0.04em;
+    color:#dbe7ff;
+    text-align:center;
+}
+
+.pull-reveal-intro{
+    position:absolute;
+    inset:0;
+    z-index:3;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#050810;
+    animation:revealIntroBg 0.9s ease-out forwards;
+    pointer-events:none;
+}
+
+.pull-reveal-intro span{
+    font-size:44px;
+    font-weight:900;
+    font-style:italic;
+    color:#fff;
+    text-shadow:0 0 24px rgba(127,168,255,0.9), 0 4px 0 #1d3f8f;
+    animation:revealIntroText 0.9s ease-out forwards;
+}
+
+.pull-reveal-intro[hidden]{
+    display:none;
+}
+
+@keyframes revealIntroBg{
+    0%, 70%{ opacity:1; }
+    100%{ opacity:0; }
+}
+
+@keyframes revealIntroText{
+    0%{ transform:scale(0.6); }
+    35%{ transform:scale(1.08); }
+    75%{ transform:scale(1); }
+    100%{ transform:scale(1.15); }
+}
+
+.pull-reveal-stage{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    --cell:calc((min(100vw, 420px) - 28px - 30px) / 4);
+}
+
+.pull-reveal-stage.is-single{
+    --cell:150px;
+}
+
+.reveal-row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+}
+
+.reveal-cell{
+    position:relative;
+    width:var(--cell);
+    aspect-ratio:1/1.5;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.reveal-ball,
+.result-card{
+    position:absolute;
+    transition:opacity 0.25s ease, transform 0.35s ease;
+}
+
+/* Balón dibujado con CSS: blanco = ★1, azul = ★2, dorado = ★3 */
+.reveal-ball{
+    width:70%;
+    aspect-ratio:1/1;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff 0%, #dfe6f5 55%, #aab6d0 100%);
+    box-shadow:0 6px 14px rgba(0,0,0,0.5);
+    opacity:0;
+    transform:scale(0.2);
+}
+
+.reveal-ball::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:34%;
+    height:34%;
+    transform:translate(-50%, -50%);
+    background:#26314d;
+    clip-path:polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+}
+
+.reveal-ball.r2{
+    background:radial-gradient(circle at 35% 30%, #e6f0ff 0%, #7fb0ff 55%, #3b6fd0 100%);
+    box-shadow:0 0 16px rgba(80,140,255,0.7), 0 6px 14px rgba(0,0,0,0.5);
+}
+
+.reveal-ball.r3{
+    background:radial-gradient(circle at 35% 30%, #fff6c8 0%, #facc15 50%, #b45309 100%);
+    box-shadow:0 0 20px rgba(250,204,21,0.9), 0 6px 14px rgba(0,0,0,0.5);
+}
+
+.reveal-ball.r3::after{
+    background:#7a3b05;
+}
+
+.pull-reveal.is-playing .reveal-ball{
+    animation:ballPop 0.45s cubic-bezier(.2,1.4,.4,1) forwards;
+    animation-delay:calc(0.9s + var(--i) * 0.06s);
+}
+
+.pull-reveal.no-motion.is-playing .reveal-ball{
+    animation-delay:0s;
+}
+
+@keyframes ballPop{
+    from{ opacity:0; transform:scale(0.2) translateY(30px); }
+    to{ opacity:1; transform:scale(1) translateY(0); }
 }
 
 .result-card{
-    position:relative;
+    inset:0;
+    opacity:0;
+    transform:scale(0.6);
+    pointer-events:none;
+}
+
+.reveal-cell.is-open .reveal-ball{
+    animation:none;
+    opacity:0;
+    transform:scale(1.8);
+}
+
+.reveal-cell.is-open .result-card{
+    opacity:1;
+    transform:scale(1);
+}
+
+.result-card.r3{
+    border-color:#facc15;
+    box-shadow:0 0 14px rgba(250,204,21,0.55);
+}
+
+.result-card.r2{
+    border-color:#5b8def;
+}
+
+.pull-reveal-hint{
+    font-size:12px;
+    color:#8aa0cc;
+}
+
+.pull-reveal-hint[hidden]{
+    display:none;
+}
+
+.pull-reveal-actions{
+    display:flex;
+    gap:10px;
+    width:100%;
+    max-width:420px;
+}
+
+.pull-reveal-actions[hidden]{
+    display:none;
+}
+
+/* Cartas del resultado (dentro de la celda) */
+
+.result-card{
     display:flex;
     flex-direction:column;
     background:#0a0f1c;
@@ -805,7 +1105,8 @@ body{
 
 .result-card-thumb{
     width:100%;
-    aspect-ratio:1/1;
+    flex:1;
+    min-height:0;
     background:#111a2e;
     overflow:hidden;
     display:block;
@@ -815,7 +1116,22 @@ body{
     width:100%;
     height:100%;
     object-fit:cover;
+    object-position:top center;
     display:block;
+}
+
+.pull-reveal-stage.is-single .result-card-stars{
+    font-size:13px;
+    padding:6px 8px 0;
+}
+
+.pull-reveal-stage.is-single .result-card-name{
+    font-size:14px;
+    padding:3px 8px 8px;
+}
+
+.pull-reveal-stage.is-single .result-card-badge{
+    font-size:10px;
 }
 
 .result-card-position{
@@ -879,20 +1195,6 @@ body{
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
-}
-
-.pull-result-grid.is-single .result-card-thumb{
-    aspect-ratio:1/1.1;
-}
-
-.pull-result-grid.is-single .result-card-stars{
-    font-size:12px;
-    padding:8px 8px 0;
-}
-
-.pull-result-grid.is-single .result-card-name{
-    font-size:14px;
-    padding:4px 8px 10px;
 }
 
 /* Detalles del banner: lista del pool agrupada por rareza */
@@ -959,4 +1261,33 @@ body{
 
 .gacha-toast[hidden]{
     display:none;
+}
+
+.banner-featured-note{
+    font-size:12px;
+    line-height:1.4;
+    color:#facc15;
+    background:rgba(250,204,21,0.08);
+    border:1px solid rgba(250,204,21,0.35);
+    border-radius:10px;
+    padding:8px 10px;
+}
+
+/* En el resultado, la posición va abajo a la izquierda de la foto para no
+   chocar con la etiqueta ¡NUEVO! de arriba a la derecha. */
+.reveal-cell .result-card-position{
+    top:auto;
+    bottom:34px;
+    left:3px;
+}
+
+.pull-reveal-stage.is-single .reveal-cell .result-card-position{
+    bottom:58px;
+    left:6px;
+    font-size:11px;
+}
+
+/* Pocas cartas (p. ej. el Sobre de Bienvenida): más grandes */
+.pull-reveal-stage.is-few{
+    --cell:calc((min(100vw, 420px) - 28px - 20px) / 3);
 }

@@ -23,6 +23,32 @@ function buildStars(rarity) {
     return "★".repeat(rarity);
 }
 
+// Personaje ★3 destacado del banner: rota cada semana entre los ★3 del
+// pool (orden fijo por id, así todos ven el mismo). La mitad de los ★3
+// que salen son el destacado.
+const GACHA_FEATURED_SHARE = 0.5;
+
+function getFeaturedCharacter() {
+    const pool = CHARACTERS_DATA
+        .filter((c) => c.rarity === 3 && !c.gachaExcluded)
+        .slice()
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    if (!pool.length) return null;
+    const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000));
+    return pool[week % pool.length];
+}
+
+function renderBannerFeatured() {
+    const featured = getFeaturedCharacter();
+    const hero = document.getElementById("banner-hero");
+    const label = document.getElementById("banner-featured");
+    if (!featured) return;
+    const spritePath = featured.sprite ? getCharacterThumbSprite(featured) : PLACEHOLDER_PORTRAIT;
+    document.getElementById("banner-hero-img").src = resolveAssetPath(spritePath);
+    hero.hidden = false;
+    label.textContent = `★3 destacado: ${featured.name}`;
+}
+
 // Elige una rareza al azar según GACHA_RARITY_WEIGHTS, repartiendo el
 // peso solo entre las rarezas que de verdad tienen personajes en el
 // pool (por si algún tier se queda sin nadie). Si forceGuaranteed3 es
@@ -52,7 +78,10 @@ function pickRarityTier(forceGuaranteed3) {
 // (saldo compartido, ver getEssenceValueForRarity en main.js).
 function resolvePullResult(rarity) {
     const pool = CHARACTERS_DATA.filter((c) => c.rarity === rarity && !c.gachaExcluded);
-    const character = pool[Math.floor(Math.random() * pool.length)];
+    let character = pool[Math.floor(Math.random() * pool.length)];
+    // Personaje destacado del banner: la mitad de los ★3 son él.
+    const featured = getFeaturedCharacter();
+    if (rarity === 3 && featured && Math.random() < GACHA_FEATURED_SHARE) character = featured;
 
     const wasUnlocked = isCharacterUnlocked(character);
     if (wasUnlocked) {
@@ -135,6 +164,89 @@ function showInsufficientFundsToast() {
     toast._hideTimer = setTimeout(() => { toast.hidden = true; }, 2200);
 }
 
+// ===================================================================
+// Invocación: confirmación → balones → cartas (estilo Scout de PWC).
+// ===================================================================
+
+// Cuánto cuesta y con qué se paga una tirada de `count`: tickets si hay
+// suficientes, diamantes si no (x1 y x10 coexisten, cada botón elige).
+function getPullPayment(count) {
+    const cost = count === 1 ? GACHA_COST_X1 : GACHA_COST_X10;
+    const ticketsNeeded = count === 1 ? GACHA_TICKETS_FOR_X1 : count === 10 ? GACHA_TICKETS_FOR_X10 : null;
+    const useTicket = ticketsNeeded !== null && getGachaTickets() >= ticketsNeeded;
+    return { cost, ticketsNeeded, useTicket };
+}
+
+function canAffordPull(count) {
+    const payment = getPullPayment(count);
+    return payment.useTicket || getDiamonds() >= payment.cost;
+}
+
+let pendingPullCount = 0;
+let revealTimers = [];
+let revealOpened = false;
+
+// Punto de millar siempre (toLocaleString("es-ES") no lo pone en 4 cifras).
+function formatNumber(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+// Paso 1: pregunta antes de gastar, con el saldo antes y después.
+function requestPull(count) {
+    if (!canAffordPull(count)) {
+        showInsufficientFundsToast();
+        return;
+    }
+    const payment = getPullPayment(count);
+    pendingPullCount = count;
+    const noun = count === 1 ? "1 invocación" : `${count} invocaciones`;
+    document.getElementById("pull-confirm-title").textContent = count === 1 ? "Invocar x1" : `Invocar x${count}`;
+    if (payment.useTicket) {
+        const tickets = getGachaTickets();
+        document.getElementById("pull-confirm-text").textContent =
+            `Gastarás ${payment.ticketsNeeded} ${payment.ticketsNeeded === 1 ? "ticket" : "tickets"} en ${noun}. ¿De acuerdo?`;
+        document.getElementById("pull-confirm-before").textContent = `🎫 ${formatNumber(tickets)}`;
+        document.getElementById("pull-confirm-after").textContent = `🎫 ${formatNumber(tickets - payment.ticketsNeeded)}`;
+    } else {
+        const diamonds = getDiamonds();
+        document.getElementById("pull-confirm-text").textContent =
+            `Gastarás ${formatNumber(payment.cost)} diamantes en ${noun}. ¿De acuerdo?`;
+        document.getElementById("pull-confirm-before").textContent = `💎 ${formatNumber(diamonds)}`;
+        document.getElementById("pull-confirm-after").textContent = `💎 ${formatNumber(diamonds - payment.cost)}`;
+    }
+    document.getElementById("pull-confirm-overlay").hidden = false;
+}
+
+function closePullConfirm() {
+    document.getElementById("pull-confirm-overlay").hidden = true;
+}
+
+// Paso 2: cobra, tira y enseña el resultado.
+// Salvo el pago, una tirada con tickets es IDÉNTICA a una de pago
+// normal: mismo pity/garantía de ★3, y también da Puntos de
+// Reclutamiento (a diferencia del Sobre de Bienvenida, que es un
+// regalo único aparte y no los da — ver claimWelcomePull).
+function executePull(count) {
+    const payment = getPullPayment(count);
+    if (payment.useTicket) {
+        if (!spendGachaTickets(payment.ticketsNeeded)) {
+            showInsufficientFundsToast();
+            return;
+        }
+    } else if (!spendDiamonds(payment.cost)) {
+        showInsufficientFundsToast();
+        return;
+    }
+    const results = pullMultiple(count);
+    // 1 Punto de Reclutamiento por cada tirada individual (x1 = 1,
+    // x10 = 10), pase lo que pase en el resultado y se pague como se
+    // pague. No usa `cost` porque el precio y los puntos ganados son
+    // cosas independientes.
+    addRecruitPoints(count);
+    updateHeaderCounters();
+    showPullResults(results, count);
+}
+
 function buildResultCardMarkup(result) {
     const character = result.character;
     const hasRealSprite = !!character.sprite;
@@ -155,65 +267,136 @@ function buildResultCardMarkup(result) {
     `;
 }
 
-function showPullResults(results) {
-    const overlay = document.getElementById("pull-result-overlay");
-    const grid = document.getElementById("pull-result-grid");
-    grid.innerHTML = "";
-    grid.classList.toggle("is-single", results.length === 1);
-    results.forEach((result) => {
-        const card = document.createElement("div");
-        card.className = "result-card" + (result.isNew ? " is-new" : "");
-        card.innerHTML = buildResultCardMarkup(result);
-        grid.appendChild(card);
-    });
-    overlay.hidden = false;
+// Reparto de los balones en filas: 10 → 3-4-3, 3 → una fila, 1 → uno.
+function getRevealRows(n) {
+    if (n === 10) return [3, 4, 3];
+    if (n <= 5) return [n];
+    const rows = [];
+    for (let left = n; left > 0; left -= 4) rows.push(Math.min(4, left));
+    return rows;
 }
 
-// La tirada x1 usa 1 Ticket de Gacha gratuito si hay alguno disponible
-// (ganados en Desafíos) en vez de 300 diamantes; la x10 usa 10 tickets
-// en vez de 2.700 diamantes si llegan — ambas opciones de ticket
-// coexisten, cada botón elige la suya según cuántos tickets haya.
-// Salvo el pago, una tirada con tickets es IDÉNTICA a una de pago
-// normal: mismo pity/garantía de ★3, y también da Puntos de
-// Reclutamiento (a diferencia del Sobre de Bienvenida, que es un
-// regalo único aparte y no los da — ver claimWelcomePull).
-function handlePull(count, cost) {
-    const ticketsNeeded = count === 1 ? GACHA_TICKETS_FOR_X1 : count === 10 ? GACHA_TICKETS_FOR_X10 : null;
-    const useTicket = ticketsNeeded !== null && getGachaTickets() >= ticketsNeeded;
-    if (useTicket) {
-        if (!spendGachaTickets(ticketsNeeded)) {
-            showInsufficientFundsToast();
-            return;
+function clearRevealTimers() {
+    revealTimers.forEach(clearTimeout);
+    revealTimers = [];
+}
+
+function openRevealCell(cell) {
+    cell.classList.add("is-open");
+}
+
+function finishReveal() {
+    revealOpened = true;
+    clearRevealTimers();
+    document.querySelectorAll("#pull-reveal-stage .reveal-cell").forEach(openRevealCell);
+    document.getElementById("pull-reveal-hint").hidden = true;
+    document.getElementById("pull-reveal-actions").hidden = false;
+}
+
+function closeReveal() {
+    clearRevealTimers();
+    document.getElementById("pull-reveal").hidden = true;
+}
+
+// `again`: cuántas tiradas repetir con «Tirar otra vez» (0/undefined =
+// sin botón, p. ej. el Sobre de Bienvenida, que es de un solo uso).
+function showPullResults(results, again) {
+    clearRevealTimers();
+    revealOpened = false;
+    const overlay = document.getElementById("pull-reveal");
+    const stage = document.getElementById("pull-reveal-stage");
+    const intro = document.getElementById("pull-reveal-intro");
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    stage.innerHTML = "";
+    stage.classList.toggle("is-single", results.length === 1);
+    stage.classList.toggle("is-few", results.length > 1 && results.length <= 5);
+    let index = 0;
+    getRevealRows(results.length).forEach((rowSize) => {
+        const row = document.createElement("div");
+        row.className = "reveal-row";
+        for (let i = 0; i < rowSize; i++) {
+            const result = results[index];
+            const cell = document.createElement("div");
+            cell.className = "reveal-cell";
+            cell.style.setProperty("--i", String(index));
+            cell.innerHTML = `
+                <span class="reveal-ball r${result.character.rarity}"></span>
+                <div class="result-card r${result.character.rarity}${result.isNew ? " is-new" : ""}">${buildResultCardMarkup(result)}</div>
+            `;
+            row.appendChild(cell);
+            index++;
         }
-    } else if (!spendDiamonds(cost)) {
-        showInsufficientFundsToast();
-        return;
+        stage.appendChild(row);
+    });
+
+    const againBtn = document.getElementById("pull-reveal-again");
+    againBtn.hidden = !again;
+    if (again) {
+        againBtn.dataset.count = String(again);
+        againBtn.textContent = `Tirar otra vez (x${again})`;
     }
-    const results = pullMultiple(count);
-    // 1 Punto de Reclutamiento por cada tirada individual (x1 = 1,
-    // x10 = 10), pase lo que pase en el resultado y se pague como se
-    // pague. No usa `cost` porque el precio y los puntos ganados son
-    // cosas independientes.
-    addRecruitPoints(count);
-    updateHeaderCounters();
-    showPullResults(results);
+    document.getElementById("pull-reveal-back").textContent = "Volver";
+    document.getElementById("pull-reveal-hint").hidden = false;
+    document.getElementById("pull-reveal-actions").hidden = true;
+
+    overlay.classList.toggle("no-motion", reduceMotion);
+    overlay.classList.remove("is-playing");
+    intro.hidden = reduceMotion;
+    overlay.hidden = false;
+    // Reinicia las animaciones CSS de la entrada de balones.
+    void overlay.offsetWidth;
+    overlay.classList.add("is-playing");
+
+    const introMs = reduceMotion ? 0 : 900;
+    const popMs = reduceMotion ? 0 : 700 + results.length * 60;
+    const cells = Array.from(stage.querySelectorAll(".reveal-cell"));
+    revealTimers.push(setTimeout(() => { intro.hidden = true; }, introMs));
+    cells.forEach((cell, i) => {
+        revealTimers.push(setTimeout(() => {
+            openRevealCell(cell);
+            if (i === cells.length - 1) finishReveal();
+        }, introMs + popMs + 250 + i * 280));
+    });
 }
 
 function initPullButtons() {
-    document.getElementById("pull-x1-btn").addEventListener("click", () => handlePull(1, GACHA_COST_X1));
-    document.getElementById("pull-x10-btn").addEventListener("click", () => handlePull(10, GACHA_COST_X10));
+    document.getElementById("pull-x1-btn").addEventListener("click", () => requestPull(1));
+    document.getElementById("pull-x10-btn").addEventListener("click", () => requestPull(10));
 
-    const resultOverlay = document.getElementById("pull-result-overlay");
-    document.getElementById("pull-result-close").addEventListener("click", () => { resultOverlay.hidden = true; });
-    document.getElementById("pull-result-ok").addEventListener("click", () => { resultOverlay.hidden = true; });
-    resultOverlay.addEventListener("click", (event) => {
-        if (event.target === resultOverlay) resultOverlay.hidden = true;
+    const confirmOverlay = document.getElementById("pull-confirm-overlay");
+    document.getElementById("pull-confirm-cancel").addEventListener("click", closePullConfirm);
+    document.getElementById("pull-confirm-ok").addEventListener("click", () => {
+        closePullConfirm();
+        executePull(pendingPullCount);
+    });
+    confirmOverlay.addEventListener("click", (event) => {
+        if (event.target === confirmOverlay) closePullConfirm();
+    });
+
+    // Tocar la pantalla mientras se abren los balones abre todo de golpe.
+    document.getElementById("pull-reveal").addEventListener("click", (event) => {
+        if (event.target.closest("button")) return;
+        if (!revealOpened) finishReveal();
+    });
+    document.getElementById("pull-reveal-back").addEventListener("click", closeReveal);
+    document.getElementById("pull-reveal-again").addEventListener("click", (event) => {
+        const count = Number(event.currentTarget.dataset.count);
+        closeReveal();
+        requestPull(count);
     });
 }
 
 function renderBannerDetails() {
     const list = document.getElementById("banner-details-list");
     list.innerHTML = "";
+    const featured = getFeaturedCharacter();
+    if (featured) {
+        const note = document.createElement("p");
+        note.className = "banner-featured-note";
+        note.textContent = `Destacado de esta semana: ${featured.name}. La mitad de los ★3 que salgan serán él.`;
+        list.appendChild(note);
+    }
     [3, 2, 1].forEach((rarity) => {
         const characters = CHARACTERS_DATA.filter((c) => c.rarity === rarity && !c.gachaExcluded);
         if (!characters.length) return;
@@ -492,6 +675,7 @@ function initWelcomePull() {
 
 document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("banner-name").textContent = GACHA_BANNER_NAME;
+    renderBannerFeatured();
     updateHeaderCounters();
     initPullButtons();
     initBannerDetails();

@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Gacha</title>
-    <link rel="stylesheet" href="gacha.css?v=28">
+    <link rel="stylesheet" href="gacha.css?v=32">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
                 <a class="gacha-back" href="../../index.html" aria-label="Volver"><span class="gacha-back-arrow"></span></a>
                 <h1>Gacha</h1>
                 <span class="info-icon" tabindex="0">ⓘ
-                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca el pity: al llegar al máximo, la siguiente tirada garantiza un ★3. Si sale un personaje que ya tienes, se convierte en Esencias suyas.</span>
+                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca la garantía: al llegar al máximo, la siguiente tirada asegura un ★3. Si sale un personaje que ya tienes, se convierte en Esencias suyas.</span>
                 </span>
                 <span class="ticket-counter" id="ticket-counter">
                     <span class="ticket-icon">🎫</span>
@@ -49,8 +49,12 @@
             <div class="gacha-content">
                 <div class="gacha-banner">
                     <div class="gacha-banner-glow"></div>
+                    <span class="gacha-banner-hero" id="banner-hero" hidden><img id="banner-hero-img" alt=""></span>
                     <span class="gacha-banner-name" id="banner-name"></span>
-                    <button class="gacha-details-btn" id="banner-details-btn" type="button">Ver detalles</button>
+                    <span class="gacha-banner-row">
+                        <button class="gacha-details-btn" id="banner-details-btn" type="button">Ver detalles</button>
+                        <span class="gacha-banner-featured" id="banner-featured"></span>
+                    </span>
                 </div>
 
                 <div class="welcome-pull-card" id="welcome-pull-card">
@@ -63,7 +67,7 @@
 
                 <div class="pity-row">
                     <div class="pity-label-row">
-                        <span class="pity-label">Pity hasta ★3 garantizado</span>
+                        <span class="pity-label">Garantía de ★3</span>
                         <span class="pity-fraction" id="pity-fraction"></span>
                     </div>
                     <div class="pity-track">
@@ -96,12 +100,32 @@
         </div>
     </div>
 
-    <div id="pull-result-overlay" class="gacha-modal-overlay" hidden>
-        <div class="gacha-modal pull-result-modal">
-            <button class="gacha-modal-close" id="pull-result-close" type="button" aria-label="Cerrar">×</button>
-            <p class="gacha-modal-title">Resultado de la invocación</p>
-            <div class="pull-result-grid" id="pull-result-grid"></div>
-            <button class="gacha-modal-primary" id="pull-result-ok" type="button">Continuar</button>
+    <!-- Confirmación antes de gastar (como en PWC): coste y saldo antes/después -->
+    <div id="pull-confirm-overlay" class="gacha-modal-overlay" hidden>
+        <div class="gacha-modal pull-confirm-modal">
+            <p class="gacha-modal-title" id="pull-confirm-title">Invocar</p>
+            <p class="pull-confirm-text" id="pull-confirm-text"></p>
+            <div class="pull-confirm-balance">
+                <span id="pull-confirm-before"></span>
+                <span class="pull-confirm-arrow">→</span>
+                <span id="pull-confirm-after"></span>
+            </div>
+            <div class="pull-confirm-buttons">
+                <button class="pull-confirm-btn pull-confirm-cancel" id="pull-confirm-cancel" type="button">Cancelar</button>
+                <button class="pull-confirm-btn pull-confirm-ok" id="pull-confirm-ok" type="button">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla de resultado: aparecen balones y se abren uno a uno en cartas -->
+    <div id="pull-reveal" class="pull-reveal" hidden>
+        <div class="pull-reveal-intro" id="pull-reveal-intro"><span>¡Dispara!</span></div>
+        <p class="pull-reveal-title">Resultado de la invocación</p>
+        <div class="pull-reveal-stage" id="pull-reveal-stage"></div>
+        <p class="pull-reveal-hint" id="pull-reveal-hint">Toca para abrir todo</p>
+        <div class="pull-reveal-actions" id="pull-reveal-actions" hidden>
+            <button class="pull-confirm-btn pull-confirm-cancel" id="pull-reveal-back" type="button">Volver</button>
+            <button class="pull-confirm-btn pull-confirm-ok" id="pull-reveal-again" type="button">Tirar otra vez</button>
         </div>
     </div>
 
@@ -144,7 +168,7 @@
     <div id="points-shop-toast" class="points-shop-toast" hidden></div>
     <div id="exchange-shop-toast" class="points-shop-toast" hidden></div>
 
-    <script src="gacha.js"></script>
+    <script src="gacha.js?v=4"></script>
 
 </body>
 </html>
