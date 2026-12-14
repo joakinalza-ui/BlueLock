@@ -9,12 +9,13 @@ function buildStars(rarity) {
     return "★".repeat(rarity);
 }
 
-function buildPlayerCardMarkup(character) {
+function buildPlayerCardMarkup(character, role) {
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
+            ${role ? buildRoleBadge(role) : ""}
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
@@ -66,8 +67,8 @@ function renderFormation() {
                 const empty = document.createElement("button");
                 empty.type = "button";
                 empty.className = "pitch-slot-empty";
-                empty.innerHTML = `<span class="pitch-slot-empty-label">+</span>`;
-                empty.addEventListener("click", () => openSlotPicker(index));
+                empty.innerHTML = `<span class="pitch-slot-empty-label">+</span>${buildRoleBadge(position)}`;
+                empty.addEventListener("click", () => openSlotPicker(index, position));
                 row.appendChild(empty);
                 return;
             }
@@ -75,9 +76,9 @@ function renderFormation() {
             const card = document.createElement("button");
             card.type = "button";
             card.className = "player-card";
-            card.innerHTML = buildPlayerCardMarkup(character);
+            card.innerHTML = buildPlayerCardMarkup(character, position);
             attachLongPressPreview(card, character);
-            card.addEventListener("click", () => openSlotPicker(index));
+            card.addEventListener("click", () => openSlotPicker(index, position));
             row.appendChild(card);
         });
     });
@@ -98,12 +99,13 @@ const SLOT_PICKER_PER_PAGE = 8;
 let slotPickerActiveSlotIndex = null;
 let slotPickerPage = 0;
 
-function openSlotPicker(slotIndex) {
+function openSlotPicker(slotIndex, role) {
     const overlay = document.getElementById("slot-picker-overlay");
     if (!overlay) return;
 
     slotPickerActiveSlotIndex = slotIndex;
     slotPickerPage = 0;
+    overlay.querySelector(".swap-modal-title").textContent = `Elige quién juega de ${ROLE_NAMES[role]}`;
 
     renderSlotPickerList(slotIndex);
     overlay.hidden = false;

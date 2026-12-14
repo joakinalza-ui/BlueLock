@@ -318,13 +318,14 @@ function renderStoryPreMatch(chapterKey) {
 // story, ver renderPrematchPitchReadOnly) — nunca el que el jugador
 // tenga guardado para ese personaje si también lo tiene en su propio
 // roster. Sin ella (undefined, "Tu equipo") se usan las copias reales.
-function buildPrematchCardMarkup(character, fixedLevel) {
+function buildPrematchCardMarkup(character, fixedLevel, role) {
     const subtitle = fixedLevel !== undefined ? `Nv. ${fixedLevel}` : getMemberSubtitle(character);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER;
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
+            ${role ? buildRoleBadge(role) : ""}
         </span>
         <span class="player-card-stars">${"★".repeat(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
@@ -336,22 +337,22 @@ function buildPrematchCardMarkup(character, fixedLevel) {
 // F5/F11: delanteros, mediocentros, defensas, portero.
 const PREMATCH_POSITION_ORDER = ["DEL", "MED", "DEF", "POR"];
 
-function buildEditablePlayerCard(character, slotIndex, editConfig) {
+function buildEditablePlayerCard(character, slotIndex, role, editConfig) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "player-card is-editable";
-    card.innerHTML = buildPrematchCardMarkup(character) + '<span class="edit-pencil">✎</span>';
+    card.innerHTML = buildPrematchCardMarkup(character, undefined, role) + '<span class="edit-pencil">✎</span>';
     attachLongPressPreview(card, character);
-    card.addEventListener("click", () => openPrematchSlotPicker(slotIndex, editConfig));
+    card.addEventListener("click", () => openPrematchSlotPicker(slotIndex, role, editConfig));
     return card;
 }
 
-function buildEditableEmptySlot(slotIndex, editConfig) {
+function buildEditableEmptySlot(slotIndex, role, editConfig) {
     const empty = document.createElement("button");
     empty.type = "button";
     empty.className = "prematch-pitch-empty";
-    empty.innerHTML = `<span class="prematch-pitch-empty-label">+</span>`;
-    empty.addEventListener("click", () => openPrematchSlotPicker(slotIndex, editConfig));
+    empty.innerHTML = `<span class="prematch-pitch-empty-label">+</span>${buildRoleBadge(role)}`;
+    empty.addEventListener("click", () => openPrematchSlotPicker(slotIndex, role, editConfig));
     return empty;
 }
 
@@ -365,7 +366,7 @@ function renderPrematchPitchReadOnly(lineup, options) {
             const isCaptain = options.captainId && member.id === options.captainId;
             const card = document.createElement("div");
             card.className = "player-card" + (isCaptain ? " is-captain" : "");
-            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel);
+            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel, member.role);
             row.appendChild(card);
         });
     });
@@ -383,8 +384,8 @@ function renderPrematchPitchWithFormation(ids, editConfig) {
         rows[position].forEach((index) => {
             const character = getTrainedMember(ids[index]);
             row.appendChild(character
-                ? buildEditablePlayerCard(character, index, editConfig)
-                : buildEditableEmptySlot(index, editConfig));
+                ? buildEditablePlayerCard(character, index, position, editConfig)
+                : buildEditableEmptySlot(index, position, editConfig));
         });
     });
 }
@@ -417,13 +418,14 @@ let prematchSlotPickerActiveIndex = null;
 let prematchSlotPickerEditConfig = null;
 let prematchSlotPickerPage = 0;
 
-function openPrematchSlotPicker(slotIndex, editConfig) {
+function openPrematchSlotPicker(slotIndex, role, editConfig) {
     const overlay = document.getElementById("slot-picker-overlay");
     if (!overlay) return;
 
     prematchSlotPickerActiveIndex = slotIndex;
     prematchSlotPickerEditConfig = editConfig;
     prematchSlotPickerPage = 0;
+    overlay.querySelector(".swap-modal-title").textContent = `Elige quién juega de ${ROLE_NAMES[role]}`;
 
     renderPrematchSlotPickerList();
     overlay.hidden = false;

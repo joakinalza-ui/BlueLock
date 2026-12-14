@@ -575,3 +575,6 @@ body{
     flex-shrink:0;
 }
 
+/* Puesto de un hueco vacío */
+.pitch-slot-empty{ flex-direction:column; gap:6px; }
+.pitch-slot-empty .player-card-position{ position:static; }

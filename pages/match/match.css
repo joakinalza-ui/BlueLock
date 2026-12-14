@@ -634,3 +634,7 @@ body.prematch-active #match-screen{
     color:#9aa6c3;
     padding:0 5px 4px;
 }
+
+/* Puesto de un hueco vacío */
+.prematch-pitch-empty{ flex-direction:column; gap:6px; }
+.prematch-pitch-empty .player-card-position{ position:static; }

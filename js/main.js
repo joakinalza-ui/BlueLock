@@ -1854,6 +1854,13 @@ function getLineupWithRoles(ids, formation) {
     }).filter(Boolean);
 }
 
+// Puesto del hueco (no del jugador), para las pantallas de alineación.
+const ROLE_NAMES = { POR: "portero", DEF: "defensa", MED: "mediocentro", DEL: "delantero" };
+
+function buildRoleBadge(role) {
+    return `<span class="player-card-position" data-position="${role}">${role}</span>`;
+}
+
 // Once Principal (11 VS 11): UNA sola alineación de 11 slots,
 // compartida entre TODAS las formaciones — igual que el Quinteto
 // Principal de 5v5. Antes se guardaba un roster de 11 separado POR
@@ -2380,6 +2387,9 @@ function getCharacterHeightScale(character) {
 // El escalado por altura se aplica sobre transform-origin:bottom center
 // (ver style.css), así que crece/encoge desde los pies hacia arriba,
 // como una diferencia de altura real.
+// Poses cuyos efectos llegan al borde superior del dibujo.
+const HOME_ART_CUT_TOP = ["rin", "aryu", "tokimitsu"];
+
 function initHomeCharacterSprite() {
     const sprite = document.getElementById("isagi-sprite");
     if (!sprite) return;
@@ -2388,6 +2398,7 @@ function initHomeCharacterSprite() {
     sprite.src = resolveAssetPath(character.sprite);
     // Las poses de acción se ven enteras; los retratos, encuadrados.
     sprite.classList.toggle("is-wide", isActionArt(character.sprite));
+    sprite.classList.toggle("is-cut-top", HOME_ART_CUT_TOP.includes(character.id));
     sprite.style.objectPosition = character.homeImagePosition || HOME_IMAGE_POSITION_DEFAULT;
     const heightScale = getCharacterHeightScale(character);
     sprite.style.transform = `translateX(calc(-50% + ${character.homeShift || "0px"})) scale(${heightScale})`;
