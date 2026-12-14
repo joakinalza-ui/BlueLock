@@ -27,34 +27,117 @@
     <script src="js/characters-data.js"></script>
 
     <div id="home">
-        <!-- Cabecera estilo Blue Lock PWC: placa de nombre, pastilla de
-             diamantes y botones diagonales (azul + blanco) a la derecha. -->
-        <div id="brand-badge">
-            <img id="brand-badge-plate" src="assets/pwc/home/plate.webp" alt="">
-            <img id="brand-badge-icon" src="assets/pwc/home/ico-profile.webp" alt="">
-            <span id="player-name-display"></span>
-        </div>
-        <div id="currency-badge">
-            <img id="currency-badge-icon" src="assets/ui/diamond-icon.webp" alt="">
-            <span id="diamond-count-display">0</span>
-            <a id="currency-add" href="pages/gacha/index.html" aria-label="Ir al Gacha"><img src="assets/pwc/home/addgem.webp" alt=""></a>
-        </div>
-        <div id="home-tiles">
-            <button class="home-tile" type="button" onclick="openMissionsModal()">
-                <img class="home-tile-bg" src="assets/pwc/home/tile.webp" alt="">
-                <img class="home-tile-ico" src="assets/pwc/home/ico-missions.webp" alt="">
-                <span class="home-tile-label">Misiones</span>
+        <!-- Home al estilo de Blue Lock PWC: arte a pantalla completa, barra
+             superior (menú, avatar, divisas, banner), iconos laterales,
+             tarjetas de modo abajo y pie de navegación. -->
+        <div id="home-shade"></div>
+
+        <header id="home-top">
+            <a class="hm-menu" href="pages/menu/index.html" aria-label="Menú">
+                <img src="assets/pwc/home/menu-btn.webp" alt="">
+                <span>Menú</span>
+            </a>
+            <div id="brand-badge">
+                <img id="brand-badge-icon" alt="">
+                <span id="player-name-display"></span>
+            </div>
+            <div class="hm-currency">
+                <div class="hm-cur-row">
+                    <img class="hm-cur-ico" src="assets/ui/diamond-icon.webp" alt="">
+                    <span id="diamond-count-display">0</span>
+                    <a class="hm-cur-add" href="pages/gacha/index.html" aria-label="Ir al Gacha"><img src="assets/pwc/home/addgem.webp" alt=""></a>
+                </div>
+                <div class="hm-cur-row">
+                    <span class="hm-cur-ego">E</span>
+                    <span id="ego-count-display">0</span>
+                </div>
+            </div>
+            <a class="hm-banner" href="pages/challenges/index.html">
+                <img src="assets/pwc/home/banner.webp" alt="">
+                <span class="hm-banner-title">Desafíos</span>
+                <span class="hm-banner-sub" id="hm-challenges">0/400</span>
+            </a>
+        </header>
+
+        <div id="home-side">
+            <button class="hm-side-btn" type="button" onclick="openMissionsModal()">
+                <span class="hm-side-ico"><img src="assets/pwc/home/ico-missions.webp" alt=""></span>
+                <span class="hm-side-label">Misiones</span>
                 <span id="missions-notification-dot" hidden></span>
             </button>
-            <a class="home-tile" href="pages/training/index.html">
-                <img class="home-tile-bg" src="assets/pwc/home/tile.webp" alt="">
-                <img class="home-tile-ico" src="assets/pwc/home/ico-train.webp" alt="">
-                <span class="home-tile-label">Entrenar</span>
-            </a>
         </div>
+
         <img id="isagi-sprite" alt="">
         <script>initHomeCharacterSprite();</script>
 
+
+        <div id="home-cards">
+            <div class="hm-event-logo"><span>Neo Egoist</span><span>League</span></div>
+
+            <div class="hm-col hm-col-left">
+                <a class="pw-card pw-card-sm" href="pages/play/index.html" id="hm-card-event">
+                    <span class="pw-new">NUEVO</span>
+                    <span class="pw-kicker">Evento actual</span>
+                    <span class="pw-title">Eventos</span>
+                    <span class="pw-pill">Próximamente</span>
+                    <span class="pw-trophy">🏆</span>
+                </a>
+                <a class="pw-card pw-card-md" href="pages/story/index.html">
+                    <span class="pw-kicker">Modo historia</span>
+                    <span class="pw-title">Historia</span>
+                    <span class="pw-tag">Capítulos</span>
+                    <span class="pw-panel"><small>Progreso</small><strong id="hm-story">0/21</strong></span>
+                    <span class="pw-bar"><i id="hm-story-bar"></i></span>
+                    <img class="pw-portrait" id="hm-portrait-story" alt="">
+                </a>
+                <a class="pw-card pw-card-banner" href="pages/gacha/index.html">
+                    <img class="pw-banner-img" src="assets/backgrounds/gacha-fondo.webp" alt="">
+                    <span class="pw-banner-text">Convocatoria<br><b>Selección Blue Lock</b></span>
+                </a>
+            </div>
+
+            <div class="hm-col hm-col-right">
+                <a class="pw-card pw-card-train" href="pages/training/index.html">
+                    <span class="pw-kicker"><img src="assets/pwc/home/ico-train.webp" alt="">Personal</span>
+                    <img class="pw-portrait" id="hm-portrait-train" alt="">
+                    <span class="pw-title">Entrenamiento</span>
+                    <span class="pw-panel"><small>Estado</small><strong>Disponible</strong></span>
+                    <span class="pw-play">&#9654;</span>
+                </a>
+                <a class="pw-card pw-card-tall" href="pages/transfers/index.html">
+                    <span class="pw-kicker">Mapa de fichajes</span>
+                    <img class="pw-portrait" id="hm-portrait-transfers" alt="">
+                    <span class="pw-title">Fichajes</span>
+                    <span class="pw-panel"><small>Progreso</small><strong id="hm-transfers">0%</strong></span>
+                </a>
+            </div>
+        </div>
+        <span id="hm-free-pack" class="pw-balloon" hidden>¡Sobre gratis!</span>
+
+        <script>
+            (function () {
+                const roster = CHARACTER_ROSTER;
+                const portrait = (id, character) => {
+                    const img = document.getElementById(id);
+                    if (img && character) img.src = resolveAssetPath(getCharacterThumbSprite(character));
+                };
+                const home = getHomeCharacter();
+                portrait("hm-portrait-train", home);
+                portrait("hm-portrait-story", roster[2 % roster.length]);
+                portrait("hm-portrait-transfers", roster[5 % roster.length]);
+                const avatar = document.getElementById("brand-badge-icon");
+                avatar.src = resolveAssetPath(getCharacterThumbSprite(home));
+
+                const story = getStoryOverallProgress();
+                document.getElementById("hm-story").textContent = story.done + "/" + story.total;
+                document.getElementById("hm-story-bar").style.width = (story.total ? story.done / story.total * 100 : 0) + "%";
+                const ch = getChallengeOverallProgress();
+                document.getElementById("hm-challenges").textContent = ch.wins + "/" + ch.total;
+                document.getElementById("hm-transfers").textContent = getTransferOverallProgressPercent() + "%";
+                document.getElementById("ego-count-display").textContent = getEgoFuel().toLocaleString("es-ES");
+                if (localStorage.getItem("bl_welcome_pull_claimed") !== "1") document.getElementById("hm-free-pack").hidden = false;
+            })();
+        </script>
 
         <!-- Menú inferior con los botones de pie de Blue Lock PWC. -->
         <nav id="bottom-menu">
