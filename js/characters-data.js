@@ -104,7 +104,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 1,
         "unlocked": true,
-        "sprite": "assets/characters/sprites/Z/kuon-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/kuon-accion.webp",
         "techniques": [
             {
                 "id": "wataru-kuon-tech-0",
@@ -372,7 +372,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 1,
         "unlocked": true,
-        "sprite": "assets/characters/sprites/Z/imamura-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/imamura-accion.webp",
         "techniques": [
             {
                 "id": "yudai-imamura-tech-0",
@@ -439,7 +439,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 1,
         "unlocked": true,
-        "sprite": "assets/characters/sprites/Z/naruhaya-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/naruhaya-accion.webp",
         "techniques": [
             {
                 "id": "asahi-naruhaya-tech-0",
@@ -841,7 +841,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/bachira-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/bachira-accion.webp",
         "techniques": [
             {
                 "id": "bachira-meguru-tech-0",
@@ -908,7 +908,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/chigiri-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/chigiri-accion.webp",
         "techniques": [
             {
                 "id": "chigiri-hyoma-tech-0",
@@ -975,7 +975,7 @@ const CHARACTERS_DATA = [
         "element": "Montaña",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/kunigami-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/kunigami-accion.webp",
         "techniques": [
             {
                 "id": "kunigami-rensuke-tech-0",
@@ -1042,7 +1042,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/V/nagi-sprite.webp",
+        "sprite": "assets/characters/sprites/V/nagi-accion.webp",
         "techniques": [
             {
                 "id": "nagi-seishiro-tech-0",
@@ -1109,7 +1109,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/V/reo-sprite.webp",
+        "sprite": "assets/characters/sprites/V/reo-accion.webp",
         "techniques": [
             {
                 "id": "reo-mikage-tech-0",
@@ -1176,7 +1176,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/sin-equipo/aryu-sprite.webp",
+        "sprite": "assets/characters/sprites/sin-equipo/aryu-accion.webp",
         "techniques": [
             {
                 "id": "aryu-jyubei-tech-0",
@@ -1243,7 +1243,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/sin-equipo/rin-sprite.webp",
+        "sprite": "assets/characters/sprites/sin-equipo/rin-accion.webp",
         "techniques": [
             {
                 "id": "rin-itoshi-tech-0",
@@ -1310,7 +1310,7 @@ const CHARACTERS_DATA = [
         "element": "Fuego",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/X/barou-sprite.webp",
+        "sprite": "assets/characters/sprites/X/barou-accion.webp",
         "techniques": [
             {
                 "id": "shoei-barou-tech-0",
@@ -1377,7 +1377,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/V/zantetsu-sprite.webp",
+        "sprite": "assets/characters/sprites/V/zantetsu-accion.webp",
         "techniques": [
             {
                 "id": "zantetsu-tsurugi-tech-0",
@@ -1444,7 +1444,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Y/niko-sprite.webp",
+        "sprite": "assets/characters/sprites/Y/niko-accion.webp",
         "techniques": [
             {
                 "id": "ikki-niko-tech-0",
@@ -1511,7 +1511,7 @@ const CHARACTERS_DATA = [
         "element": "Montaña",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/sin-equipo/tokimitsu-sprite.webp",
+        "sprite": "assets/characters/sprites/sin-equipo/tokimitsu-accion.webp",
         "techniques": [
             {
                 "id": "aoshi-tokimitsu-tech-0",
@@ -1645,7 +1645,7 @@ const CHARACTERS_DATA = [
         "element": "Montaña",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/gagamaru-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/gagamaru-accion.webp",
         "techniques": [
             {
                 "id": "gagamaru-gin-tech-0",
@@ -1712,7 +1712,7 @@ const CHARACTERS_DATA = [
         "element": "Fuego",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/raichi-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/raichi-accion.webp",
         "techniques": [
             {
                 "id": "jingo-raichi-tech-0",
@@ -1780,7 +1780,7 @@ const CHARACTERS_DATA = [
         "rarity": 2,
         "unlocked": false,
         "gachaExcluded": true,
-        "sprite": "assets/characters/sprites/Z/igaguri-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/igaguri-accion.webp",
         "techniques": [
             {
                 "id": "gurimu-igarashi-tech-0",
@@ -1847,7 +1847,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/W/keisuke-sprite.webp",
+        "sprite": "assets/characters/sprites/W/keisuke-accion.webp",
         "techniques": [
             {
                 "id": "keisuke-wanima-tech-0",
@@ -1914,7 +1914,7 @@ const CHARACTERS_DATA = [
         "element": "Fuego",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/W/junichi-sprite.webp",
+        "sprite": "assets/characters/sprites/W/junichi-accion.webp",
         "techniques": [
             {
                 "id": "junichi-wanima-tech-0",
@@ -2049,7 +2049,7 @@ const CHARACTERS_DATA = [
         "rarity": 2,
         "unlocked": false,
         "gachaExcluded": true,
-        "sprite": "assets/characters/sprites/Z/iemon-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/iemon-accion.webp",
         "techniques": [
             {
                 "id": "iemon-naoyuki-tech-0",

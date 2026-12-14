@@ -353,8 +353,8 @@ body{
 
 }
 
-/* Poses anchas (brazos abiertos): enteras, algo más anchas que la pantalla
-   porque los lados del dibujo están vacíos. */
+/* Poses de acción: enteras, algo más anchas que la pantalla para que el
+   jugador no quede pequeño (se recortan un poco los bordes del dibujo). */
 #isagi-sprite.is-wide{
     width:136vw;
     max-width:680px;

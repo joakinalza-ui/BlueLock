@@ -98,62 +98,64 @@ const CHARACTER_ROSTER = [
         id: "isagi",
         name: "Isagi Yoichi",
         sprite: "assets/characters/sprites/Z/isagi-accion.webp",
+        // Hacia la izquierda para que no se le corte la bota.
+        homeShift: "-7%",
         position: "DEL",
         rarity: 5,
     },
     {
         id: "bachira",
         name: "Bachira Meguru",
-        sprite: "assets/characters/sprites/Z/bachira-sprite.webp",
+        sprite: "assets/characters/sprites/Z/bachira-accion.webp",
         position: "DEL",
         rarity: 5,
     },
     {
         id: "kuon",
         name: "Wataru Kuon",
-        sprite: "assets/characters/sprites/Z/kuon-sprite.webp",
+        sprite: "assets/characters/sprites/Z/kuon-accion.webp",
         position: "DEF",
         rarity: 1,
     },
     {
         id: "imamura",
         name: "Yudai Imamura",
-        sprite: "assets/characters/sprites/Z/imamura-sprite.webp",
+        sprite: "assets/characters/sprites/Z/imamura-accion.webp",
         position: "MED",
         rarity: 1,
     },
     {
         id: "kunigami",
         name: "Kunigami Rensuke",
-        sprite: "assets/characters/sprites/Z/kunigami-sprite.webp",
+        sprite: "assets/characters/sprites/Z/kunigami-accion.webp",
         position: "DEL",
         rarity: 3,
     },
     {
         id: "iemon",
         name: "Iemon Naoyuki",
-        sprite: "assets/characters/sprites/Z/iemon-sprite.webp",
+        sprite: "assets/characters/sprites/Z/iemon-accion.webp",
         position: "POR",
         rarity: 2,
     },
     {
         id: "naruhaya",
         name: "Asahi Naruhaya",
-        sprite: "assets/characters/sprites/Z/naruhaya-sprite.webp",
+        sprite: "assets/characters/sprites/Z/naruhaya-accion.webp",
         position: "MED",
         rarity: 1,
     },
     {
         id: "raichi",
         name: "Jingo Raichi",
-        sprite: "assets/characters/sprites/Z/raichi-sprite.webp",
+        sprite: "assets/characters/sprites/Z/raichi-accion.webp",
         position: "DEF",
         rarity: 2,
     },
     {
         id: "igaguri",
         name: "Gurimu Igarashi",
-        sprite: "assets/characters/sprites/Z/igaguri-sprite.webp",
+        sprite: "assets/characters/sprites/Z/igaguri-accion.webp",
         position: "DEF",
         rarity: 2,
     },
@@ -195,14 +197,14 @@ const CHARACTER_ROSTER = [
     {
         id: "barou",
         name: "Shoei Barou",
-        sprite: "assets/characters/sprites/X/barou-sprite.webp",
+        sprite: "assets/characters/sprites/X/barou-accion.webp",
         position: "DEL",
         rarity: 3,
     },
     {
         id: "tokimitsu",
         name: "Aoshi Tokimitsu",
-        sprite: "assets/characters/sprites/sin-equipo/tokimitsu-sprite.webp",
+        sprite: "assets/characters/sprites/sin-equipo/tokimitsu-accion.webp",
         position: "MED",
         rarity: 3,
     },
@@ -231,7 +233,6 @@ const CHARACTER_ROSTER = [
         id: "kira",
         name: "Kira Ryosuke",
         sprite: "assets/characters/sprites/sin-equipo/kira-accion.webp",
-        homeImagePosition: "62% top",
         position: "DEL",
         rarity: 2,
     },
@@ -239,71 +240,71 @@ const CHARACTER_ROSTER = [
         id: "okawa",
         name: "Hibiki Ookawa",
         sprite: "assets/characters/sprites/Y/okawa-accion.webp",
-        // Brazos abiertos: en la Home se ve entero en vez de recortado.
-        homeWide: true,
         position: "DEL",
         rarity: 2,
     },
     {
         id: "reo",
         name: "Reo Mikage",
-        sprite: "assets/characters/sprites/V/reo-sprite.webp",
+        sprite: "assets/characters/sprites/V/reo-accion.webp",
         position: "MED",
         rarity: 3,
     },
     {
         id: "rin",
         name: "Rin Itoshi",
-        sprite: "assets/characters/sprites/sin-equipo/rin-sprite.webp",
+        sprite: "assets/characters/sprites/sin-equipo/rin-accion.webp",
         position: "DEL",
         rarity: 3,
     },
     {
         id: "zantetsu",
         name: "Zantetsu Tsurugi",
-        sprite: "assets/characters/sprites/V/zantetsu-sprite.webp",
+        sprite: "assets/characters/sprites/V/zantetsu-accion.webp",
         position: "DEF",
         rarity: 3,
     },
     {
         id: "niko",
         name: "Ikki Niko",
-        sprite: "assets/characters/sprites/Y/niko-sprite.webp",
+        sprite: "assets/characters/sprites/Y/niko-accion.webp",
         position: "MED",
         rarity: 3,
     },
     {
         id: "keisuke",
         name: "Keisuke Wanima",
-        sprite: "assets/characters/sprites/W/keisuke-sprite.webp",
+        sprite: "assets/characters/sprites/W/keisuke-accion.webp",
         position: "DEL",
         rarity: 2,
     },
     {
         id: "junichi",
         name: "Junichi Wanima",
-        sprite: "assets/characters/sprites/W/junichi-sprite.webp",
+        sprite: "assets/characters/sprites/W/junichi-accion.webp",
         position: "DEL",
         rarity: 2,
     },
     {
         id: "chigiri",
         name: "Chigiri Hyoma",
-        sprite: "assets/characters/sprites/Z/chigiri-sprite.webp",
+        sprite: "assets/characters/sprites/Z/chigiri-accion.webp",
         position: "DEF",
         rarity: 3,
     },
     {
         id: "nagi",
         name: "Nagi Seishiro",
-        sprite: "assets/characters/sprites/V/nagi-sprite.webp",
+        sprite: "assets/characters/sprites/V/nagi-accion.webp",
+        // El balón queda pegado al borde izquierdo del dibujo.
+        homeShift: "11%",
         position: "DEL",
         rarity: 3,
     },
     {
         id: "aryu",
         name: "Aryu Jyubei",
-        sprite: "assets/characters/sprites/sin-equipo/aryu-sprite.webp",
+        sprite: "assets/characters/sprites/sin-equipo/aryu-accion.webp",
         position: "DEF",
         rarity: 3,
     },
@@ -331,7 +332,7 @@ const CHARACTER_ROSTER = [
     {
         id: "gagamaru",
         name: "Gagamaru Gin",
-        sprite: "assets/characters/sprites/Z/gagamaru-sprite.webp",
+        sprite: "assets/characters/sprites/Z/gagamaru-accion.webp",
         position: "DEL",
         rarity: 2,
     },
@@ -2942,10 +2943,11 @@ function initHomeCharacterSprite() {
     const character = getHomeCharacter();
     sprite.alt = character.name;
     sprite.src = resolveAssetPath(character.sprite);
-    sprite.classList.toggle("is-wide", !!character.homeWide);
+    // Las poses de acción se ven enteras; los retratos, encuadrados.
+    sprite.classList.toggle("is-wide", isActionArt(character.sprite));
     sprite.style.objectPosition = character.homeImagePosition || HOME_IMAGE_POSITION_DEFAULT;
     const heightScale = getCharacterHeightScale(character);
-    sprite.style.transform = `translateX(-50%) scale(${heightScale})`;
+    sprite.style.transform = `translateX(calc(-50% + ${character.homeShift || "0px"})) scale(${heightScale})`;
 }
 
 // Reduce el font-size de un texto hasta que quepa en el ancho
