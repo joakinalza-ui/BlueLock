@@ -628,49 +628,55 @@ function getAvailableTechnique(state, actionType) {
 // la misma posesión — solo salta (ver advanceMatchMinute) cuando esta
 // termina (gol o pérdida de balón), justo antes de que empiece la
 // posesión del rival.
+// Los datos de un duelo de ataque, sin resolverlo: quién defiende y con
+// qué valores. Lo usan resolvePlayerChoice y la pantalla del partido
+// (para enseñar el cara a cara y la probabilidad).
+function getAttackBattle(state, action, technique) {
+    // Cada Técnica tiene su PROPIO elemento (characters-data.js), que no
+    // tiene por qué coincidir con el del jugador que la lleva: si se usa,
+    // manda el de la Técnica.
+    const activeElement = technique ? technique.element : (state.activePlayer ? state.activePlayer.element : null);
+    // Bonus individuales (duoBond/self): solo si actúa su portador. El de
+    // marcador (selfComeback) depende del resultado en vivo.
+    const individualBonus = (state.individualBonus && state.activePlayer && state.individualBonus[state.activePlayer.id]) || {};
+    const comebackBonus = getComebackBonus(state.activePlayer, state.score.me, state.score.rival, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
+
+    const isShot = action === "tiro";
+    // Regate/Pase los defiende el puesto de la zona (nunca el portero). Un
+    // Tiro desde la zona 5 lo para el portero; antes de tiempo, el puesto
+    // de esa zona con su Defensa y con penalización.
+    const onTime = isShot && state.zone === FIELD_ZONE_RIVAL_GOAL;
+    const defendingPosition = onTime ? "POR" : getDefendingPositionForZone(state.zone, "rival");
+    const defenseStatKey = onTime ? "parada" : "defensa";
+    const statKey = isShot ? "tiro" : "tecnica";
+
+    return {
+        defendingPosition,
+        statKey,
+        defenseStatKey,
+        params: {
+            myStat: state.myStats[statKey] + (individualBonus[statKey] || 0) + (comebackBonus[statKey] || 0),
+            rivalStat: getPositionalDefenseStat(state.rivalLineup, defendingPosition, defenseStatKey, state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus),
+            myElement: activeElement,
+            rivalElement: state.character.element,
+            techniqueBonus: technique ? TECHNIQUE_BONUS_PERCENT : 0,
+            penaltyMultiplier: isShot && !onTime ? EARLY_SHOT_PENALTY : 1,
+            reliabilityBonus: action === "pase" ? 0.05 : 0,
+        },
+    };
+}
+
 function resolvePlayerChoice(state, action, useTechnique) {
     let technique = null;
     if (useTechnique) {
         technique = getAvailableTechnique(state, action === "tiro" ? "tiro" : action);
         if (technique) state.pe -= technique.cost;
     }
-    const techniqueBonus = technique ? TECHNIQUE_BONUS_PERCENT : 0;
-    // Cada Técnica tiene su PROPIO elemento (characters-data.js), que no
-    // tiene por qué coincidir con el del jugador que la lleva. Si se usa
-    // de verdad (technique truthy — PE pagado), ese elemento manda para
-    // la ventaja elemental (doesElementBeat, abajo). Sin Técnica, se usa
-    // el elemento propio del jugador (acción básica, sin nada equipado
-    // de por medio).
-    const activeElement = technique ? technique.element : (state.activePlayer ? state.activePlayer.element : null);
-    // Bonus individuales (duoBond/self, ver computeIndividualBonus): solo
-    // cuentan si el jugador que actúa AHORA es el portador (o su pareja
-    // de vínculo), nunca para el resto del equipo. El de marcador
-    // (selfComeback, ver getComebackBonus) se recalcula aquí mismo
-    // porque depende del resultado EN VIVO, no se puede precalcular una
-    // sola vez al crear el partido como el resto.
-    const individualBonus = (state.individualBonus && state.activePlayer && state.individualBonus[state.activePlayer.id]) || {};
-    const comebackBonus = getComebackBonus(state.activePlayer, state.score.me, state.score.rival, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
 
-    let result;
+    const result = resolveCommandBattle(getAttackBattle(state, action, technique).params);
     let outcome; // "advance" | "goal" | "turnover" | "miss"
 
     if (action === "regate" || action === "pase") {
-        // Regate/Pase SIEMPRE los defiende el puesto de campo que
-        // corresponda a la zona actual (nunca el portero — el portero
-        // solo entra en juego en un Tiro con el balón en su propia
-        // área, ver más abajo).
-        const defendingPosition = getDefendingPositionForZone(state.zone, "rival");
-        const rivalDefenseStat = getPositionalDefenseStat(state.rivalLineup, defendingPosition, "defensa", state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus);
-
-        result = resolveCommandBattle({
-            myStat: state.myStats.tecnica + (individualBonus.tecnica || 0) + (comebackBonus.tecnica || 0),
-            rivalStat: rivalDefenseStat,
-            myElement: activeElement,
-            rivalElement: state.character.element,
-            techniqueBonus,
-            penaltyMultiplier: 1,
-            reliabilityBonus: action === "pase" ? 0.05 : 0,
-        });
         if (result.won) {
             outcome = "advance";
             const direction = getAttackDirection(state.currentOwner); // "me" siempre aquí, pero se deja explícito
@@ -689,32 +695,11 @@ function resolvePlayerChoice(state, action, useTechnique) {
         } else {
             outcome = "turnover";
         }
+    } else if (result.won) {
+        state.score.me += 1;
+        outcome = "goal";
     } else {
-        // Tiro: solo tiene la probabilidad alta (sin penalización) si
-        // el balón está en la Zona 5 (junto a la portería rival) —
-        // desde cualquier otra zona es un tiro prematuro penalizado.
-        // Con el balón "a puerta" de verdad defiende el portero
-        // (Parada); si no, defiende el puesto de esa zona con su
-        // Defensa, como un despeje improvisado.
-        const onTime = state.zone === FIELD_ZONE_RIVAL_GOAL;
-        const defendingPosition = onTime ? "POR" : getDefendingPositionForZone(state.zone, "rival");
-        const defenseStatKey = onTime ? "parada" : "defensa";
-        const rivalDefenseStat = getPositionalDefenseStat(state.rivalLineup, defendingPosition, defenseStatKey, state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus);
-
-        result = resolveCommandBattle({
-            myStat: state.myStats.tiro + (individualBonus.tiro || 0) + (comebackBonus.tiro || 0),
-            rivalStat: rivalDefenseStat,
-            myElement: activeElement,
-            rivalElement: state.character.element,
-            techniqueBonus,
-            penaltyMultiplier: onTime ? 1 : EARLY_SHOT_PENALTY,
-        });
-        if (result.won) {
-            state.score.me += 1;
-            outcome = "goal";
-        } else {
-            outcome = "miss";
-        }
+        outcome = "miss";
     }
 
     const possessionEnded = outcome !== "advance";
@@ -753,48 +738,55 @@ function resolvePlayerChoice(state, action, useTechnique) {
 // dentro de la misma posesión — solo salta (ver advanceMatchMinute)
 // cuando esta termina (gol rival, interceptado o bloqueado), justo
 // antes de que empiece mi posesión.
+// Los datos de un duelo defensivo, sin la predicción: quién defiende de
+// mi equipo y con qué valores. El rival solo tira desde la zona 1, así
+// que se sabe de antemano si es un tiro a puerta.
+function getDefenseBattle(state, technique) {
+    const facingShot = state.zone === FIELD_ZONE_MINE_GOAL;
+    const defendingPosition = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
+    const defenseStatKey = facingShot ? "parada" : "defensa";
+    const statKey = facingShot ? "tiro" : "tecnica";
+
+    // Bonus individuales del rival, vistos desde su jugador activo, con su
+    // marcador y su nivel de Pasiva Única fijo.
+    const individual = (state.rivalIndividualBonus && state.rivalActivePlayer && state.rivalIndividualBonus[state.rivalActivePlayer.id]) || {};
+    const comeback = state.getRivalUniqueLevel
+        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
+        : {};
+
+    return {
+        facingShot,
+        defendingPosition,
+        statKey,
+        defenseStatKey,
+        params: {
+            myStat: getPositionalDefenseStat(state.lineup, defendingPosition, defenseStatKey, getCharacterStatsAtLevel, state.myStats, state.myPassiveBonus, state.individualBonus),
+            rivalStat: state.rivalStats[statKey] + (individual[statKey] || 0) + (comeback[statKey] || 0),
+            myElement: state.activePlayer ? state.activePlayer.element : null,
+            rivalElement: state.character.element,
+            techniqueBonus: technique ? TECHNIQUE_BONUS_PERCENT : 0,
+        },
+    };
+}
+
+function getDefenseTechnique(state) {
+    const facingShot = state.zone === FIELD_ZONE_MINE_GOAL;
+    const position = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
+    return getPositionalDefenseTechnique(state.lineup, position, facingShot ? "parada" : "bloqueo", state.pe);
+}
+
 function resolveDefenseChoice(state, defenseChoice, useTechnique) {
     const rivalAction = decideRivalAction(state);
     const predictionCorrect = DEFENSE_MATCH[defenseChoice] === rivalAction;
 
-    // decideRivalAction solo elige "tiro" con el balón ya en zona 1
-    // (junto a mi portería), así que un tiro rival siempre es "a
-    // puerta" — lo defiende mi portero. Regate/Pase los defiende el
-    // puesto de campo de la zona actual.
-    const facingShot = rivalAction === "tiro";
-    const myDefendingPosition = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
-    const myDefenseStatKey = facingShot ? "parada" : "defensa";
-    const defenseStat = getPositionalDefenseStat(state.lineup, myDefendingPosition, myDefenseStatKey, getCharacterStatsAtLevel, state.myStats, state.myPassiveBonus, state.individualBonus);
-
     let technique = null;
     if (useTechnique) {
-        technique = getPositionalDefenseTechnique(state.lineup, myDefendingPosition, facingShot ? "parada" : "bloqueo", state.pe);
+        technique = getDefenseTechnique(state);
         if (technique) state.pe -= technique.cost;
     }
-    const techniqueBonus = technique ? TECHNIQUE_BONUS_PERCENT : 0;
-
-    // Bonus individuales del RIVAL (self/duoBond/selfComeback, ver
-    // computeIndividualBonus/getComebackBonus): mismo tratamiento que mi
-    // lado en resolvePlayerChoice, pero mirados desde su jugador activo
-    // (state.rivalActivePlayer) y su propio marcador (state.score.rival
-    // como "a favor", state.score.me como "en contra") y su nivel de Pasiva Única
-    // fijo de nodo/mapa/capítulo (state.getRivalUniqueLevel, nunca mi
-    // progreso real).
-    const rivalIndividualBonus = (state.rivalIndividualBonus && state.rivalActivePlayer && state.rivalIndividualBonus[state.rivalActivePlayer.id]) || {};
-    const rivalComebackBonus = state.getRivalUniqueLevel
-        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
-        : {};
-    const rivalBonusForStat = (statKey) => (rivalIndividualBonus[statKey] || 0) + (rivalComebackBonus[statKey] || 0);
-    const attackStat = rivalAction === "tiro"
-        ? state.rivalStats.tiro + rivalBonusForStat("tiro")
-        : state.rivalStats.tecnica + rivalBonusForStat("tecnica");
 
     const result = resolveCommandBattle({
-        myStat: defenseStat,
-        rivalStat: attackStat,
-        myElement: state.activePlayer ? state.activePlayer.element : null,
-        rivalElement: state.character.element,
-        techniqueBonus,
+        ...getDefenseBattle(state, technique).params,
         penaltyMultiplier: predictionCorrect ? 1 + DEFENSE_BONUS_PERCENT : 1 - DEFENSE_BONUS_PERCENT,
     });
 

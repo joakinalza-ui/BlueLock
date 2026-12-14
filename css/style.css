@@ -418,6 +418,18 @@ body{
 
 }
 
+/* Poses anchas (brazos abiertos): enteras, algo más anchas que la pantalla
+   porque los lados del dibujo están vacíos. */
+#isagi-sprite.is-wide{
+    width:136vw;
+    max-width:680px;
+    height:136vw;
+    max-height:680px;
+    object-fit:contain;
+    object-position:bottom center;
+    bottom:55px;
+}
+
 /* Acceso a la Sala de Entrenamiento: botón flotante circular, POR
    ENCIMA del menú inferior (z-index mayor que #bottom-menu). La franja
    visible de los iconos del menú arranca a ~65px del borde inferior

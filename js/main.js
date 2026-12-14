@@ -97,7 +97,7 @@ const CHARACTER_ROSTER = [
     {
         id: "isagi",
         name: "Isagi Yoichi",
-        sprite: "assets/characters/sprites/Z/isagi-sprite.webp",
+        sprite: "assets/characters/sprites/Z/isagi-accion.webp",
         position: "DEL",
         rarity: 5,
     },
@@ -230,14 +230,17 @@ const CHARACTER_ROSTER = [
     {
         id: "kira",
         name: "Kira Ryosuke",
-        sprite: "assets/characters/sprites/sin-equipo/kira-sprite.webp",
+        sprite: "assets/characters/sprites/sin-equipo/kira-accion.webp",
+        homeImagePosition: "62% top",
         position: "DEL",
         rarity: 2,
     },
     {
         id: "okawa",
         name: "Hibiki Ookawa",
-        sprite: "assets/characters/sprites/Y/okawa-sprite.webp",
+        sprite: "assets/characters/sprites/Y/okawa-accion.webp",
+        // Brazos abiertos: en la Home se ve entero en vez de recortado.
+        homeWide: true,
         position: "DEL",
         rarity: 2,
     },
@@ -2506,6 +2509,16 @@ function resolveAssetPath(path) {
 // personaje ocupe siempre la misma proporción del cuadro — la foto
 // completa (sin recortar) se sigue usando tal cual en la Home y en la
 // Ficha de Jugador, donde se ve a cuerpo entero.
+// Ilustraciones de acción (cuerpo entero en movimiento, cuadradas): las
+// pantallas grandes las encuadran enteras en vez de recortarlas.
+function isActionArt(path) {
+    return /-accion(-thumb)?\.webp$/.test(path || "");
+}
+
+// Referencia fija para igualar el encuadre de las miniaturas del selector
+// de la Home: un retrato de frente, no una pose de acción.
+const FRAMING_REFERENCE_SPRITE = "assets/characters/sprites/Z/isagi-sprite.webp";
+
 function getCharacterThumbSprite(character) {
     if (!character.sprite) return character.sprite;
     return character.sprite.replace(/\.webp$/, "-thumb.webp");
@@ -2889,14 +2902,13 @@ function measureContentBounds(img) {
 // para igualar el "plano" de las miniaturas pequeñas entre personajes.
 function measureReferenceContentWidthFraction() {
     return new Promise((resolve) => {
-        const referenceCharacter = CHARACTER_ROSTER[0];
         const img = new Image();
         img.onload = () => {
             const bounds = measureContentBounds(img);
             resolve(bounds.right - bounds.left);
         };
         img.onerror = () => resolve(null);
-        img.src = resolveAssetPath(referenceCharacter.sprite);
+        img.src = resolveAssetPath(FRAMING_REFERENCE_SPRITE);
     });
 }
 
@@ -2927,16 +2939,13 @@ function applyThumbWidthScale(img, referenceContentWidthFraction) {
 function alignRealSpriteThumbs(selector) {
     const targets = [...document.querySelectorAll(selector)];
     if (!targets.length) return;
-    const referenceCharacter = CHARACTER_ROSTER[0];
-    if (!referenceCharacter) return;
-
     const referenceImg = new Image();
     referenceImg.onload = () => {
         measureReferenceMarginFraction(referenceImg).then((referenceMarginFraction) => {
             targets.forEach((img) => alignThumbToReferenceMargin(img, referenceMarginFraction));
         });
     };
-    referenceImg.src = resolveAssetPath(referenceCharacter.sprite);
+    referenceImg.src = resolveAssetPath(FRAMING_REFERENCE_SPRITE);
 
     measureReferenceContentWidthFraction().then((referenceContentWidthFraction) => {
         if (!referenceContentWidthFraction) return;
@@ -2971,6 +2980,7 @@ function initHomeCharacterSprite() {
     const character = getHomeCharacter();
     sprite.alt = character.name;
     sprite.src = resolveAssetPath(character.sprite);
+    sprite.classList.toggle("is-wide", !!character.homeWide);
     sprite.style.objectPosition = character.homeImagePosition || HOME_IMAGE_POSITION_DEFAULT;
     const heightScale = getCharacterHeightScale(character);
     sprite.style.transform = `translateX(-50%) scale(${heightScale})`;

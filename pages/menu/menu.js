@@ -53,7 +53,7 @@ function renderCharacterPage() {
         card.setAttribute("data-character-id", character.id);
         card.innerHTML = `
             <span class="character-card-thumb">
-                <img src="${resolveAssetPath(character.sprite)}" alt="${character.name}">
+                <img src="${resolveAssetPath(isActionArt(character.sprite) ? getCharacterThumbSprite(character) : character.sprite)}" alt="${character.name}" data-action="${isActionArt(character.sprite)}">
             </span>
             <span class="character-card-name">${character.name}</span>
         `;
@@ -70,7 +70,7 @@ function renderCharacterPage() {
     // Fichajes/Gacha: mide cada sprite vía canvas contra una referencia
     // estable (Isagi, CHARACTER_ROSTER[0]) — así el encuadre no cambia
     // según qué otros personajes compartan página.
-    alignRealSpriteThumbs("#character-grid img");
+    alignRealSpriteThumbs('#character-grid img[data-action="false"]');
 
     document.getElementById("character-page-indicator").textContent = `Página ${homeSelectorPage + 1} de ${totalPages}`;
     document.getElementById("character-page-prev").disabled = homeSelectorPage <= 0;

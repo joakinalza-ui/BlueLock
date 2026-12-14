@@ -9,6 +9,7 @@ function renderHero() {
     img.src = resolveAssetPath(spritePath);
     img.alt = character.name;
     img.setAttribute("data-real-sprite", String(hasRealSprite));
+    img.parentElement.classList.toggle("is-action", isActionArt(character.sprite));
 
     const positionEl = document.getElementById("player-hero-position");
     positionEl.textContent = character.position;

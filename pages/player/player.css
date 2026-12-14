@@ -86,6 +86,9 @@ body{
     background:linear-gradient(180deg, rgba(127,168,255,0.16) 0%, rgba(5,8,15,0) 55%, #0d1424 100%), #0a0f1c;
 }
 
+/* Poses de acción: se ven enteras, así que el recuadro necesita más alto. */
+.player-hero.is-action{ height:280px; }
+
 .player-hero img{
     width:100%;
     height:100%;

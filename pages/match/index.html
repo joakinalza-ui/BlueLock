@@ -12,14 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Partido</title>
-    <link rel="stylesheet" href="match.css">
+    <link rel="stylesheet" href="match.css?v=4">
+    <link rel="stylesheet" href="live.css?v=3">
 </head>
 <body class="prematch-active">
 
     <script>window.BL_ASSET_BASE = "../../";</script>
     <script src="../../js/main.js"></script>
     <script src="../../js/characters-data.js"></script>
-    <script src="match-engine.js?v=4"></script>
+    <script src="match-engine.js?v=5"></script>
 
     <div id="match-screen">
         <div id="prematch-panel">
@@ -88,51 +89,79 @@
         </div>
 
         <div id="live-match-panel" hidden>
-            <p class="match-line" id="matchup-line"></p>
-            <p class="match-line" id="mode-line"></p>
-            <p class="match-line match-score" id="score-line">0 - 0</p>
-
-            <div class="live-pitch" id="live-pitch">
-                <div class="live-pitch-goal live-pitch-goal-rival">Portería Rival</div>
-                <div class="live-pitch-track" id="live-pitch-track"></div>
-                <div class="live-pitch-goal live-pitch-goal-mine">Tu Portería</div>
-
-                <div class="live-pitch-technique" id="live-pitch-technique">
-                    <div class="lpt-vignette"></div>
-                    <div class="lpt-rays"></div>
-                    <div class="lpt-figure-wrap">
-                        <div class="lpt-aura"></div>
-                        <img class="lpt-figure" id="live-pitch-technique-img" alt="">
+            <header class="lm-scoreboard">
+                <p class="lm-title" id="lm-title"></p>
+                <div class="lm-score-row">
+                    <span class="lm-team is-me">Tu equipo</span>
+                    <div class="lm-score">
+                        <span id="lm-score-me">0</span>
+                        <span class="lm-clock" id="lm-clock">0'</span>
+                        <span id="lm-score-rival">0</span>
                     </div>
-                    <div class="lpt-banner">
-                        <span class="lpt-banner-icon" id="live-pitch-technique-icon"></span>
-                        <span class="lpt-banner-name" id="live-pitch-technique-name"></span>
-                    </div>
-                    <div class="lpt-flash"></div>
+                    <span class="lm-team is-rival" id="lm-name-rival">Rival</span>
                 </div>
+                <div class="lm-time"><div id="lm-time-fill"></div></div>
+            </header>
 
-                <div class="live-pitch-cutscene" id="live-pitch-cutscene">
-                    <div class="live-pitch-cutscene-burst"></div>
-                    <img class="live-pitch-cutscene-img" id="live-pitch-cutscene-img" alt="">
-                    <div class="live-pitch-cutscene-text" id="live-pitch-cutscene-text"></div>
+            <div class="lm-field">
+                <div class="lm-pitch">
+                    <div class="lm-zone"></div><div class="lm-zone"></div><div class="lm-zone"></div><div class="lm-zone"></div><div class="lm-zone"></div>
+                    <span class="lm-ball" id="lm-ball">⚽</span>
                 </div>
-
-                <div class="live-pitch-toast" id="live-pitch-toast">
-                    <div class="live-pitch-toast-streaks"></div>
-                    <span class="live-pitch-toast-text" id="live-pitch-toast-text"></span>
-                </div>
+                <div class="lm-field-labels"><span>Tu portería</span><b id="lm-zone-name"></b><span>Portería rival</span></div>
             </div>
 
-            <p class="match-line" id="zone-line"></p>
-            <p class="match-line" id="possession-line"></p>
+            <div class="lm-duel">
+                <div class="lm-card is-me" id="lm-card-me">
+                    <span class="lm-role"></span>
+                    <div class="lm-portrait"><img alt=""><span class="lm-badge" hidden></span></div>
+                    <span class="lm-player"></span>
+                    <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
+                </div>
+                <span class="lm-vs">VS</span>
+                <div class="lm-card is-rival" id="lm-card-rival">
+                    <span class="lm-role"></span>
+                    <div class="lm-portrait"><img alt=""><span class="lm-badge" hidden></span></div>
+                    <span class="lm-player"></span>
+                    <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
+                </div>
+                <span class="lm-verdict" id="lm-verdict"></span>
+            </div>
 
-            <button class="match-auto-toggle" id="match-auto-toggle" type="button">AUTO</button>
+            <p class="lm-comment" id="lm-comment"></p>
+            <div class="lm-pe"><div id="lm-pe-fill"></div><span id="lm-pe-text"></span></div>
+            <div class="lm-actions" id="lm-actions"></div>
+            <div class="lm-tools">
+                <button type="button" id="lm-auto">AUTO</button>
+                <button type="button" id="lm-fast">Rápido</button>
+            </div>
 
-            <div class="match-actions" id="match-actions"></div>
+            <div class="lm-banner" id="lm-banner">
+                <div class="lm-banner-box">
+                    <img alt="">
+                    <div><p class="lm-banner-player"></p><p class="lm-banner-name"></p></div>
+                </div>
+            </div>
+            <div class="lm-goal" id="lm-goal">
+                <img alt="">
+                <p class="lm-goal-word"></p>
+                <p class="lm-goal-name"></p>
+                <p class="lm-goal-score"></p>
+            </div>
+            <div class="lm-final" id="lm-final">
+                <div class="lm-final-box">
+                    <p class="lm-final-title" id="lm-final-title"></p>
+                    <p class="lm-final-score" id="lm-final-score"></p>
+                    <ul id="lm-final-goals"></ul>
+                    <div id="lm-final-rewards"></div>
+                    <div id="lm-final-buttons"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script src="match.js?v=3"></script>
+    <script src="match.js?v=4"></script>
+    <script src="live.js?v=2"></script>
 
 </body>
 </html>

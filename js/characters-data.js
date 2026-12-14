@@ -774,7 +774,7 @@ const CHARACTERS_DATA = [
         "element": "Bosque",
         "rarity": 3,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Z/isagi-sprite.webp",
+        "sprite": "assets/characters/sprites/Z/isagi-accion.webp",
         "techniques": [
             {
                 "id": "isagi-yoichi-tech-0",
@@ -1578,7 +1578,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/sin-equipo/kira-sprite.webp",
+        "sprite": "assets/characters/sprites/sin-equipo/kira-accion.webp",
         "techniques": [
             {
                 "id": "kira-ryosuke-tech-0",
@@ -1981,7 +1981,7 @@ const CHARACTERS_DATA = [
         "element": "Aire",
         "rarity": 2,
         "unlocked": false,
-        "sprite": "assets/characters/sprites/Y/okawa-sprite.webp",
+        "sprite": "assets/characters/sprites/Y/okawa-accion.webp",
         "techniques": [
             {
                 "id": "hibiki-ookawa-tech-0",
