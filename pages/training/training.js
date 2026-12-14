@@ -64,6 +64,10 @@ let run = null;
 let busy = false;
 let pickedHeroId = null;
 let pickedSupports = [];
+// Práctica marcada: un toque la enseña y el segundo la entrena.
+let selected = null;
+
+const STAT_ICONS = { resistencia: "❤", velocidad: "»", fisico: "✊", tecnica: "◎", inteligencia: "✦", tiro: "⚽" };
 
 const $ = (id) => document.getElementById(id);
 const statLabel = (key) => TRAINED_STATS.find((s) => s.key === key).label;
@@ -354,6 +358,7 @@ function rollOffer() {
 }
 
 function showRun() {
+    selected = null;
     const hero = getCharacter(run.heroId);
     $("tr-hero-img").src = resolveAssetPath(hero.sprite || PLAYER_DETAIL_PLACEHOLDER);
     $("tr-hero-name").textContent = hero.name;
@@ -365,15 +370,16 @@ function showRun() {
 function renderRun() {
     const hero = getCharacter(run.heroId);
     const profile = getTrainingProfile(hero);
-    $("tr-turn").textContent = Math.min(run.turn, TOTAL_TURNS);
+    const card = selected === null ? null : run.offer[selected];
+    $("tr-turn").textContent = Math.max(0, TOTAL_TURNS - run.turn + 1);
 
     const nextMatch = INTERIM_TURNS.find((t) => t >= run.turn) || TOTAL_TURNS;
     const left = nextMatch - run.turn + 1;
-    const what = nextMatch === TOTAL_TURNS ? "Finales" : "Partido";
-    $("tr-next").textContent = run.turn > TOTAL_TURNS ? "Finales" : `${what} en ${left} ${left === 1 ? "turno" : "turnos"}`;
+    const what = nextMatch === TOTAL_TURNS ? "Finales" : `Partido ${INTERIM_TURNS.indexOf(nextMatch) + 1}`;
+    $("tr-next").textContent = run.turn > TOTAL_TURNS ? "Ganar las finales" : `${what} en ${left} ${left === 1 ? "turno" : "turnos"}`;
 
     const cond = $("tr-cond");
-    cond.textContent = `Condición ${CONDITIONS[run.condition].name}`;
+    cond.textContent = CONDITIONS[run.condition].name;
     cond.className = `tr-cond c${run.condition}`;
 
     const rank = getTrainedRank(getTrainedAverage(run.six));
@@ -381,39 +387,59 @@ function renderRun() {
     medal.textContent = rank;
     medal.className = `tr-medal r-${rank}`;
 
-    $("tr-stats").innerHTML = TRAINED_STATS.map((s) => `
-        <div class="tr-stat${s.key === profile.main ? " is-main" : ""}" data-stat="${s.key}">
-            <span>${s.key === profile.main ? "🛡 " : ""}${s.label}</span>
-            <b>${run.six[s.key]}</b><i>${getTrainedRank(run.six[s.key])}</i>
-        </div>`).join("");
+    $("tr-stats").innerHTML = TRAINED_STATS.map((s) => {
+        const gain = card && card.gains[s.key];
+        return `
+        <div class="tr-stat${s.key === profile.main ? " is-main" : ""}${gain ? " is-preview" : ""}" data-stat="${s.key}">
+            <span>${STAT_ICONS[s.key]} ${s.label}</span>
+            <b>${run.six[s.key]}</b><i class="rk rk-${getTrainedRank(run.six[s.key])}">${getTrainedRank(run.six[s.key])}</i>
+            ${gain ? `<em>+${gain}</em>` : ""}
+        </div>`;
+    }).join("");
+
+    // Los apoyos que aparecen en la práctica marcada, al lado del jugador.
+    $("tr-mates").innerHTML = card ? card.mates.map((mate) => {
+        const support = getCharacter(mate.id);
+        return `<span class="tr-mate ${mate.card || ""}"><img src="${thumbOf(support)}" alt="${support.name}"></span>`;
+    }).join("") : "";
 
     const flow = getFlowLevel(run.flow);
     const top = FLOW_THRESHOLDS[FLOW_THRESHOLDS.length - 1];
     $("tr-flow").className = `tr-flow lv${flow}`;
     $("tr-flow").innerHTML = `<b>FLOW ${flow ? `Nv.${flow}` : ""}</b><i><em style="width:${Math.min(100, (run.flow / top) * 100)}%"></em></i>`;
 
+    $("tr-hint").innerHTML = card
+        ? `<b>${PRACTICES[card.stat].name} Nv.${card.level || 1}</b> · Gran éxito ${Math.round(card.great * 100)}% · Toca otra vez`
+        : "Toca una práctica para ver cuánto sube";
+
     const cards = $("tr-cards");
     cards.innerHTML = "";
-    run.offer.forEach((card, index) => {
-        const practice = PRACTICES[card.stat];
+    run.offer.forEach((offer, index) => {
+        const practice = PRACTICES[offer.stat];
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "tr-card" + (card.gold ? " is-gold" : card.mates.length ? " has-mates" : "")
-            + (card.union ? " is-union" : "") + (card.challenge ? " is-challenge" : "");
-        const tag = card.union ? "¡UNIÓN!" : card.challenge ? "RETO" : "";
+        button.className = "tr-card" + (offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
+            + (offer.union ? " is-union" : "") + (offer.challenge ? " is-challenge" : "")
+            + (index === selected ? " is-selected" : "");
+        const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : "";
         button.disabled = busy;
-        const mates = card.mates.slice(0, 4).map((mate) => `<img class="${mate.card || ""}" src="${thumbOf(getCharacter(mate.id))}" alt="">`).join("");
+        const mates = offer.mates.slice(0, 4).map((mate) => `<img class="${mate.card || ""}" src="${thumbOf(getCharacter(mate.id))}" alt="">`).join("");
         button.innerHTML = `
             ${tag ? `<span class="tr-card-tag">${tag}</span>` : ""}
             <span class="tr-card-mates">${mates}</span>
             <span class="tr-card-icon">${practice.icon}</span>
             <span class="tr-card-name">${practice.name}</span>
-            <span class="tr-card-level">Nv.${card.level || 1}</span>
-            <span class="tr-card-gain">+${card.gains[card.stat]}</span>
-            <span class="tr-card-stat">${statLabel(card.stat)}</span>
-            <span class="tr-card-great">★ ${Math.round(card.great * 100)}%</span>
+            <span class="tr-card-go">${index === selected ? "ENTRENAR" : `Nv.${offer.level || 1}`}</span>
         `;
-        button.addEventListener("click", () => train(index));
+        button.addEventListener("click", () => {
+            if (busy) return;
+            if (selected === index) {
+                train(index);
+                return;
+            }
+            selected = index;
+            renderRun();
+        });
         cards.appendChild(button);
     });
     $("tr-rest").disabled = busy;
@@ -425,6 +451,7 @@ function renderRun() {
 function redraw() {
     if (busy || !run || run.pendingMatch !== null || !run.redraws) return;
     run.redraws -= 1;
+    selected = null;
     run.offer = rollOffer();
     saveRun();
     renderRun();
@@ -507,6 +534,7 @@ function rest() {
 function finishTurn(raised) {
     const played = run.turn;
     run.turn += 1;
+    selected = null;
     if (INTERIM_TURNS.includes(played)) run.pendingMatch = INTERIM_TURNS.indexOf(played);
     else if (played === TOTAL_TURNS) run.pendingMatch = INTERIM_TURNS.length;
     run.offer = rollOffer();
@@ -650,7 +678,7 @@ function finishRun(champion, message) {
         <h2>${hero.name}</h2>
         <p>Poder: <b>${power}</b></p>
         <div class="tr-final-grid">
-            ${TRAINED_STATS.map((s) => `<div class="tr-final-row"><span>${s.label}</span><b>${entry.six[s.key]}</b><i>${getTrainedRank(entry.six[s.key])}</i></div>`).join("")}
+            ${TRAINED_STATS.map((s) => `<div class="tr-final-row"><span>${s.label}</span><b>${entry.six[s.key]}</b><i class="rk rk-${getTrainedRank(entry.six[s.key])}">${getTrainedRank(entry.six[s.key])}</i></div>`).join("")}
         </div>
         <p>Guardado en Jugadores → Entrenados.</p>
         <a class="tr-primary" id="tr-see" href="../team/index.html">Ver mis entrenados</a>

@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Entrenamiento</title>
-    <link rel="stylesheet" href="training.css?v=6">
+    <link rel="stylesheet" href="training.css?v=7">
 </head>
 <body>
 
@@ -52,32 +52,40 @@
         <section id="tr-run" hidden>
             <header class="tr-top">
                 <a class="tr-back" href="../../index.html" aria-label="Volver">←</a>
-                <div class="tr-title">Turno <b id="tr-turn">1</b> / 24</div>
-                <span class="tr-next" id="tr-next"></span>
+                <div class="tr-title">Entrenamiento</div>
                 <button class="tr-back" id="tr-quit" type="button" aria-label="Abandonar">✕</button>
             </header>
 
+            <div class="tr-hud">
+                <div class="tr-turns"><b id="tr-turn">24</b><span>turnos</span></div>
+                <div class="tr-bars">
+                    <div class="tr-goal"><i>Objetivo</i><span id="tr-next"></span></div>
+                    <div class="tr-goal"><i>Condición</i><span class="tr-cond" id="tr-cond"></span></div>
+                </div>
+            </div>
+
             <div class="tr-stage">
                 <img class="tr-hero-img" id="tr-hero-img" alt="">
+                <div class="tr-mates" id="tr-mates"></div>
                 <div class="tr-badge">
                     <span class="tr-medal" id="tr-medal">G</span>
                     <span id="tr-hero-name"></span>
                 </div>
-                <div class="tr-cond" id="tr-cond"></div>
                 <div class="tr-flow" id="tr-flow"></div>
                 <div class="tr-floaters" id="tr-floaters"></div>
             </div>
 
             <div class="tr-stats" id="tr-stats"></div>
+            <p class="tr-hint" id="tr-hint"></p>
             <div class="tr-cards" id="tr-cards"></div>
             <div class="tr-actions">
-                <button class="tr-rest" id="tr-rest" type="button">
-                    <b>Descansar</b>
-                    <span>Gasta un turno y recupera tu condición</span>
-                </button>
                 <button class="tr-rest tr-redraw" id="tr-redraw" type="button">
                     <b>🔄 Cambiar</b>
                     <span></span>
+                </button>
+                <button class="tr-rest" id="tr-rest" type="button">
+                    <b>🥤 Descansar</b>
+                    <span>Recupera condición</span>
                 </button>
             </div>
         </section>
@@ -87,7 +95,7 @@
         <div class="tr-modal" id="tr-modal-box"></div>
     </div>
 
-    <script src="training.js?v=7"></script>
+    <script src="training.js?v=8"></script>
 
 </body>
 </html>
