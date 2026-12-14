@@ -674,9 +674,7 @@ body{
     min-width:0;
     font-size:13px;
     font-weight:700;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    line-height:1.25;
 }
 
 .essence-shop-row-essence{

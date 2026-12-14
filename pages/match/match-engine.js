@@ -58,7 +58,7 @@ function getDefendingPositionForZone(zone, defendingSide) {
 
 // Media de una stat concreta entre los jugadores de lineup que ocupan
 // EXACTAMENTE ese puesto (getStatsFn calcula las stats de cada uno, ya
-// con su nivel/Despertar/Equipamiento correspondiente); si la
+// con su nivel correspondiente); si la
 // alineación no tiene ningún jugador de ese puesto, cae a
 // fallbackStats (la media de todo el equipo) para no romper el
 // partido. Se usa tanto para resolver la Command Battle de verdad como
@@ -292,11 +292,11 @@ function applyPassiveEffectList(myStats, lineup, effects, multiplier) {
 // Aplica los efectos "al empezar el partido" de TODAS las pasivas de
 // cada titular de una alineación — la MÍA o la del RIVAL (Mapa de
 // Fichajes/Desafíos/Historia también tienen pasivas reales, ver los
-// createXMatchState más abajo), por eso el nivel/Despertar de cada
-// personaje no se leen aquí con getCharacterLevel/getCharacterAwakening
-// directamente sino a través de getLevel/getAwakening — para mi
+// createXMatchState más abajo), por eso el nivel de cada
+// personaje no se leen aquí con getCharacterLevel/getCharacterCopies
+// directamente sino a través de getLevel/getUniqueLevel — para mi
 // alineación son esas mismas funciones (mi progreso real), para la
-// rival son su nivel/Despertar fijo de ese nodo/mapa/capítulo (nunca mi
+// rival son su nivel fijo de ese nodo/mapa/capítulo (nunca mi
 // progreso). Dos fuentes, con reglas distintas:
 //  - character.passives (pasivas normales propias, tipo "Mejora de
 //    Tiro"): bloqueada del todo hasta que el NIVEL del personaje
@@ -304,10 +304,10 @@ function applyPassiveEffectList(myStats, lineup, effects, multiplier) {
 //    índice que usa la ficha para pintarlas — ver main.js), y desde
 //    ahí escala un +20% de su bonus base por cada nivel adicional
 //    (getOwnPassiveLevelMultiplier).
-//  - character.uniquePassive: bloqueada del todo en Despertar 0, y
-//    desde Despertar 1 su bonus escala un +10% por cada nivel adicional
-//    (Despertar 1 = 100% del base, Despertar 10 = 190%).
-function applyMatchStartPassiveEffects(teamStats, lineup, getLevel, getAwakening) {
+//  - character.uniquePassive: su nivel (1 a 5) sube con las copias
+//    repetidas y cada nivel suma +22,5% de su bonus base (ver
+//    getUniquePassiveMultiplier).
+function applyMatchStartPassiveEffects(teamStats, lineup, getLevel, getUniqueLevel) {
     lineup.forEach((character) => {
         const characterLevel = getLevel(character);
         (character.passives || []).forEach((passive, index) => {
@@ -316,12 +316,9 @@ function applyMatchStartPassiveEffects(teamStats, lineup, getLevel, getAwakening
             applyPassiveEffectList(teamStats, lineup, passive.effects, getOwnPassiveLevelMultiplier(level));
         });
 
-        const awakening = getAwakening(character);
-        if (awakening < 1) return;
         const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
         if (!uniqueEffects) return;
-        const multiplier = 1 + 0.10 * (awakening - 1);
-        applyPassiveEffectList(teamStats, lineup, uniqueEffects, multiplier);
+        applyPassiveEffectList(teamStats, lineup, uniqueEffects, getUniquePassiveMultiplier(getUniqueLevel(character)));
     });
 }
 
@@ -342,8 +339,8 @@ function applyMatchStartPassiveEffects(teamStats, lineup, getLevel, getAwakening
 // Solo se usa cuando el personaje ACTÚA (jugador activo al atacar, o
 // defensor de su puesto al defender -- ver resolvePlayerChoice y
 // getPositionalDefenseStat), nunca como bonus de equipo. Mismo escalado
-// por Despertar que el resto de Pasivas Únicas.
-function computeIndividualBonus(lineup, getAwakening) {
+// por copias que el resto de Pasivas Únicas.
+function computeIndividualBonus(lineup, getUniqueLevel) {
     const bonus = {};
     const addTo = (id, statKey, amount) => {
         if (!bonus[id]) bonus[id] = {};
@@ -353,9 +350,7 @@ function computeIndividualBonus(lineup, getAwakening) {
     lineup.forEach((character) => {
         const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
         if (!uniqueEffects) return;
-        const awakening = getAwakening(character);
-        if (awakening < 1) return;
-        const multiplier = 1 + 0.10 * (awakening - 1);
+        const multiplier = getUniquePassiveMultiplier(getUniqueLevel(character));
 
         uniqueEffects.forEach((effect) => {
             if (effect.kind === "duoBond") {
@@ -385,17 +380,15 @@ function computeIndividualBonus(lineup, getAwakening) {
 // directamente) permiten reutilizar la misma función tanto para MI lado
 // (ownScore=state.score.me) como para el RIVAL (ownScore=state.score.rival,
 // ver resolveDefenseChoice) -- el marcador "a favor" es distinto según
-// de quién se mire. getAwakening también se recibe como parámetro: para
-// mí es mi progreso real (getCharacterAwakening), para el rival es su
-// Despertar fijo de ese nodo/mapa/capítulo (nunca mi progreso).
-function getComebackBonus(character, ownScore, opponentScore, getAwakening) {
+// de quién se mire. getUniqueLevel también se recibe como parámetro: para
+// mí es mi progreso real (sus copias), para el rival es su
+// nivel fijo de ese nodo/mapa/capítulo (nunca mi progreso).
+function getComebackBonus(character, ownScore, opponentScore, getUniqueLevel) {
     if (!character) return {};
     const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
     if (!uniqueEffects) return {};
-    const awakening = getAwakening(character);
-    if (awakening < 1) return {};
     if (ownScore > opponentScore) return {};
-    const multiplier = 1 + 0.10 * (awakening - 1);
+    const multiplier = getUniquePassiveMultiplier(getUniqueLevel(character));
     const bonus = {};
     uniqueEffects.forEach((effect) => {
         if (effect.kind !== "selfComeback") return;
@@ -441,26 +434,26 @@ function createMatchState(character, matchNumber) {
     const lineup = getMyLineupCharacters(mode);
     const myStats = getMyAverageStats(lineup);
     const myBaseStats = { ...myStats };
-    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getCharacterAwakening(c.id));
+    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const myPassiveBonus = computePassiveBonusMap(myBaseStats, myStats);
-    const individualBonus = computeIndividualBonus(lineup, (c) => getCharacterAwakening(c.id));
+    const individualBonus = computeIndividualBonus(lineup, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const activePlayer = getInitialActivePlayer(lineup);
-    // El rival del Mapa de Fichajes tiene nivel/Despertar FIJOS por
+    // El rival del Mapa de Fichajes tiene nivel FIJOS por
     // nodo y partido (ver TRANSFER_RIVAL_DATA en main.js) — nunca la
     // media/nivel de mi propio equipo. rivalLineup (todo su equipo,
     // real, no solo el objetivo del nodo) es lo que permite elegir un
     // defensor por puesto según la zona del balón, y también lo que
     // cuentan sus propias pasivas (Sinergia de Equipo) — con el MISMO
-    // nivel/Despertar fijo del nodo para todos, nunca mi progreso real
+    // nivel fijo del nodo para todos, nunca mi progreso real
     // de esos personajes.
     const rivalStats = getTransferRivalStatsAtLevel(character, matchNumber);
     const rivalBaseStats = { ...rivalStats };
     const rivalLineup = getTransferRivalLineup(character, mode);
     const getRivalLevel = () => getTransferRivalLevel(character.id, matchNumber);
-    const getRivalAwakening = () => getTransferRivalAwakening(character.id);
-    applyMatchStartPassiveEffects(rivalStats, rivalLineup, getRivalLevel, getRivalAwakening);
+    const getRivalUniqueLevel = () => getUniquePassiveLevel(getTransferRivalCopies(character.id));
+    applyMatchStartPassiveEffects(rivalStats, rivalLineup, getRivalLevel, getRivalUniqueLevel);
     const rivalPassiveBonus = computePassiveBonusMap(rivalBaseStats, rivalStats);
-    const rivalIndividualBonus = computeIndividualBonus(rivalLineup, getRivalAwakening);
+    const rivalIndividualBonus = computeIndividualBonus(rivalLineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rivalLineup);
 
     return {
@@ -470,9 +463,9 @@ function createMatchState(character, matchNumber) {
         lineup,
         rivalLineup,
         // Stats de un compañero cualquiera del equipo rival, al mismo
-        // nivel/Despertar fijo del nodo (igual que rivalStats arriba).
+        // nivel fijo del nodo (igual que rivalStats arriba).
         getRivalCharacterStats: (c) => getTransferRivalStatsAtLevel(c, matchNumber, character.id),
-        getRivalAwakening,
+        getRivalUniqueLevel,
         matchMinuteLimit: getMatchMinuteLimit(mode),
         currentMinute: 0,
         currentOwner: Math.random() < 0.5 ? "me" : "rival",
@@ -508,27 +501,27 @@ function createChallengeMatchState(mapKey, matchNumber) {
     const lineup = lineupIds.map((id) => CHARACTERS_DATA.find((c) => c.id === id)).filter(Boolean);
     const myStats = getMyAverageStats(lineup);
     const myBaseStats = { ...myStats };
-    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getCharacterAwakening(c.id));
+    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const myPassiveBonus = computePassiveBonusMap(myBaseStats, myStats);
-    const individualBonus = computeIndividualBonus(lineup, (c) => getCharacterAwakening(c.id));
+    const individualBonus = computeIndividualBonus(lineup, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const activePlayer = getInitialActivePlayer(lineup);
 
     const rival = getChallengeRivalStatsForMatch(mapKey, matchNumber);
     const rivalStats = rival.stats;
     const rivalBaseStats = { ...rivalStats };
     const getRivalLevel = () => rival.level;
-    const getRivalAwakening = () => rival.awakening;
-    applyMatchStartPassiveEffects(rivalStats, rival.lineup, getRivalLevel, getRivalAwakening);
+    const getRivalUniqueLevel = () => getUniquePassiveLevel(rival.copies);
+    applyMatchStartPassiveEffects(rivalStats, rival.lineup, getRivalLevel, getRivalUniqueLevel);
     const rivalPassiveBonus = computePassiveBonusMap(rivalBaseStats, rivalStats);
-    const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalAwakening);
+    const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rival.lineup);
 
     return {
         mapKey,
         rivalTeam: rival.rivalTeam,
         rivalLineup: rival.lineup,
-        getRivalCharacterStats: (c) => getStatsAtLevelAwakening(c, rival.level, rival.awakening),
-        getRivalAwakening,
+        getRivalCharacterStats: (c) => getStatsAtRivalLevel(c, rival.level),
+        getRivalUniqueLevel,
         character: rival.lineup[0] || { element: null },
         matchNumber,
         mode: "5v5",
@@ -556,7 +549,7 @@ function createChallengeMatchState(mapKey, matchNumber) {
 // el modo que le toque a ese partido — igual que en el Mapa de
 // Fichajes, no la restringida de Desafíos), el rival es un equipo
 // genérico escalable (getStoryRivalStatsForMatch, sin equipoOriginal
-// concreto) al nivel/Despertar fijos de ese capítulo/partido.
+// concreto) al nivel fijos de ese capítulo/partido.
 // "state.character" se fija al primer miembro de esa alineación rival,
 // igual de simplificado que en Desafíos.
 function createStoryMatchState(chapterKey, matchNumber) {
@@ -564,25 +557,25 @@ function createStoryMatchState(chapterKey, matchNumber) {
     const lineup = getMyLineupCharacters(rival.mode);
     const myStats = getMyAverageStats(lineup);
     const myBaseStats = { ...myStats };
-    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getCharacterAwakening(c.id));
+    applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const myPassiveBonus = computePassiveBonusMap(myBaseStats, myStats);
-    const individualBonus = computeIndividualBonus(lineup, (c) => getCharacterAwakening(c.id));
+    const individualBonus = computeIndividualBonus(lineup, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
     const activePlayer = getInitialActivePlayer(lineup);
 
     const rivalStats = rival.stats;
     const rivalBaseStats = { ...rivalStats };
     const getRivalLevel = () => rival.level;
-    const getRivalAwakening = () => rival.awakening;
-    applyMatchStartPassiveEffects(rivalStats, rival.lineup, getRivalLevel, getRivalAwakening);
+    const getRivalUniqueLevel = () => getUniquePassiveLevel(rival.copies);
+    applyMatchStartPassiveEffects(rivalStats, rival.lineup, getRivalLevel, getRivalUniqueLevel);
     const rivalPassiveBonus = computePassiveBonusMap(rivalBaseStats, rivalStats);
-    const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalAwakening);
+    const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rival.lineup);
 
     return {
         chapterKey,
         rivalLineup: rival.lineup,
-        getRivalCharacterStats: (c) => getStatsAtLevelAwakening(c, rival.level, rival.awakening),
-        getRivalAwakening,
+        getRivalCharacterStats: (c) => getStatsAtRivalLevel(c, rival.level),
+        getRivalUniqueLevel,
         character: rival.lineup[0] || { element: null },
         matchNumber,
         mode: rival.mode,
@@ -650,7 +643,7 @@ function resolvePlayerChoice(state, action, useTechnique) {
     // porque depende del resultado EN VIVO, no se puede precalcular una
     // sola vez al crear el partido como el resto.
     const individualBonus = (state.individualBonus && state.activePlayer && state.individualBonus[state.activePlayer.id]) || {};
-    const comebackBonus = getComebackBonus(state.activePlayer, state.score.me, state.score.rival, (c) => getCharacterAwakening(c.id));
+    const comebackBonus = getComebackBonus(state.activePlayer, state.score.me, state.score.rival, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
 
     let result;
     let outcome; // "advance" | "goal" | "turnover" | "miss"
@@ -778,12 +771,12 @@ function resolveDefenseChoice(state, defenseChoice, useTechnique) {
     // computeIndividualBonus/getComebackBonus): mismo tratamiento que mi
     // lado en resolvePlayerChoice, pero mirados desde su jugador activo
     // (state.rivalActivePlayer) y su propio marcador (state.score.rival
-    // como "a favor", state.score.me como "en contra") y su Despertar
-    // fijo de nodo/mapa/capítulo (state.getRivalAwakening, nunca mi
+    // como "a favor", state.score.me como "en contra") y su nivel de Pasiva Única
+    // fijo de nodo/mapa/capítulo (state.getRivalUniqueLevel, nunca mi
     // progreso real).
     const rivalIndividualBonus = (state.rivalIndividualBonus && state.rivalActivePlayer && state.rivalIndividualBonus[state.rivalActivePlayer.id]) || {};
-    const rivalComebackBonus = state.getRivalAwakening
-        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalAwakening)
+    const rivalComebackBonus = state.getRivalUniqueLevel
+        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
         : {};
     const rivalBonusForStat = (statKey) => (rivalIndividualBonus[statKey] || 0) + (rivalComebackBonus[statKey] || 0);
     const attackStat = rivalAction === "tiro"
@@ -921,8 +914,8 @@ function wouldDefendWithoutTechnique(state) {
     // gastaría Técnica defensiva creyendo que gana sin ella, cuando en
     // realidad el rival activo lleva un bonus que no se está mirando.
     const rivalIndividualBonus = (state.rivalIndividualBonus && state.rivalActivePlayer && state.rivalIndividualBonus[state.rivalActivePlayer.id]) || {};
-    const rivalComebackBonus = state.getRivalAwakening
-        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalAwakening)
+    const rivalComebackBonus = state.getRivalUniqueLevel
+        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
         : {};
     const rivalStatKey = facingShot ? "tiro" : "tecnica";
     const attackStat = (facingShot ? state.rivalStats.tiro : state.rivalStats.tecnica)

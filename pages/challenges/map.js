@@ -38,7 +38,7 @@ function buildMatchMarkup(matchNumber, rivalTeam) {
 // rivales, la identidad rota y se repite (getChallengeMatchRivalTeam
 // se encarga del módulo, misma fuente que usa el partido de verdad).
 // Mapas de rareza: el rival es genérico y no rota, pero se agrupan
-// igual en bloques de 5 (para que el nivel/Despertar suba en los
+// igual en bloques de 5 (para que el nivel suba en los
 // mismos puntos), todos "vs Rival genérico". Los partidos
 // desbloqueados siempre son clicables — editar y completar la
 // alineación se hace en la pantalla previa a cada partido

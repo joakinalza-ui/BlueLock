@@ -108,19 +108,6 @@ body{
     padding-bottom:16px;
 }
 
-.quinteto-edit-btn{
-    flex-shrink:0;
-    background:rgba(15,22,38,0.75);
-    border:1px solid rgba(127,168,255,0.5);
-    border-radius:999px;
-    color:#fff;
-    font-size:11px;
-    font-weight:700;
-    padding:7px 12px;
-    cursor:pointer;
-    text-shadow:0 1px 3px rgba(0,0,0,0.6);
-}
-
 .team-hero-title h2{
     display:flex;
     align-items:center;
@@ -197,141 +184,18 @@ body{
     display:block;
 }
 
-.quinteto-base-level-row{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    margin-top:14px;
-    font-size:12px;
-    color:#9aa6c3;
-    text-transform:uppercase;
-    letter-spacing:0.03em;
-}
-
-.quinteto-base-level-value{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    min-width:28px;
-    padding:2px 8px;
-    background:#0f1626;
-    border:1px solid #3b82f6;
-    border-radius:999px;
-    color:#7fa8ff;
-    font-size:13px;
-    font-weight:700;
-}
-
-.quinteto-edit-actions{
-    display:flex;
-    gap:10px;
-    margin-top:14px;
-}
-
-.quinteto-edit-actions[hidden]{
-    display:none;
-}
-
-.quinteto-edit-cancel,
-.quinteto-edit-confirm{
-    flex:1;
-    padding:12px;
-    border-radius:10px;
-    font-weight:700;
-    font-size:13px;
-    cursor:pointer;
-    border:1px solid transparent;
-}
-
-.quinteto-edit-cancel{
-    background:#131c30;
-    border-color:#2c3a5c;
-    color:#fff;
-}
-
-.quinteto-edit-confirm{
-    background:#3b82f6;
-    color:#fff;
-}
-
-/* Quinteto Principal */
-
-/* 3 por fila en vez de 5 — cartas casi el doble de anchas (mejor
-   legibilidad de la foto/nombre), la 5ª titular queda centrada sola en
-   la segunda fila en vez de forzar una columna extra apretada. */
-.quinteto-grid{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:center;
-    gap:10px;
-}
-
-.quinteto-grid .quinteto-slot,
-.quinteto-grid .player-card{
-    flex:0 0 calc((100% - 20px) / 3);
-    max-width:calc((100% - 20px) / 3);
-}
-
-.quinteto-slot{
-    position:relative;
-    aspect-ratio:3/4;
-    border-radius:14px;
-    background:#0a0f1c;
-    border:2px dashed #2c3a5c;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-}
-
-.quinteto-slot-placeholder{
-    font-size:12px;
-    color:#5b6685;
-    text-align:center;
-    padding:4px;
-}
-
 /* Modo edición: las 5 cartas/huecos del Quinteto se marcan como
    seleccionables (borde resaltado + lápiz) y quedan clicables para
    abrir el selector de reemplazo. Un cambio aún no confirmado se
    marca con la insignia "Nuevo" y borde ámbar. */
 
-.player-card.is-editable,
-.quinteto-slot.is-editable{
+.player-card.is-editable{
     border-color:#7fa8ff;
     cursor:pointer;
 }
 
 .player-card.is-pending{
     border-color:#f59e0b;
-}
-
-.edit-pencil{
-    position:absolute;
-    bottom:4px;
-    right:4px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    width:18px;
-    height:18px;
-    border-radius:50%;
-    background:rgba(59,130,246,0.9);
-    color:#fff;
-    font-size:10px;
-}
-
-.pending-badge{
-    position:absolute;
-    bottom:18px;
-    left:4px;
-    background:#f59e0b;
-    color:#1a1200;
-    font-size:8px;
-    font-weight:700;
-    padding:2px 5px;
-    border-radius:5px;
-    letter-spacing:0.02em;
 }
 
 /* Cartas de personaje: se usan tanto en el Quinteto (llenas) como en la
@@ -371,44 +235,6 @@ body{
     -webkit-user-drag:none;
     user-drag:none;
     pointer-events:none;
-}
-
-/* Sin aspect-ratio fijo: si se fuerza una altura de tarjeta concreta,
-   la foto (aspect-ratio:1/1) se encoge para dejarle sitio al nombre y
-   dejar de ser cuadrada, recortando la cara según lo alto que le
-   tocara quedar a cada personaje — igual que ya funciona bien en las
-   tarjetas de la Colección (sin esta restricción), que la altura la
-   ponga el contenido. */
-.quinteto-grid .player-card{
-    cursor:pointer;
-    border-radius:14px;
-    border-width:2px;
-}
-
-/* Mismo tamaño que .player-card-awakening (el badge de Despertar, al
-   otro lado de la foto) — antes era claramente más grande. */
-.quinteto-grid .player-card-position{
-    font-size:10px;
-    padding:1px 6px;
-}
-
-.quinteto-grid .player-card-stars{
-    font-size:11px;
-    padding:6px 7px 0;
-}
-
-/* Más compacto que antes: el nombre ya no se come tanto alto de la
-   tarjeta, así la foto (flex-shrink:0 en el nombre, ver arriba) recupera
-   ese espacio. */
-.quinteto-grid .player-card-name{
-    font-size:11px;
-    line-height:1.15;
-    padding:2px 7px;
-}
-
-.quinteto-grid .player-card-level{
-    font-size:11px;
-    padding:0 7px 7px;
 }
 
 .player-card-thumb{
@@ -497,57 +323,6 @@ body{
     font-size:9px;
     color:#9aa6c3;
     padding:0 5px 5px;
-}
-
-/* Equipamiento: 4 objetos globales de solo lectura (sin asignación por
-   personaje), su bonus se aplica automáticamente a todo el roster
-   desbloqueado. */
-
-.equipment-grid{
-    display:grid;
-    grid-template-columns:repeat(2, 1fr);
-    gap:8px;
-}
-
-.equipment-card{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    background:#0a0f1c;
-    border:2px solid #2c3a5c;
-    border-radius:10px;
-    padding:10px;
-}
-
-.equipment-card.has-level{
-    border-color:#7fa8ff;
-}
-
-.equipment-icon{
-    font-size:22px;
-    flex-shrink:0;
-}
-
-.equipment-info{
-    min-width:0;
-}
-
-.equipment-name{
-    font-size:12px;
-    font-weight:700;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-}
-
-.equipment-level{
-    font-size:10px;
-    color:#9aa6c3;
-}
-
-.equipment-card.has-level .equipment-level{
-    color:#7fa8ff;
-    font-weight:700;
 }
 
 /* Búsqueda y filtros de la Colección */

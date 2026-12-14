@@ -17,11 +17,11 @@ const TOTAL_ROSTER_SIZE = 59;
 // verdad. "Próximamente" es un placeholder sin efecto real, a la
 // espera de irlas rellenando una a una, pero el NIVEL de cada hueco ya
 // se calcula y se muestra desde ya (mismo sistema que la Pasiva Única
-// pero atado al NIVEL del personaje en vez del Despertar): cada 10
-// niveles sube un nivel uno de los dos huecos, alternando (nivel 10 →
-// Habilidad 1 Nv.1, nivel 20 → Habilidad 2 Nv.1, nivel 30 → Habilidad 1
+// pero atado al NIVEL del personaje en vez de las copias): cada 5
+// niveles sube un nivel uno de los dos huecos, alternando (nivel 5 →
+// Habilidad 1 Nv.1, nivel 10 → Habilidad 2 Nv.1, nivel 15 → Habilidad 1
 // Nv.2...) hasta que ambos llegan a su nivel máximo (10) en el nivel
-// máximo del personaje (200 = LEVEL_MAX).
+// máximo del personaje (100 = LEVEL_MAX).
 const GENERIC_ABILITY_MAX_LEVEL = 10;
 const GENERIC_ABILITY_SLOTS = [
     { name: "Habilidad 1", description: "Próximamente", icon: "❓", unlockLevel: 10 },

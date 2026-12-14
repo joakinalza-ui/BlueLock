@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Gacha</title>
-    <link rel="stylesheet" href="gacha.css?v=32">
+    <link rel="stylesheet" href="gacha.css?v=33">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
                 <a class="gacha-back" href="../../index.html" aria-label="Volver"><span class="gacha-back-arrow"></span></a>
                 <h1>Gacha</h1>
                 <span class="info-icon" tabindex="0">ⓘ
-                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca la garantía: al llegar al máximo, la siguiente tirada asegura un ★3. Cada vez que sale un personaje recibes piezas suyas (★3 25, ★2 2, ★1 1) para despertarlo.</span>
+                    <span class="info-tooltip">Invoca jugadores nuevos con diamantes. Cada tirada sin sacar un ★3 acerca la garantía: al llegar al máximo, la siguiente tirada asegura un ★3. Cada copia repetida de un jugador sube 10 niveles su tope (de 60 hasta 100).</span>
                 </span>
                 <span class="ticket-counter" id="ticket-counter">
                     <span class="ticket-icon">🎫</span>
@@ -154,11 +154,11 @@
         <div class="gacha-modal essence-shop-modal">
             <button class="gacha-modal-close" id="exchange-shop-close" type="button" aria-label="Cerrar">×</button>
             <p class="gacha-modal-title">Tienda de Intercambio</p>
-            <p class="essence-shop-hint">Reparte tus piezas comodín (salen de personajes que ya están en Despertar máximo) entre cualquier otro personaje. Cada toque da hasta 10.</p>
+            <p class="essence-shop-hint">Los comodines salen de copias de jugadores que ya tienen el tope en 100. Gástalos para subir 10 niveles el tope de otro.</p>
             <div class="points-shop-balance">
                 <span class="points-shop-balance-icon">✨</span>
                 <span id="exchange-shop-balance-value">0</span>
-                <span class="points-shop-balance-label">piezas comodín</span>
+                <span class="points-shop-balance-label">comodines</span>
             </div>
             <div class="essence-shop-list" id="exchange-shop-list"></div>
         </div>
@@ -168,7 +168,7 @@
     <div id="points-shop-toast" class="points-shop-toast" hidden></div>
     <div id="exchange-shop-toast" class="points-shop-toast" hidden></div>
 
-    <script src="gacha.js?v=5"></script>
+    <script src="gacha.js?v=6"></script>
 
 </body>
 </html>

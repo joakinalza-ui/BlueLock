@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Jugadores</title>
-    <link rel="stylesheet" href="team.css?v=2">
+    <link rel="stylesheet" href="team.css?v=3">
 </head>
 <body>
 
@@ -30,7 +30,6 @@
 
             <div class="team-tabs">
                 <button class="team-tabs-btn" type="button" data-team-tab="coleccion">Colección</button>
-                <button class="team-tabs-btn" type="button" data-team-tab="quinteto">Quinteto</button>
                 <button class="team-tabs-btn" type="button" data-team-tab="entrenados">Entrenados</button>
             </div>
         </div>
@@ -88,39 +87,6 @@
                 </section>
             </div>
 
-            <div data-team-panel="quinteto" hidden>
-                <section class="team-section">
-                    <div class="team-section-header">
-                        <h2>Quinteto
-                            <span class="info-icon" tabindex="0">ⓘ
-                                <span class="info-tooltip">Tus 5 jugadores principales. El nivel más bajo de los que estén dentro marca el nivel del Equipamiento.</span>
-                            </span>
-                        </h2>
-                        <button id="quinteto-edit-btn" class="quinteto-edit-btn" type="button">Editar Quinteto</button>
-                    </div>
-                    <div id="quinteto-grid" class="quinteto-grid"></div>
-                    <div class="quinteto-base-level-row">
-                        <span class="quinteto-base-level-label">Nivel base del equipo</span>
-                        <span id="quinteto-base-level-value" class="quinteto-base-level-value"></span>
-                    </div>
-                    <div id="quinteto-edit-actions" class="quinteto-edit-actions" hidden>
-                        <button id="quinteto-cancel-btn" class="quinteto-edit-cancel" type="button">Cancelar</button>
-                        <button id="quinteto-confirm-btn" class="quinteto-edit-confirm" type="button">Confirmar cambios</button>
-                    </div>
-                </section>
-
-                <section class="team-section">
-                <div class="team-section-header">
-                    <h2>Equipamiento
-                        <span class="info-icon" tabindex="0">ⓘ
-                            <span class="info-tooltip">Mejora las estadísticas de todos tus jugadores. Cada objeto tiene el nivel más bajo de tu Quinteto.</span>
-                        </span>
-                    </h2>
-                </div>
-                <div id="equipment-grid" class="equipment-grid"></div>
-                </section>
-            </div>
-
             <div data-team-panel="entrenados" hidden>
                 <section class="team-section">
                     <div class="team-section-header">
@@ -133,27 +99,6 @@
                     </div>
                 </section>
             </div>
-        </div>
-    </div>
-
-    <div id="swap-modal-overlay" class="swap-modal-overlay" hidden>
-        <div class="swap-modal">
-            <p class="swap-modal-title">¿A quién quieres reemplazar en el Quinteto?</p>
-            <div id="swap-modal-slots" class="swap-modal-slots"></div>
-            <button id="swap-modal-cancel" class="swap-modal-cancel" type="button">Cancelar</button>
-        </div>
-    </div>
-
-    <div id="slot-picker-overlay" class="swap-modal-overlay" hidden>
-        <div class="swap-modal">
-            <p class="swap-modal-title">Elige quién ocupa este puesto</p>
-            <div id="slot-picker-list" class="swap-modal-slots"></div>
-            <div class="slot-picker-pagination">
-                <button id="slot-picker-page-prev" class="slot-picker-page-arrow" type="button" aria-label="Página anterior">◀</button>
-                <span id="slot-picker-page-indicator" class="slot-picker-page-indicator"></span>
-                <button id="slot-picker-page-next" class="slot-picker-page-arrow" type="button" aria-label="Página siguiente">▶</button>
-            </div>
-            <button id="slot-picker-cancel" class="swap-modal-cancel" type="button">Cancelar</button>
         </div>
     </div>
 
@@ -190,7 +135,7 @@
         </a>
     </nav>
 
-    <script src="team.js?v=3"></script>
+    <script src="team.js?v=4"></script>
 
 </body>
 </html>

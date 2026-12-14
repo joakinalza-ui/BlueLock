@@ -544,7 +544,7 @@ function isInQuinteto(characterId) {
 
 // Cada jugador tiene su PROPIO nivel (como en Blue Lock PWC): sube con
 // Monedas y lo conserva esté o no en el Quinteto. El tope depende de su
-// rareza y de su Despertar (ver getLevelCap).
+// rareza no: lo marcan sus copias repetidas (ver getLevelCap).
 const CHARACTER_LEVELS_KEY = "bl_character_levels";
 
 function getCharacterLevels() {
@@ -571,24 +571,25 @@ function setCharacterLevel(characterId, level) {
     }
 }
 
-// Nivel base del equipo: el nivel más bajo entre los jugadores que hay
-// en el Quinteto (los huecos vacíos no cuentan; sin nadie, 1). Marca el
-// nivel del Equipamiento.
-function getQuintetoBaseLevel() {
-    const levels = getQuinteto().filter(Boolean).map((id) => getCharacterLevel(id));
-    return levels.length ? Math.min(...levels) : 1;
-}
-
 // -------------------------------------------------------------------
-// Migración (una sola vez) desde el sistema antiguo, donde el nivel era
-// del PUESTO del Quinteto y los duplicados daban "Esencias". Nadie pierde
-// nada: cada jugador conserva el nivel que estaba usando y las Esencias
-// guardadas pasan a Piezas valiendo la misma fracción de un Despertar
-// completo que valían antes.
+// Migraciones de partidas guardadas (cada una se hace una sola vez).
+// v2: del nivel por PUESTO del Quinteto y las "Esencias" al nivel por
+//     jugador y las "Piezas".
+// v3: fuera Despertar, Piezas y Equipamiento; ahora cada copia repetida
+//     sube el tope de nivel y el nivel máximo pasa de 200 a 100.
 // -------------------------------------------------------------------
 const QUINTETO_SLOT_LEVELS_KEY = "bl_quinteto_slot_levels";
-const COLLECTION_VERSION_KEY = "bl_collection_v2";
-const OLD_ESSENCE_TOTAL_BY_RARITY = { 1: 66, 2: 58, 3: 12 };
+const COLLECTION_V2_KEY = "bl_collection_v2";
+const COLLECTION_V3_KEY = "bl_collection_v3";
+
+function readStoredObject(key) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+}
 
 function getQuintetoSlotLevels() {
     let stored;
@@ -607,11 +608,8 @@ function getQuintetoSlotLevels() {
     return normalized;
 }
 
-function migrateCollection() {
-    // Sin los datos de personajes (p. ej. la Home) se deja para la
-    // siguiente página que sí los tenga.
-    if (typeof CHARACTERS_DATA === "undefined") return;
-    if (localStorage.getItem(COLLECTION_VERSION_KEY)) return;
+function migrateToCharacterLevels() {
+    if (localStorage.getItem(COLLECTION_V2_KEY)) return;
 
     const quinteto = getQuinteto();
     const slotLevels = getQuintetoSlotLevels();
@@ -625,21 +623,73 @@ function migrateCollection() {
     });
     localStorage.setItem(CHARACTER_LEVELS_KEY, JSON.stringify(levels));
 
-    const pieces = getEssences();
+    const oldTotal = { 1: 66, 2: 58, 3: 12 };
+    const newTotal = { 1: 94, 2: 184, 3: 300 };
+    const pieces = readStoredObject("bl_essences");
     Object.keys(pieces).forEach((id) => {
         const character = CHARACTERS_DATA.find((c) => c.id === id);
         if (!character) return;
-        const newTotal = AWAKENING_COST_BY_RARITY[character.rarity].reduce((a, b) => a + b, 0);
-        pieces[id] = Math.ceil((pieces[id] * newTotal) / OLD_ESSENCE_TOTAL_BY_RARITY[character.rarity]);
+        pieces[id] = Math.ceil((pieces[id] * newTotal[character.rarity]) / oldTotal[character.rarity]);
     });
-    localStorage.setItem(ESSENCES_KEY, JSON.stringify(pieces));
-    const wildcards = getExchangeEssence();
-    if (wildcards) localStorage.setItem(EXCHANGE_ESSENCE_KEY, String(wildcards * 3));
+    localStorage.setItem("bl_essences", JSON.stringify(pieces));
+    const wildcards = getWildcards();
+    if (wildcards) localStorage.setItem(WILDCARDS_KEY, String(wildcards * 3));
 
-    localStorage.setItem(COLLECTION_VERSION_KEY, "1");
+    localStorage.setItem(COLLECTION_V2_KEY, "1");
 }
 
-document.addEventListener("DOMContentLoaded", migrateCollection);
+// Cada Despertar hecho cuenta como una copia, y las piezas sin gastar
+// también (★3 25 = una copia, ★2 2, ★1 1). Lo que pase de 4 copias se
+// convierte en comodines, y los niveles por encima de 100 se devuelven
+// en Monedas.
+function migrateToCopies() {
+    if (localStorage.getItem(COLLECTION_V3_KEY)) return;
+
+    const awakenings = readStoredObject("bl_character_awakening");
+    const pieces = readStoredObject("bl_essences");
+    const copies = getAllCharacterCopies();
+    const levels = getCharacterLevels();
+    let wildcards = 0;
+    let refund = 0;
+
+    CHARACTERS_DATA.forEach((character) => {
+        const id = character.id;
+        const value = WILDCARD_VALUE_BY_RARITY[character.rarity];
+        const awakening = awakenings[id] || 0;
+        let total;
+        if (TRANSFER_NODES.includes(id)) {
+            // Los fichajes del mapa dan sus copias según las victorias.
+            const wins = getTransferProgress(id);
+            total = Math.max(Math.min(COPIES_MAX, awakening), TRANSFER_COPY_WINS.filter((w) => wins >= w).length);
+        } else {
+            const left = pieces[id] || 0;
+            total = awakening + Math.floor(left / value);
+            wildcards += left % value;
+        }
+        if (total > COPIES_MAX) wildcards += (total - COPIES_MAX) * value;
+        if (total > 0) copies[id] = Math.min(COPIES_MAX, total);
+
+        for (let level = LEVEL_MAX; level < (levels[id] || 1); level++) refund += getLevelUpCost(level);
+        if (levels[id] > LEVEL_MAX) levels[id] = LEVEL_MAX;
+    });
+
+    localStorage.setItem(CHARACTER_COPIES_KEY, JSON.stringify(copies));
+    localStorage.setItem(CHARACTER_LEVELS_KEY, JSON.stringify(levels));
+    if (wildcards) addWildcards(wildcards);
+    if (refund) setEgoFuel(getEgoFuel() + refund);
+
+    localStorage.setItem(COLLECTION_V3_KEY, "1");
+}
+
+function migrateSave() {
+    // Sin los datos de personajes (p. ej. la Home) se deja para la
+    // siguiente página que sí los tenga.
+    if (typeof CHARACTERS_DATA === "undefined") return;
+    migrateToCharacterLevels();
+    migrateToCopies();
+}
+
+document.addEventListener("DOMContentLoaded", migrateSave);
 
 // Poder de un personaje en su nivel actual: interpolación lineal entre
 // la suma de sus 4 stats en nivel 1 (statsLevel1) y en nivel 100
@@ -648,191 +698,82 @@ function sumStats(stats) {
     return Object.values(stats).reduce((total, value) => total + value, 0);
 }
 
-// Despertar: hasta 10 niveles, cuesta Esencias del propio personaje
-// (las que ya da el gacha al sacar un duplicado — bl_essences). El
-// coste de cada nivel depende de la rareza; el índice del array es el
-// despertar ACTUAL (0 = de 0 a 1, 1 = de 1 a 2, ...). Desde el nivel 1
-// desbloquea/sube de nivel la Habilidad Única (bloqueada del todo en
-// despertar 0).
-const AWAKENING_MAX = 10;
+// Copias repetidas (como el "límite" de PWC): el primer ejemplar deja
+// subir hasta el nivel 60 y cada copia repetida sube el tope 10
+// niveles, hasta 100. También sube su Pasiva Única.
+const COPIES_MAX = 4;
+const CHARACTER_COPIES_KEY = "bl_character_copies";
 
-// Cada nivel de Despertar sube +8% de stats, plano — los 10 niveles
-// completos suman +80% en total (el máximo).
-const AWAKENING_STAT_BONUS_PER_LEVEL = 0.08;
+// Las copias que sobran (a partir de la 5ª) se convierten en comodines,
+// que se gastan en la Tienda de Intercambio (gacha.js) para subir el
+// tope de cualquier otro jugador.
+const WILDCARDS_KEY = "bl_exchange_essence";
+const WILDCARD_VALUE_BY_RARITY = { 1: 1, 2: 2, 3: 25 };
+const WILDCARD_COST_BY_RARITY = { 1: 5, 2: 10, 3: 50 };
 
-function getAwakeningStatBonus(awakeningLevel) {
-    const level = Math.max(0, Math.min(AWAKENING_MAX, awakeningLevel));
-    return level * AWAKENING_STAT_BONUS_PER_LEVEL;
+function getAllCharacterCopies() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(CHARACTER_COPIES_KEY));
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+        return {};
+    }
 }
-const AWAKENING_COST_BY_RARITY = {
-    1: [2, 3, 4, 5, 7, 10, 12, 15, 17, 19],
-    2: [3, 4, 5, 7, 11, 17, 23, 31, 38, 45],
-    3: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
-};
-const AWAKENING_KEY = "bl_character_awakening";
 
-// Color por nivel de Despertar (0-10), compartido por el badge que se
-// muestra en TODAS las cartas de jugador de la app (Colección, Quinteto,
-// F5, F11, selectores de sustitución, pantallas previas al partido) —
-// un color distinto por nivel en vez de por tramos, para que se note el
-// progreso nivel a nivel. bg = fondo de la pastilla, text = color del
-// número (siempre el tono oscuro de la misma familia, nunca negro
-// plano, para que se lea bien encima del fondo de color).
-const AWAKENING_BADGE_COLORS = [
-    { bg: "#9CA3AF", text: "#1f2430" },
-    { bg: "#6EE7B7", text: "#064e3b" },
+function getCharacterCopies(characterId) {
+    return getAllCharacterCopies()[characterId] || 0;
+}
+
+// Devuelve false si ya estaba al máximo.
+function addCharacterCopy(characterId) {
+    const all = getAllCharacterCopies();
+    const current = all[characterId] || 0;
+    if (current >= COPIES_MAX) return false;
+    all[characterId] = current + 1;
+    localStorage.setItem(CHARACTER_COPIES_KEY, JSON.stringify(all));
+    return true;
+}
+
+function getWildcards() {
+    return parseInt(localStorage.getItem(WILDCARDS_KEY), 10) || 0;
+}
+
+function addWildcards(amount) {
+    localStorage.setItem(WILDCARDS_KEY, String(getWildcards() + amount));
+}
+
+function spendWildcards(amount) {
+    const current = getWildcards();
+    if (current < amount) return false;
+    localStorage.setItem(WILDCARDS_KEY, String(current - amount));
+    return true;
+}
+
+// Pastilla "+N" de las cartas de jugador: cuántas copias repetidas
+// tiene (no se pinta si no tiene ninguna). overrideCopies es para las
+// cartas de RIVAL, que van con las copias fijas del partido.
+const COPY_BADGE_COLORS = [
     { bg: "#34D399", text: "#064e3b" },
-    { bg: "#22D3EE", text: "#083344" },
     { bg: "#38BDF8", text: "#03293f" },
-    { bg: "#818CF8", text: "#1e1b4b" },
     { bg: "#A78BFA", text: "#2e1065" },
-    { bg: "#E879F9", text: "#4a044e" },
-    { bg: "#FB7185", text: "#4c0519" },
-    { bg: "#D97706", text: "#2a1400" },
     { bg: "#FACC15", text: "#3a2e00" },
 ];
 
-function getAwakeningBadgeColors(awakeningLevel) {
-    const index = Math.max(0, Math.min(AWAKENING_MAX, awakeningLevel));
-    return AWAKENING_BADGE_COLORS[index];
+function buildCopyBadgeMarkup(characterId, overrideCopies) {
+    const copies = overrideCopies !== undefined ? overrideCopies : getCharacterCopies(characterId);
+    if (copies < 1) return "";
+    const colors = COPY_BADGE_COLORS[Math.min(COPIES_MAX, copies) - 1];
+    return `<span class="player-card-awakening" style="background:${colors.bg};color:${colors.text}">+${copies}</span>`;
 }
 
-// Pastilla de Despertar de una carta de jugador — misma marca en
-// Colección, Quinteto, F5, F11, selectores de sustitución y pantallas
-// previas al partido (ver AWAKENING_BADGE_COLORS arriba). overrideLevel
-// es para las cartas de RIVAL en la pantalla previa al partido: su
-// Despertar es fijo por nodo/partido (TRANSFER_RIVAL_DATA, etc.), NO el
-// que tenga guardado el jugador para ese mismo personaje si también lo
-// tiene en su roster — sin overrideLevel se usa siempre el propio
-// (getCharacterAwakening), que es el caso normal en el resto de sitios.
-function buildAwakeningBadgeMarkup(characterId, overrideLevel) {
-    const level = overrideLevel !== undefined ? overrideLevel : getCharacterAwakening(characterId);
-    const colors = getAwakeningBadgeColors(level);
-    return `<span class="player-card-awakening" style="background:${colors.bg};color:${colors.text}">${level}</span>`;
+// Nivel de la Pasiva Única: 1 con el primer ejemplar y uno más por cada
+// copia repetida (hasta 5). Cada nivel suma +22,5% de su bonus base.
+function getUniquePassiveLevel(copies) {
+    return 1 + Math.min(COPIES_MAX, copies);
 }
 
-function getCharacterAwakenings() {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(AWAKENING_KEY));
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
-
-function getCharacterAwakening(characterId) {
-    return getCharacterAwakenings()[characterId] || 0;
-}
-
-function setCharacterAwakening(characterId, level) {
-    const all = getCharacterAwakenings();
-    all[characterId] = level;
-    localStorage.setItem(AWAKENING_KEY, JSON.stringify(all));
-}
-
-// Coste en Esencias para pasar del despertar actual al siguiente, o
-// null si ya está al máximo.
-function getAwakeningCost(rarity, currentAwakening) {
-    const table = AWAKENING_COST_BY_RARITY[rarity];
-    if (!table || currentAwakening >= table.length) return null;
-    return table[currentAwakening];
-}
-
-function getAwakeningStatMultiplier(characterId) {
-    return 1 + getAwakeningStatBonus(getCharacterAwakening(characterId));
-}
-
-// Esencias: lo que se recibe al sacar en el gacha (o canjear Puntos de
-// Fichaje) a un personaje que ya estaba desbloqueado, en vez de un
-// duplicado inútil. Son propias de cada personaje (no un recurso
-// compartido) y pagan SU PROPIO Despertar -- esto es el sistema
-// original, sin tocar.
-const ESSENCES_KEY = "bl_essences";
-
-function getEssences() {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(ESSENCES_KEY));
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
-
-function addEssence(characterId, amount) {
-    const essences = getEssences();
-    essences[characterId] = (essences[characterId] || 0) + amount;
-    localStorage.setItem(ESSENCES_KEY, JSON.stringify(essences));
-    return essences[characterId];
-}
-
-function getEssenceBalance(characterId) {
-    return getEssences()[characterId] || 0;
-}
-
-function spendEssence(characterId, amount) {
-    const essences = getEssences();
-    const current = essences[characterId] || 0;
-    if (current < amount) return false;
-    essences[characterId] = current - amount;
-    localStorage.setItem(ESSENCES_KEY, JSON.stringify(essences));
-    return true;
-}
-
-// Esencia de Intercambio: saldo ÚNICO y compartido (como los Diamantes),
-// APARTE de las Esencias normales de arriba -- solo existe para
-// aprovechar un duplicado que, si no, se perdería sin uso: si el
-// personaje duplicado YA está en Despertar máximo, su Esencia normal no
-// serviría de nada (ver resolvePullResult/handlePointsShopRedeem en
-// gacha.js), así que en vez de dársela a él se convierte en esta,
-// ponderada por SU rareza (ESSENCE_VALUE_BY_RARITY -- un duplicado de
-// un ★3 es mucho más raro que uno de un ★1, así que vale mucho más).
-// Se gasta desde la Tienda de Intercambio (gacha.js) regalándosela a
-// CUALQUIER otro personaje, de cualquier rareza, sumándose a su Esencia
-// normal 1 a 1.
-const EXCHANGE_ESSENCE_KEY = "bl_exchange_essence";
-
-function getExchangeEssence() {
-    const stored = localStorage.getItem(EXCHANGE_ESSENCE_KEY);
-    return stored === null ? 0 : parseInt(stored, 10) || 0;
-}
-
-function addExchangeEssence(amount) {
-    localStorage.setItem(EXCHANGE_ESSENCE_KEY, String(getExchangeEssence() + amount));
-}
-
-function spendExchangeEssence(amount) {
-    const current = getExchangeEssence();
-    if (current < amount) return false;
-    localStorage.setItem(EXCHANGE_ESSENCE_KEY, String(current - amount));
-    return true;
-}
-
-// Piezas que da un personaje cada vez que sale en el gacha (también la
-// primera), según su rareza. Las claves internas siguen llamándose
-// "essence" para no perder las partidas ya guardadas.
-const ESSENCE_VALUE_BY_RARITY = { 1: 1, 2: 2, 3: 25 };
-
-function getEssenceValueForRarity(rarity) {
-    return ESSENCE_VALUE_BY_RARITY[rarity] || 0;
-}
-
-// Si un personaje llega a Despertar máximo con Esencia propia sobrante
-// (p. ej. la fue acumulando -- por gacha, Puntos de Fichaje o el Mapa de
-// Fichajes -- antes de completar su Despertar, y le sobró más de lo que
-// necesitaba para el último nivel), esa Esencia ya no tiene ningún uso
-// posible para él y se quedaría muerta para siempre. Se barre entera a
-// Esencia de Intercambio, con el mismo valor por punto que un duplicado
-// de esa rareza (ver getEssenceValueForRarity) -- no importa si llegó
-// como sobra acumulada o como un duplicado nuevo, vale lo mismo. Se
-// llama cada vez que se pinta la sección de Despertar de la Ficha
-// (ver renderAwakeningSection en pages/player/player.js), así que
-// también limpia personajes que ya estaban maximizados de antes.
-function sweepLeftoverEssenceIfMaxed(character) {
-    if (getCharacterAwakening(character.id) < AWAKENING_MAX) return;
-    const leftover = getEssenceBalance(character.id);
-    if (leftover <= 0) return;
-    if (!spendEssence(character.id, leftover)) return;
-    addExchangeEssence(leftover);
+function getUniquePassiveMultiplier(level) {
+    return 1 + 0.225 * (level - 1);
 }
 
 // Mapa de Fichajes: 6 personajes exclusivos (gachaExcluded:true en
@@ -851,6 +792,9 @@ const TRANSFER_NODES = [
 const TRANSFER_NODE_MATCHES = 11;
 const TRANSFER_WIN_DIAMONDS = 50;
 const TRANSFER_WIN_COINS = 1000;
+// Victorias de cada nodo que dan una copia repetida del fichaje
+// (completar el nodo lo deja con el tope en 100).
+const TRANSFER_COPY_WINS = [3, 5, 8, 11];
 const TRANSFER_PROGRESS_KEY = "bl_transfer_progress";
 
 function getAllTransferProgress() {
@@ -900,21 +844,17 @@ function getTransferMatchMode(matchNumber) {
     return matchNumber % 2 === 1 ? "11v11" : "5v5";
 }
 
-// Nivel y Despertar del rival de cada nodo: FIJOS y predefinidos, no
+// Nivel y copias del rival de cada nodo: FIJOS y predefinidos, no
 // dependen en absoluto del progreso del jugador. El nivel sube de
 // forma lineal entre partido 1 y el 11 (TRANSFER_NODE_MATCHES) de ese
-// nodo; el Despertar se queda fijo durante todo el nodo.
-// Nivel sin tocar; Despertar bajado ~30% (antes 2-10, ver historial)
-// para compensar que ahora cada nivel de Despertar vale +8% en vez de
-// +4% (sube también a los rivales, no solo a mis personajes) y hacer
-// el mapa un poco más asequible.
+// nodo; las copias (nivel de su Pasiva Única) se quedan fijas.
 const TRANSFER_RIVAL_DATA = {
-    "sota-nemoto": { levelStart: 10, levelEnd: 25, awakening: 1 },
-    "soshi-kagura": { levelStart: 25, levelEnd: 45, awakening: 2 },
-    "burai-daido": { levelStart: 45, levelEnd: 70, awakening: 3 },
-    "raito-fuwa": { levelStart: 70, levelEnd: 100, awakening: 4 },
-    "gurimu-igarashi": { levelStart: 100, levelEnd: 140, awakening: 6 },
-    "iemon-naoyuki": { levelStart: 140, levelEnd: 180, awakening: 7 },
+    "sota-nemoto": { levelStart: 5, levelEnd: 13, copies: 0 },
+    "soshi-kagura": { levelStart: 13, levelEnd: 23, copies: 1 },
+    "burai-daido": { levelStart: 23, levelEnd: 35, copies: 1 },
+    "raito-fuwa": { levelStart: 35, levelEnd: 50, copies: 2 },
+    "gurimu-igarashi": { levelStart: 50, levelEnd: 70, copies: 3 },
+    "iemon-naoyuki": { levelStart: 70, levelEnd: 90, copies: 3 },
 };
 
 function getTransferRivalLevel(characterId, matchNumber) {
@@ -924,30 +864,20 @@ function getTransferRivalLevel(characterId, matchNumber) {
     return Math.round(data.levelStart + (data.levelEnd - data.levelStart) * t);
 }
 
-function getTransferRivalAwakening(characterId) {
+function getTransferRivalCopies(characterId) {
     const data = TRANSFER_RIVAL_DATA[characterId];
-    return data ? data.awakening : 0;
+    return data ? data.copies : 0;
 }
 
-// Igual que getCharacterStatsAtLevel, pero con el nivel/Despertar fijos
-// de la tabla de arriba en vez de los del propio jugador — el rival es
-// siempre el mismo en cada partido concreto, nunca escala con tu
-// Quinteto ni con tu progreso real de ese personaje. Sin bonus de
-// Equipamiento tampoco: eso es tuyo, no del rival.
-// nodeCharacterId: de qué nodo se saca el nivel/Despertar fijo — por
-// defecto el propio character.id (el uso normal, cuando "character" ES
-// el objetivo del nodo), pero se puede pasar aparte para calcular las
-// stats de un COMPAÑERO de su equipo rival con el mismo nivel/Despertar
-// del nodo (ver getTransferRivalLineup).
-// Delega en getStatsAtLevelAwakening (misma función que usan los
-// rivales de Desafíos) para que ambos sistemas queden garantizados a
-// usar EXACTAMENTE el mismo cálculo — antes tenían la misma fórmula
-// copiada dos veces, con riesgo real de desincronizarse si una de las
-// dos copias cambiaba sin la otra.
+// Igual que getCharacterStatsAtLevel, pero con el nivel fijo de la
+// tabla de arriba: el rival es siempre el mismo en cada partido
+// concreto, nunca escala con tu progreso.
+// nodeCharacterId: de qué nodo se saca el nivel — por defecto el propio
+// character.id, pero se puede pasar aparte para calcular las stats de un
+// COMPAÑERO de su equipo rival (ver getTransferRivalLineup).
 function getTransferRivalStatsAtLevel(character, matchNumber, nodeCharacterId) {
     const level = getTransferRivalLevel(nodeCharacterId || character.id, matchNumber);
-    const awakening = getTransferRivalAwakening(nodeCharacterId || character.id);
-    return getStatsAtLevelAwakening(character, level, awakening);
+    return getStatsAtRivalLevel(character, level);
 }
 
 function getTransferRivalPower(character, matchNumber, nodeCharacterId) {
@@ -1003,7 +933,7 @@ function getTransferRivalLineup(targetCharacter, mode) {
 
 // Poder total del rival de ese partido: suma del poder de TODOS los
 // jugadores de su alineación (no solo el objetivo del nodo), todos al
-// mismo nivel/Despertar fijo de ese nodo/partido.
+// mismo nivel fijo de ese nodo/partido.
 function getTransferRivalTeamPower(targetCharacter, matchNumber, mode) {
     const lineup = getTransferRivalLineup(targetCharacter, mode);
     return lineup.reduce((sum, member) => sum + getTransferRivalPower(member, matchNumber, targetCharacter.id), 0);
@@ -1011,10 +941,9 @@ function getTransferRivalTeamPower(targetCharacter, matchNumber, mode) {
 
 // Aplica las recompensas de ganar el siguiente partido pendiente de
 // ese nodo (no hace falta pasar el número: se calcula solo a partir
-// del progreso guardado). 1ª victoria = desbloquea al personaje;
-// victorias 2ª-11ª = dan exactamente las Esencias de la tabla de
-// Despertar para ese paso (así completar el nodo entero siempre deja
-// al personaje en Despertar 10 justo). Todas dan 50 diamantes fijos.
+// del progreso guardado). 1ª victoria = desbloquea al personaje; las de
+// TRANSFER_COPY_WINS dan una copia repetida. Todas dan diamantes y
+// Monedas.
 function applyTransferMatchWin(characterId) {
     const character = CHARACTERS_DATA.find((c) => c.id === characterId);
     if (!character) return null;
@@ -1028,20 +957,18 @@ function applyTransferMatchWin(characterId) {
     setEgoFuel(getEgoFuel() + TRANSFER_WIN_COINS);
 
     let unlocked = false;
-    let essenceGained = 0;
+    let copyGained = false;
     if (matchNumber === 1) {
         unlockCharacter(characterId);
         unlocked = true;
-    } else {
-        const costTable = AWAKENING_COST_BY_RARITY[character.rarity] || [];
-        essenceGained = costTable[matchNumber - 2] || 0;
-        if (essenceGained) addEssence(characterId, essenceGained);
+    } else if (TRANSFER_COPY_WINS.includes(matchNumber)) {
+        copyGained = addCharacterCopy(characterId);
     }
 
     return {
         matchNumber,
         unlocked,
-        essenceGained,
+        copyGained,
         diamondsGained: TRANSFER_WIN_DIAMONDS,
         coinsGained: TRANSFER_WIN_COINS,
         nodeCompleted: matchNumber === TRANSFER_NODE_MATCHES,
@@ -1051,7 +978,7 @@ function applyTransferMatchWin(characterId) {
 // --- Desafíos: 8 mapas independientes en total — 5 por equipo original
 // de la Primera Selección (Z/V/W/X/Y) y 3 por rareza (★1/★2/★3). Cada
 // mapa tiene 20 partidos 5v5 fijos, con el nivel del rival subiendo
-// linealmente de 5 a 60 a lo largo de los 20 y el Despertar fijo por
+// linealmente de 5 a 60 a lo largo de los 20 y las copias fijas por
 // bloque de 5 (1/2/4/6).
 //
 // La alineación del jugador está restringida según el TIPO de mapa (ver
@@ -1081,10 +1008,9 @@ const CHALLENGE_MATCHES_PER_BLOCK = 5;
 const CHALLENGE_WIN_DIAMONDS = 200;
 const CHALLENGE_WIN_COINS = 2000;
 const CHALLENGE_RIVAL_LEVEL_START = 1;
-const CHALLENGE_RIVAL_LEVEL_END = 200;
-// 10 bloques de 5 (50 / 5) — Despertar del rival, bajado ~30% (antes
-// 1-10, un bloque por nivel) por el mismo motivo que TRANSFER_RIVAL_DATA.
-const CHALLENGE_AWAKENING_BY_BLOCK = [1, 1, 2, 3, 4, 4, 5, 6, 6, 7];
+const CHALLENGE_RIVAL_LEVEL_END = 100;
+// 10 bloques de 5 (50 / 5) — copias del rival (nivel de su Pasiva Única).
+const CHALLENGE_COPIES_BY_BLOCK = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3];
 const CHALLENGE_LINEUP_SIZE = 5;
 
 function getChallengeMapConfig(mapKey) {
@@ -1121,23 +1047,18 @@ function getChallengeRivalLevel(matchNumber) {
     return Math.round(CHALLENGE_RIVAL_LEVEL_START + (CHALLENGE_RIVAL_LEVEL_END - CHALLENGE_RIVAL_LEVEL_START) * t);
 }
 
-function getChallengeRivalAwakening(matchNumber) {
-    return CHALLENGE_AWAKENING_BY_BLOCK[getChallengeBlockIndex(matchNumber)];
+function getChallengeRivalCopies(matchNumber) {
+    return CHALLENGE_COPIES_BY_BLOCK[getChallengeBlockIndex(matchNumber)];
 }
 
-// Stats de un personaje a un nivel/despertar EXACTOS (a diferencia de
-// getTransferRivalStatsAtLevel, que los busca en una tabla por
-// personaje — aquí el nivel/despertar ya vienen decididos por el
-// partido del mapa, iguales para todo el equipo rival de ese partido).
-function getStatsAtLevelAwakening(character, level, awakening) {
+// Stats de un rival a un nivel EXACTO, el decidido por el partido.
+function getStatsAtRivalLevel(character, level) {
     const t = Math.max(0, Math.min(1, (level - 1) / (LEVEL_MAX - 1)));
-    const awakeningMultiplier = 1 + getAwakeningStatBonus(awakening);
     const stats = {};
     Object.keys(character.statsLevel1).forEach((key) => {
         const v1 = character.statsLevel1[key];
         const v100 = character.statsLevel100[key];
-        const base = v1 + (v100 - v1) * t;
-        stats[key] = Math.round(base * awakeningMultiplier);
+        stats[key] = Math.round(v1 + (v100 - v1) * t);
     });
     return stats;
 }
@@ -1202,13 +1123,13 @@ function pickChallengeRivalLineup(teamKey) {
 // Rival genérico de los mapas de rareza: sin restricción de equipo NI
 // de rareza, sacado del roster completo — misma distribución de
 // puestos, sin identidad de equipo que rotar por bloque (por eso no
-// varía a lo largo de los 20 partidos, solo su nivel/Despertar).
+// varía a lo largo de los 20 partidos, solo su nivel).
 function pickGenericChallengeRivalLineup() {
     return pickLineupByPositionFromPool(CHARACTERS_DATA);
 }
 
 // Stats/poder del equipo rival de un partido concreto (1-20) de un
-// mapa, todos al mismo nivel/Despertar de ese partido. rivalTeam queda
+// mapa, todos al mismo nivel de ese partido. rivalTeam queda
 // null en mapas de rareza (no hay equipo rival identificable).
 //
 // stats es la media de los hasta 5 miembros — el motor de partido la
@@ -1223,13 +1144,13 @@ function getChallengeRivalStatsForMatch(mapKey, matchNumber) {
     const rivalTeam = isTeamMap ? getChallengeMatchRivalTeam(mapKey, matchNumber) : null;
     const lineup = isTeamMap ? pickChallengeRivalLineup(rivalTeam) : pickGenericChallengeRivalLineup();
     const level = getChallengeRivalLevel(matchNumber);
-    const awakening = getChallengeRivalAwakening(matchNumber);
-    const statsList = lineup.map((c) => getStatsAtLevelAwakening(c, level, awakening));
+    const copies = getChallengeRivalCopies(matchNumber);
+    const statsList = lineup.map((c) => getStatsAtRivalLevel(c, level));
     return {
         rivalTeam,
         lineup,
         level,
-        awakening,
+        copies,
         stats: averageStatsOfList(statsList),
         teamPower: statsList.reduce((sum, s) => sum + sumStats(s), 0),
     };
@@ -1395,20 +1316,20 @@ function applyChallengeMatchWin(mapKey, matchNumber) {
 // Capítulo 1 (Introducción) es solo texto, sin partido — kind:
 // "narrative". Los Capítulos 2 y 3 (Primera/Segunda Selección) son
 // "matches": 10 partidos cada uno, rival genérico escalable (mismo
-// nivel/Despertar para todo su equipo, sin equipoOriginal concreto),
+// nivel para todo su equipo, sin equipoOriginal concreto),
 // nivel lineal entre levelStart y levelEnd a lo largo de los 10
-// partidos, Despertar fijo por capítulo. modePattern decide el modo de
+// partidos, copias fijas por capítulo. modePattern decide el modo de
 // cada partido: "alternating" empieza en 5v5 y alterna, "5v5" es
 // siempre 5v5.
 const STORY_CHAPTERS = [
     { key: "intro", kind: "narrative", title: "Introducción" },
     {
         key: "primera-seleccion", kind: "matches", title: "Primera Selección",
-        totalMatches: 10, levelStart: 5, levelEnd: 20, awakening: 1, modePattern: "alternating",
+        totalMatches: 10, levelStart: 3, levelEnd: 10, copies: 0, modePattern: "alternating",
     },
     {
         key: "segunda-seleccion", kind: "matches", title: "Segunda Selección",
-        totalMatches: 10, levelStart: 20, levelEnd: 30, awakening: 1, modePattern: "5v5",
+        totalMatches: 10, levelStart: 10, levelEnd: 15, copies: 0, modePattern: "5v5",
     },
 ];
 const STORY_WIN_DIAMONDS = 100;
@@ -1474,9 +1395,9 @@ function getStoryRivalLevel(chapterKey, matchNumber) {
     return Math.round(config.levelStart + (config.levelEnd - config.levelStart) * t);
 }
 
-function getStoryRivalAwakening(chapterKey) {
+function getStoryRivalCopies(chapterKey) {
     const config = getStoryChapterConfig(chapterKey);
-    return config ? config.awakening : 0;
+    return config ? config.copies : 0;
 }
 
 // Reparto de puestos de un rival "sin equipo real" (Historia): 1 POR +
@@ -1517,13 +1438,13 @@ function getStoryRivalStatsForMatch(chapterKey, matchNumber) {
     const mode = getStoryMatchMode(chapterKey, matchNumber);
     const lineup = pickGenericLineupForMode(mode);
     const level = getStoryRivalLevel(chapterKey, matchNumber);
-    const awakening = getStoryRivalAwakening(chapterKey);
-    const statsList = lineup.map((c) => getStatsAtLevelAwakening(c, level, awakening));
+    const copies = getStoryRivalCopies(chapterKey);
+    const statsList = lineup.map((c) => getStatsAtRivalLevel(c, level));
     return {
         lineup,
         mode,
         level,
-        awakening,
+        copies,
         stats: averageStatsOfList(statsList),
         teamPower: statsList.reduce((sum, s) => sum + sumStats(s), 0),
     };
@@ -1629,23 +1550,9 @@ function getCharacterPower(character) {
 }
 
 // Igual que getCharacterPower pero devuelve las 4 stats por separado
-// (para la ficha de jugador), no solo su suma. Incluye el bonus de
-// Despertar (+2% acumulativo por nivel) y, si el personaje ya está
-// desbloqueado, el bonus plano de Equipamiento (+nivel del objeto a su
-// stat correspondiente).
+// (para la ficha de jugador), no solo su suma.
 function getCharacterStatsAtLevel(character) {
-    const level = getCharacterLevel(character.id);
-    const t = Math.max(0, Math.min(1, (level - 1) / (LEVEL_MAX - 1)));
-    const awakeningMultiplier = getAwakeningStatMultiplier(character.id);
-    const unlocked = isCharacterUnlocked(character);
-    const stats = {};
-    Object.keys(character.statsLevel1).forEach((key) => {
-        const v1 = character.statsLevel1[key];
-        const v100 = character.statsLevel100[key];
-        const base = v1 + (v100 - v1) * t;
-        stats[key] = Math.round(base * awakeningMultiplier) + (unlocked ? getEquipmentStatBonus(key) : 0);
-    });
-    return stats;
+    return getStatsAtRivalLevel(character, getCharacterLevel(character.id));
 }
 
 // Ficha ampliada de jugador: modal compartido por Jugadores (Quinteto y
@@ -1672,12 +1579,8 @@ const PLAYER_DETAIL_ELEMENT_ICONS = {
 // stat, comparable entre personajes de distinta rareza/nivel, en vez
 // de verse casi llena siempre. Compartida entre la Ficha del Jugador
 // (pages/player/) y la vista previa rápida (mantener pulsada una
-// carta — ver openPlayerPreview). Subido de 2000 a 2800 tras subir el
-// bono de Despertar a +8%/nivel: el stat más alto del roster (1300,
-// Isagi/Rin/Barou) a Nv.200 + Despertar 10 + Equipamiento ya superaba
-// los 2000 (2540), dejando la barra pegada al 100% para los personajes
-// más fuertes en vez de diferenciarlos.
-const STAT_BAR_MAX = 2800;
+// carta — ver openPlayerPreview). El stat más alto del roster es 1300.
+const STAT_BAR_MAX = 1400;
 
 // Las 4 barras de stat (Tiro/Técnica/Defensa/Parada) al nivel actual
 // del personaje — misma markup (clases .pd-stat-*) en la Ficha
@@ -1781,18 +1684,18 @@ function buildTechniqueListMarkup(character) {
 // characters-data.js) como las pasivas normales propias de un personaje
 // (character.passives, p.ej. "Mejora de Tiro"/"Mejora de Técnica" de
 // los Wanima) usan esta misma regla por su ÍNDICE (0 y 1 alternan):
-// cada 10 niveles de personaje sube un nivel una de las dos, alternando
-// (nivel 10 → índice par Nv.1, nivel 20 → índice impar Nv.1, nivel 30 →
+// cada 5 niveles de personaje sube un nivel una de las dos, alternando
+// (nivel 5 → índice par Nv.1, nivel 10 → índice impar Nv.1, nivel 15 →
 // índice par Nv.2...) hasta el nivel máximo (10) en el nivel máximo del
-// personaje (200 = LEVEL_MAX). 0 = todavía bloqueado.
+// personaje (100 = LEVEL_MAX). 0 = todavía bloqueado.
+const ABILITY_LEVEL_STEP = 5;
 function getGenericAbilityLevel(characterLevel, slotIndex) {
-    const milestone = Math.min(20, Math.floor(characterLevel / 10));
+    const milestone = Math.min(20, Math.floor(characterLevel / ABILITY_LEVEL_STEP));
     const level = slotIndex % 2 === 0 ? Math.ceil(milestone / 2) : Math.floor(milestone / 2);
     return Math.min(GENERIC_ABILITY_MAX_LEVEL, level);
 }
 
-// A diferencia de la Pasiva Única (que escala un +10%/nivel de
-// Despertar), las pasivas normales propias escalan un +20% de su
+// A diferencia de la Pasiva Única (que sube con las copias), las pasivas normales propias escalan un +20% de su
 // bonus base por cada nivel de personaje por encima del primero
 // (Nv.1 = 100% del base, Nv.10 = 280%).
 const OWN_PASSIVE_BONUS_PER_LEVEL = 0.20;
@@ -1869,14 +1772,14 @@ function buildPassiveTitle(slot, multiplier) {
 // `effects` (pasiva real, no el placeholder "Próximamente") la
 // descripción se calcula con buildPassiveEffectDescription en vez de
 // usar el texto fijo guardado.
-function buildLeveledPassiveRowMarkup(slot, level, multiplier) {
+function buildLeveledPassiveRowMarkup(slot, level, multiplier, unlockLevel) {
     if (level < 1) {
         return `
             <div class="pd-passive-row is-locked">
                 <span class="pd-passive-icon">🔒</span>
                 <div class="pd-passive-info">
                     <span class="pd-passive-name">${slot.name}</span>
-                    <span class="pd-passive-desc">Bloqueada, requiere Nivel ${slot.unlockLevel}</span>
+                    <span class="pd-passive-desc">Bloqueada, requiere Nivel ${unlockLevel}</span>
                 </div>
             </div>
         `;
@@ -1900,44 +1803,30 @@ function buildPassivesListMarkup(character) {
     // los 2 huecos genéricos "Habilidad 1/2" (GENERIC_ABILITY_SLOTS)
     // con su texto "Próximamente". En ambos casos el nivel se calcula
     // según el Nivel del personaje (getGenericAbilityLevel), no
-    // dependen del Despertar (eso es solo cosa de la Pasiva Única, más
+    // dependen de las copias (eso es solo cosa de la Pasiva Única, más
     // abajo).
     const characterLevel = getCharacterLevel(character.id);
     const slots = (character.passives && character.passives.length) ? character.passives : GENERIC_ABILITY_SLOTS;
     const ownRows = slots.map((slot, index) => {
         const level = getGenericAbilityLevel(characterLevel, index);
-        return buildLeveledPassiveRowMarkup(slot, level, getOwnPassiveLevelMultiplier(level));
+        return buildLeveledPassiveRowMarkup(slot, level, getOwnPassiveLevelMultiplier(level), (index + 1) * ABILITY_LEVEL_STEP);
     }).join("");
 
-    // La Habilidad Única está bloqueada del todo en Despertar 0; desde
-    // Despertar 1 se desbloquea y su "nivel" mostrado es el propio
-    // número de despertar (sube junto a él). La mayoría de personajes
-    // todavía no tienen ninguna definida (character.uniquePassive
-    // ausente) — no se muestra nada en ese caso, en vez de la fila
-    // "Bloqueada" genérica de antes.
+    // La Pasiva Única sube un nivel con cada copia repetida. Si el
+    // personaje no tiene ninguna definida, no se muestra nada.
     const unique = character.uniquePassive;
     if (!unique) return ownRows;
 
-    const awakening = getCharacterAwakening(character.id);
-    const uniqueRow = awakening >= 1
-        ? `
-            <div class="pd-passive-row">
-                <span class="pd-passive-icon">${unique.icon}</span>
-                <div class="pd-passive-info">
-                    <span class="pd-passive-name">${unique.name} — Nv. ${awakening}</span>
-                    <span class="pd-passive-desc">${unique.effects ? buildPassiveEffectDescription(unique.effects, 1 + 0.10 * (awakening - 1)) : unique.description}</span>
-                </div>
+    const uniqueLevel = getUniquePassiveLevel(getCharacterCopies(character.id));
+    const uniqueRow = `
+        <div class="pd-passive-row">
+            <span class="pd-passive-icon">${unique.icon}</span>
+            <div class="pd-passive-info">
+                <span class="pd-passive-name">${unique.name} — Nv. ${uniqueLevel}</span>
+                <span class="pd-passive-desc">${unique.effects ? buildPassiveEffectDescription(unique.effects, getUniquePassiveMultiplier(uniqueLevel)) : unique.description}</span>
             </div>
-        `
-        : `
-            <div class="pd-passive-row is-locked">
-                <span class="pd-passive-icon">🔒</span>
-                <div class="pd-passive-info">
-                    <span class="pd-passive-name">${unique.name}</span>
-                    <span class="pd-passive-desc">Bloqueada, requiere Despertar 1</span>
-                </div>
-            </div>
-        `;
+        </div>
+    `;
 
     return ownRows + uniqueRow;
 }
@@ -2343,20 +2232,20 @@ function spendEgoFuel(amount) {
     return true;
 }
 
-const LEVEL_MAX = 200;
+const LEVEL_MAX = 100;
 
 function getLevelUpCost(level) {
     return level * 10;
 }
 
-// Tope de nivel: depende de la rareza y sube con cada Despertar hasta
-// LEVEL_MAX (★1 60→200, ★2 80→200, ★3 100→200).
-const LEVEL_CAP_BASE = { 1: 60, 2: 80, 3: 100 };
-const LEVEL_CAP_PER_AWAKENING = { 1: 14, 2: 12, 3: 10 };
+// Tope de nivel: 60 con el primer ejemplar y +10 por cada copia repetida
+// hasta LEVEL_MAX, igual para todas las rarezas.
+const LEVEL_CAP_BASE = 60;
+const LEVEL_CAP_PER_COPY = 10;
 
-function getLevelCap(character, awakening) {
-    const level = awakening === undefined ? getCharacterAwakening(character.id) : awakening;
-    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE[character.rarity] + level * LEVEL_CAP_PER_AWAKENING[character.rarity]);
+function getLevelCap(character, copies) {
+    const count = copies === undefined ? getCharacterCopies(character.id) : copies;
+    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE + count * LEVEL_CAP_PER_COPY);
 }
 
 // Puede subir de Nivel cualquier jugador conseguido que no esté en su
@@ -2368,164 +2257,9 @@ function canCharacterLevelUp(character) {
     return getEgoFuel() >= getLevelUpCost(level);
 }
 
-// El Despertar no depende del Quinteto — cualquier personaje puede
-// subirlo si le llegan las Esencias suyas.
-function canCharacterAwaken(character) {
-    if (!isCharacterUnlocked(character)) return false;
-    const cost = getAwakeningCost(character.rarity, getCharacterAwakening(character.id));
-    if (cost === null) return false;
-    return getEssenceBalance(character.id) >= cost;
-}
-
-// Aviso combinado para las cartas del roster: si cualquiera de las dos
-// mejoras está disponible ahora mismo, se muestra el badge.
+// Aviso para las cartas del roster: un titular de F5 que puede subir.
 function hasCharacterUpgradeAvailable(character) {
-    return canCharacterAwaken(character) || (isInQuinteto(character.id) && canCharacterLevelUp(character));
-}
-
-// Sala de Entrenamiento: genera Combustible de Ego pasivamente a un
-// ritmo fijo una vez activada. "start" no cambia mientras siga activa
-// (solo sirve para mostrar cuánto lleva encendida); "lastCollect" es lo
-// que de verdad determina lo acumulado y se actualiza cada recogida.
-// Pasadas TRAINING_CAP_HOURS sin recoger, deja de acumular más hasta
-// que se recoja (no seguimos sumando indefinidamente).
-const TRAINING_START_KEY = "bl_training_start";
-const TRAINING_LAST_COLLECT_KEY = "bl_training_last_collect";
-const TRAINING_BASE_RATE_PER_HOUR = 1500;
-const TRAINING_CAP_HOURS = 24;
-
-// Bonus PERMANENTE al ritmo de generación, ganado por victorias en
-// Auto-run (+2/hora cada una, para siempre — no se pierde al perder
-// una tanda, solo se detiene la racha de esa tanda). Tope duro de
-// TRAINING_RATE_MAX/hora en total: una vez alcanzado, más victorias ya
-// no siguen subiéndolo (pero sí siguen contando para el resultado de
-// la tanda). TRAINING_RATE_MAX se quedó desincronizado en algún ajuste
-// anterior (200, por DEBAJO del propio TRAINING_BASE_RATE_PER_HOUR de
-// 1500) — cualquier victoria de Auto-run hacía que maxBonus saliera
-// negativo y el ritmo se desplomara de 1500 a 200/hora de golpe, para
-// siempre. Corregido a un tope que sí deja margen de verdad por encima
-// de la base.
-const TRAINING_RATE_BONUS_KEY = "bl_training_rate_bonus";
-const TRAINING_RATE_MAX = TRAINING_BASE_RATE_PER_HOUR + 1000;
-
-function getTrainingRateBonus() {
-    return parseInt(localStorage.getItem(TRAINING_RATE_BONUS_KEY), 10) || 0;
-}
-
-function addTrainingRateBonus(amount) {
-    const maxBonus = TRAINING_RATE_MAX - TRAINING_BASE_RATE_PER_HOUR;
-    const newBonus = Math.min(maxBonus, getTrainingRateBonus() + amount);
-    localStorage.setItem(TRAINING_RATE_BONUS_KEY, String(newBonus));
-}
-
-// El ritmo también sube con el nivel base del equipo (getQuintetoBaseLevel,
-// el mismo que ya usa el Equipamiento) — sin esto, el coste de subir de
-// nivel (getLevelUpCost = nivel×10, cada vez más caro) se alejaba cada
-// vez más de un ritmo de generación FIJO, y cuanto más avanzado ibas
-// más lento se sentía. +15/hora por cada nivel del equipo mantiene el
-// ritmo de subida más parejo de principio a fin.
-const TRAINING_RATE_PER_TEAM_LEVEL = 15;
-
-function getTrainingRatePerHour() {
-    return TRAINING_BASE_RATE_PER_HOUR + getQuintetoBaseLevel() * TRAINING_RATE_PER_TEAM_LEVEL + getTrainingRateBonus();
-}
-
-// El tope de acumulación son 24h de producción al ritmo ACTUAL (si el
-// ritmo sube por Auto-run, el tope de 24h sube con él).
-function getTrainingCapAmount() {
-    return getTrainingRatePerHour() * TRAINING_CAP_HOURS;
-}
-
-function isTrainingActive() {
-    return localStorage.getItem(TRAINING_START_KEY) !== null;
-}
-
-function startTraining() {
-    if (isTrainingActive()) return;
-    const now = String(Date.now());
-    localStorage.setItem(TRAINING_START_KEY, now);
-    localStorage.setItem(TRAINING_LAST_COLLECT_KEY, now);
-}
-
-function getTrainingStart() {
-    const stored = localStorage.getItem(TRAINING_START_KEY);
-    return stored ? parseInt(stored, 10) : null;
-}
-
-// Combustible acumulado desde la última recogida, ya con el tope de
-// getTrainingCapAmount() aplicado.
-function getTrainingAccrued() {
-    if (!isTrainingActive()) return 0;
-    const lastCollect = parseInt(localStorage.getItem(TRAINING_LAST_COLLECT_KEY), 10) || Date.now();
-    const elapsedHours = (Date.now() - lastCollect) / 3600000;
-    const cappedHours = Math.min(elapsedHours, TRAINING_CAP_HOURS);
-    return Math.min(getTrainingCapAmount(), Math.floor(cappedHours * getTrainingRatePerHour()));
-}
-
-// Suma lo acumulado al saldo de Combustible de Ego y reinicia el
-// contador a 0 sin detener la generación (el "start" original se
-// conserva).
-function collectTraining() {
-    const amount = getTrainingAccrued();
-    if (amount > 0) {
-        setEgoFuel(getEgoFuel() + amount);
-    }
-    localStorage.setItem(TRAINING_LAST_COLLECT_KEY, String(Date.now()));
-    return amount;
-}
-
-// Equipamiento: 4 objetos globales (uno por slot), sin inventario ni
-// asignación por personaje — su bonus de nivel se aplica automáticamente
-// a la stat correspondiente de TODOS los personajes ya desbloqueados.
-// No se obtienen de ninguna fuente ni se guardan aparte: su nivel es
-// SIEMPRE el nivel base del equipo (mínimo del Quinteto Principal),
-// así que se mantienen sincronizados solos en cuanto ese nivel cambia.
-const EQUIPMENT_SLOTS = ["botas", "munequeras", "accesorio", "guantes"];
-const EQUIPMENT_STAT_BY_SLOT = {
-    botas: "tiro",
-    munequeras: "tecnica",
-    accesorio: "defensa",
-    guantes: "parada",
-};
-const EQUIPMENT_LABEL_BY_SLOT = {
-    botas: "Botas",
-    munequeras: "Muñequeras",
-    accesorio: "Accesorio",
-    guantes: "Guantes",
-};
-const EQUIPMENT_ICON_BY_SLOT = {
-    botas: "👟",
-    munequeras: "🔗",
-    accesorio: "📿",
-    guantes: "🧤",
-};
-const EQUIPMENT_STAT_LABEL = {
-    tiro: "Tiro",
-    tecnica: "Técnica",
-    defensa: "Defensa",
-    parada: "Parada",
-};
-
-// Nivel actual de los 4 objetos: siempre el nivel base del equipo (el
-// slot más bajo de los 5 del Quinteto Principal).
-function getEquipmentLevel() {
-    return getQuintetoBaseLevel();
-}
-
-function getEquipment() {
-    const nivel = getEquipmentLevel();
-    const equipment = {};
-    EQUIPMENT_SLOTS.forEach((slot) => {
-        equipment[slot] = { nivel };
-    });
-    return equipment;
-}
-
-// Bonus plano para una stat concreta ("tiro"/"tecnica"/"defensa"/
-// "parada"): al haber exactamente un slot por stat y estar todos al
-// mismo nivel, el bonus es directamente ese nivel.
-function getEquipmentStatBonus(statKey) {
-    return getEquipmentLevel();
+    return isInQuinteto(character.id) && canCharacterLevelUp(character);
 }
 
 // Personajes desbloqueados por el jugador vía gacha, además de los que
@@ -3047,7 +2781,7 @@ function buildLinearTiers(start, step, max, reward) {
 // getCurrentGroupTier/buildGroupMissionEntry más abajo). Así la lista
 // no crece con el número de niveles, aunque la racha tenga muchos.
 // getTiers es una función (no un array fijo) porque Desbloquea/
-// Despertares dependen de CHARACTERS_DATA, que characters-data.js
+// Copias dependen de CHARACTERS_DATA, que characters-data.js
 // carga DESPUÉS de main.js — evaluarlo aquí mismo, al construir este
 // array, rompería con "CHARACTERS_DATA is not defined".
 const NORMAL_MISSION_GROUPS = [
@@ -3059,8 +2793,8 @@ const NORMAL_MISSION_GROUPS = [
     // llegar justo a ese tope, aunque no sea múltiplo de 5 (59, no 60).
     { idPrefix: "unlock", titleFn: (t) => `Desbloquea ${t} jugadores`, getProgress: () => CHARACTERS_DATA.filter(isCharacterUnlocked).length, getTiers: () => buildLinearTiers(15, 5, CHARACTERS_DATA.length, 200) },
     // Máximo posible: cada uno de los CHARACTERS_DATA.length personajes
-    // a Despertar máximo (AWAKENING_MAX) — 590 ahora mismo (59 × 10).
-    { idPrefix: "awakenings", titleFn: (t) => `Consigue ${t} Despertares`, getProgress: () => CHARACTERS_DATA.reduce((sum, c) => sum + getCharacterAwakening(c.id), 0), getTiers: () => buildLinearTiers(5, 5, CHARACTERS_DATA.length * AWAKENING_MAX, 200) },
+    // con COPIES_MAX copias repetidas.
+    { idPrefix: "awakenings", titleFn: (t) => `Consigue ${t} copias repetidas`, getProgress: () => CHARACTERS_DATA.reduce((sum, c) => sum + getCharacterCopies(c.id), 0), getTiers: () => buildLinearTiers(5, 5, CHARACTERS_DATA.length * COPIES_MAX, 200) },
 ];
 
 // totalMatches de Historia: solo los capítulos "de partidos" cuentan

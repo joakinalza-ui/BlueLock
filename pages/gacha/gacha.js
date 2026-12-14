@@ -62,13 +62,10 @@ function pickRarityTier(forceGuaranteed3) {
 }
 
 // Elige un personaje al azar dentro de una rareza ya decidida y
-// resuelve si es nuevo (se desbloquea) o duplicado (se convierte en
-// Esencias del propio personaje). No decide la rareza ni toca el
-// pity — eso es cosa de quien la llame (pullOnce con las probabilidades
-// normales, o el sobre de bienvenida con rarezas fijas). Si ese
-// personaje YA está en Despertar máximo, su Esencia no tendría ningún
-// uso -- en vez de dársela a él se convierte en Esencia de Intercambio
-// (saldo compartido, ver getEssenceValueForRarity en main.js).
+// resuelve si es nuevo (se desbloquea) o repetido (sube su tope de
+// nivel). No decide la rareza ni toca el pity — eso es cosa de quien la
+// llame (pullOnce con las probabilidades normales, o el sobre de
+// bienvenida con rarezas fijas).
 function resolvePullResult(rarity) {
     const pool = CHARACTERS_DATA.filter((c) => c.rarity === rarity && !c.gachaExcluded);
     let character = pool[Math.floor(Math.random() * pool.length)];
@@ -79,19 +76,21 @@ function resolvePullResult(rarity) {
     return grantCharacterCopy(character);
 }
 
-// Entrega una copia de un personaje: si es nuevo lo desbloquea, y en
-// cualquier caso da sus piezas (★3 25, ★2 2, ★1 1). Con el Despertar ya
-// al máximo, esas piezas pasan a ser piezas comodín.
+// Entrega una copia de un personaje: si es nuevo lo desbloquea; si ya
+// lo tienes sube su tope de nivel, y con el tope ya en 100 se convierte
+// en comodines.
 function grantCharacterCopy(character) {
-    const isNew = !isCharacterUnlocked(character);
-    if (isNew) unlockCharacter(character.id);
-    const pieces = getEssenceValueForRarity(character.rarity);
-    if (getCharacterAwakening(character.id) >= AWAKENING_MAX) {
-        addExchangeEssence(pieces);
-        return { character, isNew, essenceGained: 0, exchangeEssenceGained: pieces };
+    const result = { character, isNew: !isCharacterUnlocked(character), copyGained: false, wildcardsGained: 0 };
+    if (result.isNew) {
+        unlockCharacter(character.id);
+        return result;
     }
-    addEssence(character.id, pieces);
-    return { character, isNew, essenceGained: pieces, exchangeEssenceGained: 0 };
+    result.copyGained = addCharacterCopy(character.id);
+    if (!result.copyGained) {
+        result.wildcardsGained = WILDCARD_VALUE_BY_RARITY[character.rarity];
+        addWildcards(result.wildcardsGained);
+    }
+    return result;
 }
 
 // Una tirada normal: elige rareza respetando el pity y resuelve el
@@ -250,9 +249,9 @@ function buildResultCardMarkup(result) {
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
     const badge = result.isNew
         ? '<span class="result-card-badge badge-new">¡NUEVO!</span>'
-        : result.exchangeEssenceGained
-            ? `<span class="result-card-badge badge-exchange">+${result.exchangeEssenceGained} comodín</span>`
-            : `<span class="result-card-badge badge-essence">+${result.essenceGained} 🧩</span>`;
+        : result.wildcardsGained
+            ? `<span class="result-card-badge badge-exchange">+${result.wildcardsGained} comodín</span>`
+            : '<span class="result-card-badge badge-essence">TOPE +10</span>';
     return `
         <span class="result-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
@@ -500,10 +499,10 @@ function handlePointsShopRedeem(characterId) {
     const result = grantCharacterCopy(character);
     if (result.isNew) {
         showPointsShopToast(`¡${character.name} desbloqueado!`);
-    } else if (result.exchangeEssenceGained) {
-        showPointsShopToast(`+${result.exchangeEssenceGained} piezas comodín`);
+    } else if (result.wildcardsGained) {
+        showPointsShopToast(`+${result.wildcardsGained} comodines`);
     } else {
-        showPointsShopToast(`+${result.essenceGained} piezas de ${character.name}`);
+        showPointsShopToast(`¡Tope de ${character.name}: Nv. ${getLevelCap(character)}!`);
     }
 
     renderPointsShop();
@@ -530,67 +529,55 @@ function initPointsShop() {
 }
 
 // ===================================================================
-// Tienda de Intercambio: gasta la Esencia de Intercambio (saldo
-// COMPARTIDO, ver getExchangeEssence en main.js -- solo se gana cuando
-// un duplicado sería de alguien ya en Despertar máximo, ver
-// resolvePullResult/handlePointsShopRedeem) regalándosela a CUALQUIER
-// otro personaje desbloqueado que todavía no esté al máximo, de
-// cualquier rareza (sin restricción, a diferencia de la Esencia normal
-// que cada uno tiene por su cuenta). Un solo botón por fila: tocarlo da
-// TODO el saldo actual de una vez a ese personaje.
+// Tienda de Intercambio: gasta comodines (salen de las copias de
+// personajes que ya tienen el tope en 100) para subir 10 niveles el
+// tope de cualquier otro jugador conseguido.
 // ===================================================================
 
 function getExchangeShopTargetCandidates() {
     return CHARACTERS_DATA
-        .filter((c) => !c.gachaExcluded && isCharacterUnlocked(c) && getCharacterAwakening(c.id) < AWAKENING_MAX)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .filter((c) => !c.gachaExcluded && isCharacterUnlocked(c) && getCharacterCopies(c.id) < COPIES_MAX)
+        .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
 }
 
 function updateExchangeShopButtonCount() {
     const el = document.getElementById("exchange-shop-btn-count");
-    if (el) el.textContent = getExchangeEssence().toLocaleString("es-ES");
+    if (el) el.textContent = getWildcards().toLocaleString("es-ES");
 }
 
 function buildExchangeShopRowMarkup(character, balance) {
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
-    const canGive = balance > 0;
+    const cost = WILDCARD_COST_BY_RARITY[character.rarity];
     return `
         <div class="essence-shop-row essence-shop-target-row">
             <span class="essence-shop-row-thumb">
                 <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
             </span>
-            <span class="essence-shop-row-name">${character.name}${" · " + buildStars(character.rarity)}</span>
-            <span class="essence-shop-row-essence">🧩 ${getEssenceBalance(character.id).toLocaleString("es-ES")}</span>
-            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${canGive ? "" : "disabled"}>+${Math.max(1, Math.min(EXCHANGE_SHOP_GIVE_STEP, balance))}</button>
+            <span class="essence-shop-row-name">${character.name}<br>${buildStars(character.rarity)}</span>
+            <span class="essence-shop-row-essence">Tope ${getLevelCap(character)}</span>
+            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${balance >= cost ? "" : "disabled"}>+10 (✨${cost})</button>
         </div>
     `;
 }
 
 function renderExchangeShop() {
-    const balance = getExchangeEssence();
+    const balance = getWildcards();
     document.getElementById("exchange-shop-balance-value").textContent = balance.toLocaleString("es-ES");
 
     const list = document.getElementById("exchange-shop-list");
     const targets = getExchangeShopTargetCandidates();
     list.innerHTML = targets.length
         ? targets.map((c) => buildExchangeShopRowMarkup(c, balance)).join("")
-        : '<p class="essence-shop-empty">No hay nadie que pueda aprovecharla ahora mismo.</p>';
+        : '<p class="essence-shop-empty">No hay nadie que pueda aprovecharlos ahora mismo.</p>';
 }
-
-// De 1 en 1 (no todo el saldo de golpe) para que se pueda repartir entre
-// varios personajes y quede claro en todo momento cuánto se ha dado a
-// cada uno -- antes un solo toque vaciaba todo el saldo en un único
-// personaje sin posibilidad de repartir.
-const EXCHANGE_SHOP_GIVE_STEP = 10;
 
 function handleExchangeShopGive(targetId) {
     const targetChar = CHARACTERS_DATA.find((c) => c.id === targetId);
-    if (!targetChar) return;
-    const amount = Math.min(EXCHANGE_SHOP_GIVE_STEP, getExchangeEssence());
-    if (amount <= 0 || !spendExchangeEssence(amount)) return;
-    addEssence(targetId, amount);
-    showExchangeShopToast(`+${amount} piezas para ${targetChar.name}`);
+    if (!targetChar || getCharacterCopies(targetId) >= COPIES_MAX) return;
+    if (!spendWildcards(WILDCARD_COST_BY_RARITY[targetChar.rarity])) return;
+    addCharacterCopy(targetId);
+    showExchangeShopToast(`¡Tope de ${targetChar.name}: Nv. ${getLevelCap(targetChar)}!`);
     renderExchangeShop();
     updateExchangeShopButtonCount();
 }

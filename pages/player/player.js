@@ -38,61 +38,29 @@ function renderPassives() {
     document.getElementById("player-passives").innerHTML = buildPassivesListMarkup(character);
 }
 
-// Todo lo que cambia al subir de nivel o despertar.
+// Todo lo que cambia al subir de nivel.
 function refreshPlayer() {
     renderHero();
     renderStats();
     renderPassives();
     renderTechniques();
     renderLevelUpSection();
-    renderAwakeningSection();
     fitPlayerScreenToViewport();
 }
 
-// Despertar: se paga con las piezas del propio personaje (las da el
-// gacha cada vez que sale) y sube su tope de nivel y sus estadísticas.
-function renderAwakeningSection() {
-    const section = document.getElementById("player-awakening-section");
+// Copias repetidas: suben el tope de nivel (solo informativo, se
+// consiguen en el Gacha, el Mapa de Fichajes o con comodines).
+function renderCopiesSection() {
+    const section = document.getElementById("player-copies-section");
     section.hidden = !isCharacterUnlocked(character);
     if (section.hidden) return;
 
-    // Si ya está al máximo y le quedaron piezas sin gastar, pasan a ser
-    // piezas comodín antes de pintar nada.
-    sweepLeftoverEssenceIfMaxed(character);
-
-    const awakening = getCharacterAwakening(character.id);
-    const pieces = getEssenceBalance(character.id);
-    const btn = document.getElementById("player-awakening-btn");
-
-    document.getElementById("player-awakening-current").textContent = `Despertar ${awakening} / ${AWAKENING_MAX}`;
-    document.getElementById("player-awakening-essences").textContent = `🧩 ${pieces} piezas`;
-
-    const cost = getAwakeningCost(character.rarity, awakening);
-    if (cost === null) {
-        document.getElementById("player-awakening-cost").textContent = "";
-        btn.textContent = "Despertar máximo";
-        btn.disabled = true;
-        btn.onclick = null;
-        return;
-    }
-
-    document.getElementById("player-awakening-cost").textContent =
-        `Coste: 🧩 ${cost} · Tope de nivel ${getLevelCap(character, awakening)} → ${getLevelCap(character, awakening + 1)}`;
-
-    if (pieces < cost) {
-        btn.textContent = `Faltan 🧩 ${cost - pieces}`;
-        btn.disabled = true;
-        btn.onclick = null;
-        return;
-    }
-
-    btn.textContent = "Despertar";
-    btn.disabled = false;
-    btn.onclick = () => {
-        if (!spendEssence(character.id, cost)) return;
-        setCharacterAwakening(character.id, awakening + 1);
-        refreshPlayer();
-    };
+    const copies = getCharacterCopies(character.id);
+    document.getElementById("player-copies-current").textContent = `Copias repetidas ${copies} / ${COPIES_MAX}`;
+    document.getElementById("player-copies-cap").textContent = `Tope Nv. ${getLevelCap(character)}`;
+    document.getElementById("player-copies-hint").textContent = copies >= COPIES_MAX
+        ? "Tope máximo conseguido."
+        : `Con la próxima copia el tope sube a ${getLevelCap(character, copies + 1)}.`;
 }
 
 function renderTechniques() {
@@ -141,7 +109,7 @@ function renderLevelUpSection() {
 
     if (level >= cap) {
         document.getElementById("player-levelup-cost").textContent =
-            cap >= LEVEL_MAX ? "" : "Despiértalo para subir el tope.";
+            cap >= LEVEL_MAX ? "" : "Consigue otra copia para subir el tope.";
         btn.textContent = cap >= LEVEL_MAX ? "Nivel máximo" : "Tope alcanzado";
         btn.disabled = true;
         btn.onclick = null;
@@ -207,7 +175,7 @@ function fitPlayerScreenToViewport() {
     screen.style.transform = scale < 1 ? `scale(${scale})` : "";
 }
 
-// El botón contextual (Cambiar jugador / Añadir al Quinteto) refleja
+// El botón contextual (Cambiar jugador) refleja
 // lo que la pantalla de origen pidió mostrar (guardado antes de
 // navegar aquí). Al pulsarlo, se marca la acción como "disparar al
 // volver" y se usa el historial real del navegador — la pantalla de
@@ -246,7 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderHero();
     renderStats();
     renderPassives();
-    renderAwakeningSection();
+    renderCopiesSection();
     renderTechniques();
     renderLevelUpSection();
     renderLockedSection();

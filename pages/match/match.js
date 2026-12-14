@@ -637,7 +637,7 @@ function renderFinal(container) {
         if (rewardResult) {
             const rewards = [];
             if (rewardResult.unlocked) rewards.push(`🔓 ${state.character.name} desbloqueado en tu roster`);
-            if (rewardResult.essenceGained) rewards.push(`🧩 +${rewardResult.essenceGained} piezas de ${state.character.name}`);
+            if (rewardResult.copyGained) rewards.push(`⬆️ Copia de ${state.character.name}: tope de nivel +10`);
             rewards.push(`💰 +${rewardResult.coinsGained.toLocaleString("es-ES")} monedas`);
             rewards.push(`◆ +${rewardResult.diamondsGained} diamantes`);
             if (rewardResult.nodeCompleted) rewards.push("🏁 Fichaje completado — siguiente nodo desbloqueado");
@@ -706,7 +706,7 @@ function renderActions() {
 
 // Mi alineación de cara al partido, para el lado "Tu equipo" del visor
 // — el mismo cálculo de poder que ya usan F5/F11 (suma de
-// getCharacterPower de cada titular con su nivel/Despertar/Equipamiento
+// getCharacterPower de cada titular con su nivel/Equipamiento
 // reales).
 function getMyPrematchPower(lineup) {
     return lineup.reduce((sum, character) => sum + getCharacterPower(character), 0);
@@ -898,7 +898,7 @@ function schedulePrematchFit() {
 // Pantalla previa (Mapa de Fichajes): muestra la alineación rival REAL
 // de ese nodo/modo (el objetivo del nodo + compañeros de su mismo
 // equipoOriginal) y el poder total de esa alineación (suma de todos,
-// mismo nivel/Despertar fijo del nodo), junto a MI propia alineación
+// mismo nivel fijo del nodo), junto a MI propia alineación
 // para ese modo, antes de arrancar el partido de verdad.
 // Editar "Tu equipo" desde aquí modifica DIRECTAMENTE el Quinteto/Once
 // Principal (los mismos bl_quinteto/bl_once_principal que F5/F11) —
@@ -933,8 +933,8 @@ function renderTransferPreMatch(character) {
     document.getElementById("prematch-matchup").textContent = `${getPlayerName()} vs ${character.name}`;
     document.getElementById("prematch-mode").textContent = `Modo: ${mode}`;
 
-    const rivalAwakening = getTransferRivalAwakening(character.id);
-    setPrematchTeams(getMyLineupIds(mode), lineup, rivalPower, { captainId: character.id, fixedLevel: rivalLevel, fixedAwakening: rivalAwakening }, buildMyLineupEditConfig(mode));
+    const rivalCopies = getTransferRivalCopies(character.id);
+    setPrematchTeams(getMyLineupIds(mode), lineup, rivalPower, { captainId: character.id, fixedLevel: rivalLevel, fixedCopies: rivalCopies }, buildMyLineupEditConfig(mode));
 }
 
 // "Equipo Z vs Equipo V" en mapas de equipo; "Desafío ★1 vs Rival
@@ -949,7 +949,7 @@ function getChallengeMatchupLabel(mapKey, rivalTeam) {
 
 // Pantalla previa (Desafíos): muestra la alineación rival de ESE
 // partido concreto (equipo completo del rival de ese bloque, al
-// nivel/Despertar que le toca) y su "Poder del rival" como SUMA de
+// nivel que le toca) y su "Poder del rival" como SUMA de
 // todo el equipo (rival.teamPower) — igual que el Mapa de Fichajes.
 // "Tu equipo" aquí es la alineación restringida de ese mapa
 // (getChallengeLineup), no el Quinteto/Once normal.
@@ -957,7 +957,7 @@ function renderChallengePreMatch(mapKey) {
     const rival = getChallengeRivalStatsForMatch(mapKey, MATCH_NUMBER);
 
     document.getElementById("prematch-matchup").textContent = getChallengeMatchupLabel(mapKey, rival.rivalTeam);
-    document.getElementById("prematch-mode").textContent = `Partido ${MATCH_NUMBER} / ${CHALLENGE_MATCHES_PER_MAP} — Nivel rival ${rival.level} (Despertar ${rival.awakening})`;
+    document.getElementById("prematch-mode").textContent = `Partido ${MATCH_NUMBER} / ${CHALLENGE_MATCHES_PER_MAP} — Nivel rival ${rival.level}`;
 
     // Editar "Tu equipo" aquí modifica la alineación restringida de ESE
     // mapa (bl_challenge_lineup) — solo personajes desbloqueados que
@@ -977,7 +977,7 @@ function renderChallengePreMatch(mapKey) {
         minSize: CHALLENGE_LINEUP_SIZE,
     };
 
-    setPrematchTeams(getChallengeLineup(mapKey), rival.lineup, rival.teamPower, { fixedLevel: rival.level, fixedAwakening: rival.awakening }, editConfig);
+    setPrematchTeams(getChallengeLineup(mapKey), rival.lineup, rival.teamPower, { fixedLevel: rival.level, fixedCopies: rival.copies }, editConfig);
 }
 
 // Pantalla previa (Historia): rival genérico escalable de ese
@@ -989,30 +989,30 @@ function renderStoryPreMatch(chapterKey) {
     const rival = getStoryRivalStatsForMatch(chapterKey, MATCH_NUMBER);
 
     document.getElementById("prematch-matchup").textContent = `${getPlayerName()} vs Rival genérico`;
-    document.getElementById("prematch-mode").textContent = `${config.title} — Partido ${MATCH_NUMBER} / ${config.totalMatches} — Modo: ${rival.mode} — Nivel rival ${rival.level} (Despertar ${rival.awakening})`;
+    document.getElementById("prematch-mode").textContent = `${config.title} — Partido ${MATCH_NUMBER} / ${config.totalMatches} — Modo: ${rival.mode} — Nivel rival ${rival.level}`;
 
     const narrativeEl = document.getElementById("prematch-narrative");
     narrativeEl.textContent = getStoryMatchNarrative(chapterKey, MATCH_NUMBER);
     narrativeEl.hidden = false;
 
-    setPrematchTeams(getMyLineupIds(rival.mode), rival.lineup, rival.teamPower, { fixedLevel: rival.level, fixedAwakening: rival.awakening }, buildMyLineupEditConfig(rival.mode));
+    setPrematchTeams(getMyLineupIds(rival.mode), rival.lineup, rival.teamPower, { fixedLevel: rival.level, fixedCopies: rival.copies }, buildMyLineupEditConfig(rival.mode));
 }
 
 // Tarjeta de personaje compartida con Jugadores/F5/F11 (foto grande,
 // badge de puesto, estrellas de rareza, nombre, nivel). fixedLevel se
 // usa para las alineaciones rivales (todo el equipo comparte el mismo
-// nivel/Despertar de ese partido); sin ella se muestra el nivel real
+// nivel de ese partido); sin ella se muestra el nivel real
 // del personaje (mi propia alineación). slotPosition sobreescribe el
 // badge cuando la tarjeta ocupa un puesto de formación que no coincide
 // con la posición real del personaje (ver renderPrematchPitchWithFormation
 // más abajo) — sin ella se muestra siempre la posición real, que es lo
 // correcto en cualquier otro contexto (rival, selector de sustitución).
-// fixedAwakening: el Despertar fijo del rival de ESE partido concreto
-// (viene de options.fixedAwakening — TRANSFER_RIVAL_DATA/challenge/
+// fixedCopies: las copias fijas del rival de ESE partido concreto
+// (viene de options.fixedCopies — TRANSFER_RIVAL_DATA/challenge/
 // story, ver renderPrematchPitchReadOnly) — nunca el que el jugador
 // tenga guardado para ese personaje si también lo tiene en su propio
-// roster. Sin ella (undefined, "Tu equipo") se usa el Despertar real.
-function buildPrematchCardMarkup(character, fixedLevel, fixedAwakening, slotPosition) {
+// roster. Sin ella (undefined, "Tu equipo") se usan las copias reales.
+function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPosition) {
     const level = fixedLevel !== undefined ? fixedLevel : getCharacterLevel(character.id);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER;
@@ -1020,7 +1020,7 @@ function buildPrematchCardMarkup(character, fixedLevel, fixedAwakening, slotPosi
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${buildAwakeningBadgeMarkup(character.id, fixedAwakening)}
+            ${buildCopyBadgeMarkup(character.id, fixedCopies)}
             <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${"★".repeat(character.rarity)}</span>
@@ -1070,7 +1070,7 @@ function renderPrematchPitchReadOnly(lineup, options) {
             const isCaptain = options.captainId && member.id === options.captainId;
             const card = document.createElement("div");
             card.className = "player-card" + (isCaptain ? " is-captain" : "");
-            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel, options.fixedAwakening);
+            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel, options.fixedCopies);
             row.appendChild(card);
         });
     });

@@ -23,7 +23,7 @@ function buildPlayerCardMarkup(character, slotPosition) {
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${buildAwakeningBadgeMarkup(character.id)}
+            ${buildCopyBadgeMarkup(character.id)}
             <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
@@ -159,8 +159,7 @@ function renderFormation() {
 
 }
 
-// Modifica el Quinteto Principal directamente (mismos datos que
-// "Editar Quinteto" en Jugadores), pre-filtrando por la posición del
+// Modifica el Quinteto Principal directamente, pre-filtrando por la posición del
 // puesto tocado. Resultados paginados de 6 en 6 (igual que el selector
 // de Personaje de la Home) en vez de lista larga con scroll — el
 // filtro por posición se mantiene igual, solo cambia cómo se muestran

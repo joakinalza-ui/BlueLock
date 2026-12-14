@@ -23,7 +23,7 @@ function buildPlayerCardMarkup(character, slotPosition) {
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${buildAwakeningBadgeMarkup(character.id)}
+            ${buildCopyBadgeMarkup(character.id)}
             <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
