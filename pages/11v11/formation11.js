@@ -9,20 +9,12 @@ function buildStars(rarity) {
     return "★".repeat(rarity);
 }
 
-// slotPosition sobreescribe el badge cuando la tarjeta ocupa un puesto
-// del campo que no coincide con la posición real del personaje (pasa
-// cuando la formación necesita más gente de un puesto del que hay en
-// el Once y algún hueco se rellena de respaldo con otra posición, ver
-// renderFormation) — sin ella se muestra siempre la posición real, que
-// es lo correcto en el selector de sustitución.
-function buildPlayerCardMarkup(character, slotPosition) {
+function buildPlayerCardMarkup(character) {
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
-    const position = slotPosition || character.position;
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
@@ -59,78 +51,18 @@ function initFormationSelect() {
     });
 }
 
-// Qué índice del Once (0-10) ocupa cada puesto visual de cada fila,
-// una vez calculado (buildFormationLayout) — se reutiliza en cada
-// renderFormation() mientras la formación elegida no cambie, así
-// tocar/vaciar un puesto concreto solo afecta a ESE puesto y no
-// desplaza a nadie más de su fila (antes, al no recordar nada entre
-// renders, quitar a alguien hacía que el siguiente de su posición
-// "subiera" un puesto y el hueco vacío apareciera al final de la fila
-// en vez de donde estaba el que se quitó). Solo se recalcula cuando
-// cambia la formación (initFormationSelect) o se abandona la página,
-// que es cuando SÍ queremos redistribuir a los 11 en las nuevas filas.
-let formationLayout = null;
-let formationLayoutKey = null;
-
-function buildFormationLayout(once, formation) {
-    const consumed = new Array(once.length).fill(false);
-
-    function findMatchingIndex(position) {
-        for (let i = 0; i < once.length; i++) {
-            if (consumed[i] || !once[i]) continue;
-            const character = getTrainedMember(once[i]);
-            if (character && character.position === position) return i;
-        }
-        return -1;
-    }
-
-    function findFallbackIndex() {
-        for (let i = 0; i < once.length; i++) {
-            if (!consumed[i] && !once[i]) return i;
-        }
-        for (let i = 0; i < once.length; i++) {
-            if (!consumed[i]) return i;
-        }
-        return -1;
-    }
-
-    const layout = {};
-    ["DEL", "MED", "DEF", "POR"].forEach((position) => {
-        const count = position === "POR" ? 1 : formation[position];
-        const indexes = [];
-        for (let i = 0; i < count; i++) {
-            let index = findMatchingIndex(position);
-            if (index === -1) index = findFallbackIndex();
-            if (index === -1) continue;
-            consumed[index] = true;
-            indexes.push(index);
-        }
-        layout[position] = indexes;
-    });
-    return layout;
-}
-
-// Coloca a los 11 titulares del Once Principal en la fila que
-// corresponde a su propia posición — mismo patrón que F5
-// (formation.js): cada puesto visual (lleno o vacío) queda vinculado a
-// un índice concreto del Once (0-10) para poder tocarlo y cambiarlo.
-// El cálculo de qué índice va en cada puesto (buildFormationLayout) se
-// hace una sola vez por formación y se reutiliza (ver formationLayout
-// arriba); aquí solo se recorre ese resultado y se pinta.
+// Cada fila tiene tantos huecos como marca la formación, y en cada uno
+// puede ir cualquiera.
 function renderFormation() {
     const formationKey = getCurrentFormationKey();
     const formation = FORMATIONS_11V11[formationKey];
     const once = getOnce();
 
-    if (!formationLayout || formationLayoutKey !== formationKey) {
-        formationLayout = buildFormationLayout(once, formation);
-        formationLayoutKey = formationKey;
-    }
-
+    const rows = getFormationRows(formation);
     ["DEL", "MED", "DEF", "POR"].forEach((position) => {
         const row = document.getElementById(`row-${position}`);
         row.innerHTML = "";
-        const indexes = formationLayout[position];
+        const indexes = rows[position];
         row.classList.toggle("is-compact", indexes.length > 4);
         indexes.forEach((index) => {
             const characterId = once[index];
@@ -141,7 +73,7 @@ function renderFormation() {
                 empty.type = "button";
                 empty.className = "pitch-slot-empty";
                 empty.innerHTML = `<span class="pitch-slot-empty-label">+</span>`;
-                empty.addEventListener("click", () => openSlotPicker(index, position));
+                empty.addEventListener("click", () => openSlotPicker(index));
                 row.appendChild(empty);
                 return;
             }
@@ -149,9 +81,9 @@ function renderFormation() {
             const card = document.createElement("button");
             card.type = "button";
             card.className = "player-card";
-            card.innerHTML = buildPlayerCardMarkup(character, position);
+            card.innerHTML = buildPlayerCardMarkup(character);
             attachLongPressPreview(card, character);
-            card.addEventListener("click", () => openSlotPicker(index, position));
+            card.addEventListener("click", () => openSlotPicker(index));
             row.appendChild(card);
         });
     });
@@ -162,26 +94,17 @@ function renderFormation() {
 
 }
 
-// Resultados paginados de 6 en 6 (igual que el selector de Personaje de
-// la Home) en vez de lista larga con scroll — el filtro por posición se
-// mantiene igual, solo cambia cómo se muestran los resultados que pasan
-// ese filtro.
+// Resultados paginados.
 const SLOT_PICKER_PER_PAGE = 8;
 let slotPickerActiveSlotIndex = null;
 let slotPickerPage = 0;
 
-function openSlotPicker(slotIndex, defaultPosition) {
+function openSlotPicker(slotIndex) {
     const overlay = document.getElementById("slot-picker-overlay");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
-    if (!overlay || !filterSelect) return;
+    if (!overlay) return;
 
     slotPickerActiveSlotIndex = slotIndex;
     slotPickerPage = 0;
-    filterSelect.value = defaultPosition;
-    filterSelect.onchange = () => {
-        slotPickerPage = 0;
-        renderSlotPickerList(slotIndex);
-    };
 
     renderSlotPickerList(slotIndex);
     overlay.hidden = false;
@@ -189,7 +112,6 @@ function openSlotPicker(slotIndex, defaultPosition) {
 
 function renderSlotPickerList(slotIndex) {
     const listContainer = document.getElementById("slot-picker-list");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
     const overlay = document.getElementById("slot-picker-overlay");
     const prevBtn = document.getElementById("slot-picker-page-prev");
     const nextBtn = document.getElementById("slot-picker-page-next");
@@ -199,11 +121,8 @@ function renderSlotPickerList(slotIndex) {
     const once = getOnce();
     // Solo un entrenado de cada personaje por alineación.
     const takenElsewhere = getLineupMembers(once.filter((id, i) => i !== slotIndex)).map((c) => c.id);
-    const positionFilter = filterSelect.value;
 
-    const options = getAllTrainedMembers()
-        .filter((c) => !takenElsewhere.includes(c.id))
-        .filter((c) => positionFilter === "all" || c.position === positionFilter);
+    const options = getAllTrainedMembers().filter((c) => !takenElsewhere.includes(c.id));
 
     const totalPages = Math.max(1, Math.ceil(options.length / SLOT_PICKER_PER_PAGE));
     slotPickerPage = Math.min(Math.max(0, slotPickerPage), totalPages - 1);

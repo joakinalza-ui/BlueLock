@@ -13,15 +13,14 @@
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Partido</title>
     <link rel="stylesheet" href="match.css?v=5">
-    <link rel="stylesheet" href="live.css?v=5">
+    <link rel="stylesheet" href="live.css?v=6">
 </head>
 <body class="prematch-active">
 
     <script>window.BL_ASSET_BASE = "../../";</script>
     <script src="../../js/main.js"></script>
     <script src="../../js/characters-data.js"></script>
-    <script src="../../js/skills-data.js?v=1"></script>
-    <script src="match-engine.js?v=6"></script>
+    <script src="match-engine.js?v=7"></script>
 
     <div id="match-screen">
         <div id="prematch-panel">
@@ -69,16 +68,6 @@
         <div id="slot-picker-overlay" class="swap-modal-overlay" hidden>
             <div class="swap-modal">
                 <p class="swap-modal-title">Elige quién ocupa este puesto</p>
-                <div class="slot-picker-filter-row">
-                    <label for="slot-picker-position-filter" class="slot-picker-filter-label">Posición</label>
-                    <select id="slot-picker-position-filter" class="slot-picker-position-select">
-                        <option value="all">Todos</option>
-                        <option value="POR">POR</option>
-                        <option value="DEF">DEF</option>
-                        <option value="MED">MED</option>
-                        <option value="DEL">DEL</option>
-                    </select>
-                </div>
                 <div id="slot-picker-list" class="swap-modal-slots"></div>
                 <div class="slot-picker-pagination">
                     <button id="slot-picker-page-prev" class="slot-picker-page-arrow" type="button" aria-label="Página anterior">◀</button>
@@ -115,35 +104,27 @@
             <div class="lm-duel">
                 <div class="lm-card is-me" id="lm-card-me">
                     <span class="lm-role"></span>
-                    <div class="lm-portrait"><img alt=""><div class="lm-chips"></div></div>
+                    <div class="lm-portrait"><img alt=""></div>
                     <span class="lm-player"></span>
                     <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
                 </div>
                 <span class="lm-vs">VS</span>
                 <div class="lm-card is-rival" id="lm-card-rival">
                     <span class="lm-role"></span>
-                    <div class="lm-portrait"><img alt=""><div class="lm-chips"></div></div>
+                    <div class="lm-portrait"><img alt=""></div>
                     <span class="lm-player"></span>
                     <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
                 </div>
                 <span class="lm-verdict" id="lm-verdict"></span>
-                <span class="lm-toast" id="lm-toast"></span>
             </div>
 
             <p class="lm-comment" id="lm-comment"></p>
-            <div class="lm-pe"><div id="lm-pe-fill"></div><span id="lm-pe-text"></span></div>
             <div class="lm-actions" id="lm-actions"></div>
             <div class="lm-tools">
                 <button type="button" id="lm-auto">AUTO</button>
                 <button type="button" id="lm-fast">Rápido</button>
             </div>
 
-            <div class="lm-banner" id="lm-banner">
-                <div class="lm-banner-box">
-                    <img alt="">
-                    <div><p class="lm-banner-player"></p><p class="lm-banner-name"></p></div>
-                </div>
-            </div>
             <div class="lm-goal" id="lm-goal">
                 <img alt="">
                 <p class="lm-goal-word"></p>
@@ -162,8 +143,8 @@
         </div>
     </div>
 
-    <script src="match.js?v=5"></script>
-    <script src="live.js?v=4"></script>
+    <script src="match.js?v=6"></script>
+    <script src="live.js?v=5"></script>
 
 </body>
 </html>

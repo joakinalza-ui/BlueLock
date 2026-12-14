@@ -26,7 +26,6 @@ function buildNodeMarkup(characterId, index) {
                 ${completed ? '<span class="transfer-node-check">✓</span>' : ""}
             </span>
             <span class="transfer-node-info">
-                <span class="transfer-node-position" data-position="${character.position}">${character.position}</span>
                 <span class="transfer-node-name">${character.name}</span>
                 <span class="transfer-node-stars">${"★".repeat(character.rarity)}</span>
                 <span class="transfer-node-progress">${statusLabel}</span>

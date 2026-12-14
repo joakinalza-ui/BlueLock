@@ -100,196 +100,168 @@ const CHARACTER_ROSTER = [
         sprite: "assets/characters/sprites/Z/isagi-accion.webp",
         // Hacia la izquierda para que no se le corte la bota.
         homeShift: "-7%",
-        position: "DEL",
         rarity: 5,
     },
     {
         id: "bachira",
         name: "Bachira Meguru",
         sprite: "assets/characters/sprites/Z/bachira-accion.webp",
-        position: "DEL",
         rarity: 5,
     },
     {
         id: "kuon",
         name: "Wataru Kuon",
         sprite: "assets/characters/sprites/Z/kuon-accion.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "imamura",
         name: "Yudai Imamura",
         sprite: "assets/characters/sprites/Z/imamura-accion.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "kunigami",
         name: "Kunigami Rensuke",
         sprite: "assets/characters/sprites/Z/kunigami-accion.webp",
-        position: "DEL",
         rarity: 3,
     },
     {
         id: "iemon",
         name: "Iemon Naoyuki",
         sprite: "assets/characters/sprites/Z/iemon-accion.webp",
-        position: "POR",
         rarity: 2,
     },
     {
         id: "naruhaya",
         name: "Asahi Naruhaya",
         sprite: "assets/characters/sprites/Z/naruhaya-accion.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "raichi",
         name: "Jingo Raichi",
         sprite: "assets/characters/sprites/Z/raichi-accion.webp",
-        position: "DEF",
         rarity: 2,
     },
     {
         id: "igaguri",
         name: "Gurimu Igarashi",
         sprite: "assets/characters/sprites/Z/igaguri-accion.webp",
-        position: "DEF",
         rarity: 2,
     },
     {
         id: "hijikata",
         name: "Kisaburo Hijikata",
         sprite: "assets/characters/sprites/V/hijikata-sprite.webp",
-        position: "POR",
         rarity: 1,
     },
     {
         id: "shishiya",
         name: "Kei Shishiya",
         sprite: "assets/characters/sprites/W/shisiya-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "eiyu",
         name: "Tsukoteru Eiyu",
         sprite: "assets/characters/sprites/X/eiyu-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "atatame",
         name: "Masumi Atatame",
         sprite: "assets/characters/sprites/V/atatame-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "amazora",
         name: "Yusei Amazora",
         sprite: "assets/characters/sprites/W/amazora-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
     {
         id: "barou",
         name: "Shoei Barou",
         sprite: "assets/characters/sprites/X/barou-accion.webp",
-        position: "DEL",
         rarity: 3,
     },
     {
         id: "tokimitsu",
         name: "Aoshi Tokimitsu",
         sprite: "assets/characters/sprites/sin-equipo/tokimitsu-accion.webp",
-        position: "MED",
         rarity: 3,
     },
     {
         id: "sanga",
         name: "Rian Sanga",
         sprite: "assets/characters/sprites/X/sanga-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
     {
         id: "meiji",
         name: "Haato Meiji",
         sprite: "assets/characters/sprites/X/meji-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "nerima",
         name: "Retsu Nerima",
         sprite: "assets/characters/sprites/V/nerima-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "kira",
         name: "Kira Ryosuke",
         sprite: "assets/characters/sprites/sin-equipo/kira-accion.webp",
-        position: "DEL",
         rarity: 2,
     },
     {
         id: "okawa",
         name: "Hibiki Ookawa",
         sprite: "assets/characters/sprites/Y/okawa-accion.webp",
-        position: "DEL",
         rarity: 2,
     },
     {
         id: "reo",
         name: "Reo Mikage",
         sprite: "assets/characters/sprites/V/reo-accion.webp",
-        position: "MED",
         rarity: 3,
     },
     {
         id: "rin",
         name: "Rin Itoshi",
         sprite: "assets/characters/sprites/sin-equipo/rin-accion.webp",
-        position: "DEL",
         rarity: 3,
     },
     {
         id: "zantetsu",
         name: "Zantetsu Tsurugi",
         sprite: "assets/characters/sprites/V/zantetsu-accion.webp",
-        position: "DEF",
         rarity: 3,
     },
     {
         id: "niko",
         name: "Ikki Niko",
         sprite: "assets/characters/sprites/Y/niko-accion.webp",
-        position: "MED",
         rarity: 3,
     },
     {
         id: "keisuke",
         name: "Keisuke Wanima",
         sprite: "assets/characters/sprites/W/keisuke-accion.webp",
-        position: "DEL",
         rarity: 2,
     },
     {
         id: "junichi",
         name: "Junichi Wanima",
         sprite: "assets/characters/sprites/W/junichi-accion.webp",
-        position: "DEL",
         rarity: 2,
     },
     {
         id: "chigiri",
         name: "Chigiri Hyoma",
         sprite: "assets/characters/sprites/Z/chigiri-accion.webp",
-        position: "DEF",
         rarity: 3,
     },
     {
@@ -298,217 +270,186 @@ const CHARACTER_ROSTER = [
         sprite: "assets/characters/sprites/V/nagi-accion.webp",
         // El balón queda pegado al borde izquierdo del dibujo.
         homeShift: "11%",
-        position: "DEL",
         rarity: 3,
     },
     {
         id: "aryu",
         name: "Aryu Jyubei",
         sprite: "assets/characters/sprites/sin-equipo/aryu-accion.webp",
-        position: "DEF",
         rarity: 3,
     },
     {
         id: "ebina",
         name: "Shuhei Ebina",
         sprite: "assets/characters/sprites/V/ebina-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "nemoto",
         name: "Sota Nemoto",
         sprite: "assets/characters/sprites/V/nemoto-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "daido",
         name: "Burai Daido",
         sprite: "assets/characters/sprites/X/daido-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
     {
         id: "gagamaru",
         name: "Gagamaru Gin",
         sprite: "assets/characters/sprites/Z/gagamaru-accion.webp",
-        position: "DEL",
         rarity: 2,
     },
     {
         id: "midorikawa",
         name: "Hirakazu Midorikawa",
         sprite: "assets/characters/sprites/V/Midorikawa-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "torikai",
         name: "Kanji Torikai",
         sprite: "assets/characters/sprites/V/torikai-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "hohai",
         name: "Rikiya Hohai",
         sprite: "assets/characters/sprites/V/hohai-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "fuwa",
         name: "Raito Fuwa",
         sprite: "assets/characters/sprites/W/fuwa-sprite.webp",
-        position: "POR",
         rarity: 1,
     },
     {
         id: "mera",
         name: "Koki Mera",
         sprite: "assets/characters/sprites/W/mera-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "tokita",
         name: "Kai Tokita",
         sprite: "assets/characters/sprites/W/tokita-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "koshinaka",
         name: "Yujin Koshinaka",
         sprite: "assets/characters/sprites/W/koshinaka-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "isezaki",
         name: "Takuma Isezaki",
         sprite: "assets/characters/sprites/W/isezaki-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "jigen",
         name: "Noboru Jigen",
         sprite: "assets/characters/sprites/W/jigen-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "munakata",
         name: "Hiromu Munakata",
         sprite: "assets/characters/sprites/W/munakata-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "dokomo",
         name: "Yuza Dokomo",
         sprite: "assets/characters/sprites/X/dokomo-sprite.webp",
-        position: "POR",
         rarity: 1,
     },
     {
         id: "banku",
         name: "Yawara Banku",
         sprite: "assets/characters/sprites/X/banku-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "morinaga",
         name: "Daiya Morinaga",
         sprite: "assets/characters/sprites/X/morinaga-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "ezaki",
         name: "Chihiro Ezaki",
         sprite: "assets/characters/sprites/X/ezaki-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "otsuka",
         name: "Kosei Otsuka",
         sprite: "assets/characters/sprites/X/otsuka-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "kora",
         name: "Buruto Kora",
         sprite: "assets/characters/sprites/X/kora-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "ito",
         name: "Juraki Ito",
         sprite: "assets/characters/sprites/Y/ito-sprite.webp",
-        position: "POR",
         rarity: 1,
     },
     {
         id: "suzuki",
         name: "Ashime Suzuki",
         sprite: "assets/characters/sprites/Y/zuzuki-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
     {
         id: "madoka",
         name: "Tobio Madoka",
         sprite: "assets/characters/sprites/Y/madoka-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "konan",
         name: "Shinichi Konan",
         sprite: "assets/characters/sprites/Y/shinichi-sprite.webp",
-        position: "DEF",
         rarity: 1,
     },
     {
         id: "sato",
         name: "Iori Sato",
         sprite: "assets/characters/sprites/Y/sato-sprite.webp",
-        position: "POR",
         rarity: 1,
     },
     {
         id: "kagura",
         name: "Soshi Kagura",
         sprite: "assets/characters/sprites/Y/kagura-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "rokkaku",
         name: "Fuma Rokkaku",
         sprite: "assets/characters/sprites/Y/rokaku-sprite.webp",
-        position: "MED",
         rarity: 1,
     },
     {
         id: "takeyama",
         name: "Mareto Takeyama",
         sprite: "assets/characters/sprites/Y/takeyama-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
     {
         id: "koshiba",
         name: "Hyuga Koshiba",
         sprite: "assets/characters/sprites/Y/koshiba-sprite.webp",
-        position: "DEL",
         rarity: 1,
     },
 ];
@@ -718,72 +659,23 @@ function getTrainedAverage(six) {
     return Math.round(TRAINED_STATS.reduce((sum, s) => sum + (six[s.key] || 0), 0) / TRAINED_STATS.length);
 }
 
-// Estadística principal y secundaria de cada personaje (la principal es
-// la del "escudo"): sale de su punto más fuerte y de su puesto, salvo en
-// los conocidos, que la tienen puesta a mano.
-const TRAINING_PROFILE_OVERRIDES = {
-    "chigiri-hyoma": ["velocidad", "tecnica"],
-    "nagi-seishiro": ["tecnica", "tiro"],
-    "isagi-yoichi": ["inteligencia", "tiro"],
-    "shoei-barou": ["tiro", "fisico"],
-    "kunigami-rensuke": ["fisico", "tiro"],
-    "bachira-meguru": ["tecnica", "velocidad"],
-};
-function getTrainingProfile(character) {
-    const source = { tiro: "tiro", tecnica: "tecnica", defensa: "fisico", parada: "inteligencia" };
-    const top = Object.keys(character.statsLevel100).sort((a, b) => character.statsLevel100[b] - character.statsLevel100[a])[0];
-    const override = TRAINING_PROFILE_OVERRIDES[character.id];
-    const main = override ? override[0] : source[top];
-    const byPosition = { DEL: "velocidad", MED: "inteligencia", DEF: "resistencia", POR: "fisico" };
-    let second = byPosition[character.position] || "tecnica";
-    if (second === main) second = "tecnica";
-    if (override) second = override[1];
-    const weights = {};
-    TRAINED_STATS.forEach((s) => {
-        weights[s.key] = s.key === main ? 1.25 : s.key === second ? 1.12 : 0.92;
-    });
-    return { main, second, weights };
-}
-
-// Los partidos siguen usando 4 estadísticas: cada una sale sobre todo de
-// estas de las 6 (y en parte de la media, para que ninguna sea inútil),
-// repartida según cómo es el personaje.
-const MATCH_STAT_SOURCES = {
-    tiro: { tiro: 0.7, fisico: 0.3 },
-    tecnica: { tecnica: 0.6, inteligencia: 0.25, velocidad: 0.15 },
-    defensa: { fisico: 0.35, resistencia: 0.35, velocidad: 0.3 },
-    parada: { inteligencia: 0.4, fisico: 0.3, velocidad: 0.3 },
-};
-const MATCH_POWER_EXPONENT = 1.75;
-const MATCH_AVERAGE_WEIGHT = 0.3;
-// Una media de 450 en las 6 equivale a unos 450 de poder en partido (y
-// una de 1.400, a unos 3.300).
-const MATCH_POWER_FACTOR = 450 / Math.pow(450, MATCH_POWER_EXPONENT);
-
-function computeMatchStats(character, six) {
-    const total = Object.values(character.statsLevel100).reduce((sum, v) => sum + v, 0);
-    const stats = {};
-    Object.keys(MATCH_STAT_SOURCES).forEach((key) => {
-        const sources = MATCH_STAT_SOURCES[key];
-        const own = Object.keys(sources).reduce((sum, k) => sum + (six[k] || 0) * sources[k], 0);
-        const value = own * (1 - MATCH_AVERAGE_WEIGHT) + getTrainedAverage(six) * MATCH_AVERAGE_WEIGHT;
-        const share = character.statsLevel100[key] / total;
-        stats[key] = Math.round(share * MATCH_POWER_FACTOR * Math.pow(value, MATCH_POWER_EXPONENT));
-    });
-    return stats;
-}
-
-// Las 6 estadísticas que corresponden a un jugador que ya tenía fuerza
-// en partido (solo para convertir el equipo que había antes).
-function estimateSixStats(character, match) {
-    const power = Object.values(match).reduce((sum, v) => sum + v, 0);
-    const average = Math.pow(power / MATCH_POWER_FACTOR, 1 / MATCH_POWER_EXPONENT);
-    const profile = getTrainingProfile(character);
+// Estadísticas base: las 6 que se entrenan. Cada personaje trae las
+// suyas al nivel 1 (characters-data.js) y suben con el nivel. Son con
+// las que empieza cada entrenamiento.
+function getBaseStats(character, level) {
+    const factor = (120 + 1.6 * level) / 121.6;
     const six = {};
     TRAINED_STATS.forEach((s) => {
-        six[s.key] = Math.round(average * profile.weights[s.key]);
+        six[s.key] = Math.round(character.stats[s.key] * factor);
     });
     return six;
+}
+
+// Estadística principal (la del "escudo") y secundaria: sus dos mejores.
+// Al entrenar son las que más rápido suben.
+function getTrainingProfile(character) {
+    const keys = TRAINED_STATS.map((s) => s.key).sort((a, b) => character.stats[b] - character.stats[a]);
+    return { main: keys[0], second: keys[1] };
 }
 
 function getTrainedPlayers() {
@@ -799,20 +691,18 @@ function saveTrainedPlayers(list) {
     localStorage.setItem(TRAINED_KEY, JSON.stringify(list));
 }
 
-function createTrainedEntry(character, six, match, skills) {
+function createTrainedEntry(character, six) {
     return {
         uid: `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
         characterId: character.id,
         six,
-        match: match || computeMatchStats(character, six),
-        skills,
         date: Date.now(),
     };
 }
 
-function addTrainedPlayer(character, six, skills) {
+function addTrainedPlayer(character, six) {
     const list = getTrainedPlayers();
-    const entry = createTrainedEntry(character, six, null, skills);
+    const entry = createTrainedEntry(character, six);
     list.push(entry);
     saveTrainedPlayers(list);
     return entry;
@@ -877,8 +767,7 @@ function migrateToTrained() {
         const character = CHARACTERS_DATA.find((c) => c.id === characterId);
         if (!character) return null;
         if (!uidByCharacter[characterId]) {
-            const match = getStatsAtRivalLevel(character, getCharacterLevel(characterId));
-            const entry = createTrainedEntry(character, estimateSixStats(character, match), match);
+            const entry = createTrainedEntry(character, getStatsAtRivalLevel(character, getCharacterLevel(characterId)));
             list.push(entry);
             uidByCharacter[characterId] = entry.uid;
         }
@@ -922,15 +811,13 @@ function openTrainedPreview(uid, options = {}) {
             .tp-stat{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#050b18;border:1px solid #1d3763;border-radius:9px;padding:6px 8px;font-size:12px;}
             .tp-stat b{margin-left:auto;font-size:14px;}
             .tp-stat i{font-style:normal;font-weight:900;color:#ffd66b;min-width:18px;text-align:right;}
-            .tp-skills{margin-top:10px;}
-            .tp-match{margin-top:10px;font-size:11.5px;color:#9fb4d9;line-height:1.6;}
             .tp-btn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:11px;border:1px solid #2f8bff;background:#12294d;color:#fff;font-weight:800;font-size:14px;cursor:pointer;}
             .tp-btn.is-danger{border-color:#a14455;background:#3a1b24;color:#ffc2cc;}
         `;
         document.head.appendChild(style);
     }
 
-    const { six, match, date } = member.trained;
+    const { six, date } = member.trained;
     const sprite = member.sprite ? getCharacterThumbSprite(member) : PLAYER_DETAIL_PLACEHOLDER;
     const overlay = document.createElement("div");
     overlay.className = "tp-overlay";
@@ -940,7 +827,7 @@ function openTrainedPreview(uid, options = {}) {
                 <img src="${resolveAssetPath(sprite)}" alt="">
                 <div>
                     <div class="tp-name">${member.name}</div>
-                    <div class="tp-sub">${member.position} · ${"★".repeat(member.rarity)} · ${new Date(date).toLocaleDateString("es-ES")}</div>
+                    <div class="tp-sub">${"★".repeat(member.rarity)} · ${new Date(date).toLocaleDateString("es-ES")}</div>
                     <div class="tp-sub">Poder <b>${getCharacterPower(member)}</b></div>
                 </div>
                 <span class="tp-rank">${getTrainedRank(getTrainedAverage(six))}</span>
@@ -948,8 +835,6 @@ function openTrainedPreview(uid, options = {}) {
             <div class="tp-grid">
                 ${TRAINED_STATS.map((s) => `<div class="tp-stat"><span>${s.label}</span><b>${six[s.key]}</b><i>${getTrainedRank(six[s.key])}</i></div>`).join("")}
             </div>
-            <div class="tp-match">En partido: ${Object.keys(PLAYER_DETAIL_STAT_LABELS).map((k) => `${PLAYER_DETAIL_STAT_LABELS[k]} ${match[k]}`).join(" · ")}</div>
-            <div class="tp-skills">${buildSkillListMarkup(member, member.trained.skills || { unique: 1, list: [] })}</div>
             ${options.onDelete ? '<button type="button" class="tp-btn is-danger" data-tp="delete">Eliminar</button>' : ""}
             <button type="button" class="tp-btn" data-tp="close">Cerrar</button>
         </div>
@@ -979,89 +864,11 @@ function openTrainedPreview(uid, options = {}) {
 }
 
 // ===================================================================
-// HABILIDADES Y CARTAS
-// Multicolor: la Pasiva Única del personaje (no se puede aprender).
-// Blanca: una de sus 2 pasivas normales. Dorada: la blanca al doble.
-// Un entrenado las guarda fijas en trained.skills:
-//   { unique: nivel 1-5, list: [{ id, gold, learned, mult }] }
-// Las cartas actúan cuando el jugador va de APOYO en un entrenamiento.
+// CARTAS DE APOYO
+// Actúan cuando el jugador va de APOYO en un entrenamiento.
 // ===================================================================
-const WHITE_SKILL_MULTIPLIER = 1.5;
-const GOLD_SKILL_MULTIPLIER = 3;
-const MAX_LEARNED_SKILLS = 3;
 const SUPPORT_BONUS_BY_RARITY = { 1: 30, 2: 45, 3: 60 };
 const SUPPORT_BONUS_PER_COPY = 10;
-
-// El nombre guardado lleva la cantidad base ("Mejora de Tiro +100").
-function getSkillName(passive) {
-    return passive.name.replace(/\s*\+\d+$/, "");
-}
-
-function findPassiveById(passiveId) {
-    for (const character of CHARACTERS_DATA) {
-        const passive = (character.passives || []).find((p) => p.id === passiveId);
-        if (passive) return passive;
-    }
-    return null;
-}
-
-function getSkillMultiplier(skill) {
-    if (skill.gold) return GOLD_SKILL_MULTIPLIER;
-    return skill.mult || WHITE_SKILL_MULTIPLIER;
-}
-
-// Con qué habilidades empieza un jugador a entrenar: sus 2 blancas (la
-// multicolor va aparte).
-function getStartingSkills(character) {
-    const maxed = getCharacterLevel(character.id) >= LEVEL_MAX;
-    return (character.passives || []).map((passive) => ({ id: passive.id, gold: maxed && !!passive.situational }));
-}
-
-function findSkillByName(list, name) {
-    return list.find((skill) => {
-        const passive = findPassiveById(skill.id);
-        return passive && getSkillName(passive) === name;
-    });
-}
-
-// Premios por nivel: en el 65 hay un hueco más para aprender y en el 100
-// sus habilidades de jugada empiezan doradas (y la especial tiene un uso
-// más, ver match-engine.js).
-const LEVEL_REWARD_SLOT = 65;
-function getMaxLearnedSkills(characterId) {
-    return MAX_LEARNED_SKILLS + (getCharacterLevel(characterId) >= LEVEL_REWARD_SLOT ? 1 : 0);
-}
-
-// ¿Serviría de algo aprender esta pasiva? Repetir una la vuelve dorada;
-// una nueva necesita hueco.
-function canLearnSkill(list, passive, max = MAX_LEARNED_SKILLS) {
-    const existing = findSkillByName(list, getSkillName(passive));
-    if (existing) return !existing.gold;
-    return list.filter((skill) => skill.learned).length < max;
-}
-
-// Aprende la pasiva en la lista (la modifica). Devuelve qué ha pasado,
-// o null si no se podía.
-function learnSkill(list, passive, gold, max = MAX_LEARNED_SKILLS) {
-    if (!canLearnSkill(list, passive, max)) return null;
-    const name = getSkillName(passive);
-    const existing = findSkillByName(list, name);
-    if (existing) {
-        const current = findPassiveById(existing.id);
-        const amount = (p) => (p.effects[0] ? p.effects[0].baseAmount : 0);
-        if (amount(passive) > amount(current)) existing.id = passive.id;
-        existing.gold = true;
-        delete existing.mult;
-        return { name, gold: true, upgraded: true };
-    }
-    list.push({ id: passive.id, gold, learned: true });
-    return { name, gold, upgraded: false };
-}
-
-function getMemberUniqueLevel(character, fallback) {
-    const skills = character.trained && character.trained.skills;
-    return skills ? skills.unique : fallback(character);
-}
 
 // Las 3 cartas de un personaje cuando va de apoyo. La 3ª se consigue
 // con la primera copia repetida.
@@ -1087,88 +894,21 @@ function getSupportStartBonus(character) {
     const points = SUPPORT_BONUS_BY_RARITY[character.rarity] + SUPPORT_BONUS_PER_COPY * getCharacterCopies(character.id);
     return {
         stat: getTrainingProfile(character).main,
-        points: Math.round(points * (character.talent === "salida" ? 1.5 : 1)),
+        points,
     };
 }
 
-// Los entrenados anteriores a las habilidades las reciben con la fuerza
-// que tenían sus pasivas en ese momento (como mínimo, en blanca).
-function migrateTrainedSkills() {
+// Los entrenados anteriores guardaban habilidades y estadísticas de
+// partido; ahora solo cuentan sus 6.
+function migrateToSixStats() {
     const list = getTrainedPlayers();
-    let changed = false;
+    if (!list.some((entry) => entry.match || entry.skills)) return;
     list.forEach((entry) => {
-        const character = CHARACTERS_DATA.find((c) => c.id === entry.characterId);
-        if (!character || entry.skills) return;
-        const level = getCharacterLevel(character.id);
-        entry.skills = {
-            unique: getUniquePassiveLevel(getCharacterCopies(character.id)),
-            list: getStartingSkills(character).map((skill, index) => {
-                const passiveLevel = getGenericAbilityLevel(level, index);
-                const today = passiveLevel > 0 ? getOwnPassiveLevelMultiplier(passiveLevel) : 0;
-                return today > WHITE_SKILL_MULTIPLIER ? Object.assign(skill, { mult: today }) : skill;
-            }),
-        };
-        changed = true;
+        delete entry.match;
+        delete entry.skills;
     });
-    if (changed) saveTrainedPlayers(list);
-}
-
-// Los entrenados anteriores a las habilidades de jugada las reciben en
-// blanca (una sola vez).
-function migrateSituationalSkills() {
-    const list = getTrainedPlayers();
-    let changed = false;
-    list.forEach((entry) => {
-        const character = CHARACTERS_DATA.find((c) => c.id === entry.characterId);
-        if (!character || !entry.skills || entry.skills.v === 2) return;
-        (character.passives || []).forEach((passive) => {
-            if (passive.situational && !findSkillByName(entry.skills.list, passive.name)) {
-                entry.skills.list.push({ id: passive.id, gold: false });
-            }
-        });
-        entry.skills.v = 2;
-        changed = true;
-    });
-    if (changed) saveTrainedPlayers(list);
-}
-
-// Lista de habilidades (multicolor, doradas y blancas) para la ficha, la
-// ficha de un entrenado y el entrenamiento. Lleva su propio CSS.
-function buildSkillListMarkup(character, skills) {
-    if (!document.getElementById("sk-styles")) {
-        const style = document.createElement("style");
-        style.id = "sk-styles";
-        style.textContent = `
-            .sk-list{display:flex;flex-direction:column;gap:6px;text-align:left;}
-            .sk-row{border-radius:10px;border:1px solid #3b445c;background:#0b1328;padding:7px 10px;}
-            .sk-row b{display:block;font-size:12px;color:#fff;}
-            .sk-row span{display:block;font-size:10.5px;line-height:1.35;color:#b7c4de;}
-            .sk-row.is-gold{border-color:#ffd66b;background:linear-gradient(180deg,#3d2c05,#1c1503);}
-            .sk-row.is-gold b{color:#ffd66b;}
-            .sk-row.is-multi{border:2px solid transparent;background:linear-gradient(#111a33,#111a33) padding-box,linear-gradient(90deg,#ff5d73,#ffd66b,#5fe0bf,#3f9bff,#b37bff) border-box;}
-        `;
-        document.head.appendChild(style);
-    }
-
-    const rows = [];
-    const unique = character.uniquePassive;
-    if (unique) {
-        const description = unique.effects
-            ? buildPassiveEffectDescription(unique.effects, getUniquePassiveMultiplier(skills.unique))
-            : unique.description;
-        const maxed = getCharacterLevel(character.id) >= LEVEL_MAX;
-        rows.push(`<div class="sk-row is-multi"><b>🌈 ${character.special.name} · Nv. ${skills.unique}</b><span>${describeSpecial(character, skills.unique, maxed)}</span><span><i>${unique.name}</i> · ${description}</span></div>`);
-    }
-    const ordered = skills.list.slice().sort((a, b) => Number(b.gold) - Number(a.gold));
-    ordered.forEach((skill) => {
-        const passive = findPassiveById(skill.id);
-        if (!passive) return;
-        const text = passive.situational
-            ? describeSituationalSkill(passive.situational, skill.gold)
-            : buildPassiveEffectDescription(passive.effects, getSkillMultiplier(skill));
-        rows.push(`<div class="sk-row${skill.gold ? " is-gold" : ""}"><b>${skill.gold ? "🟡" : "⚪"} ${passive.situational ? "⚡ " : ""}${getSkillName(passive)}${skill.learned ? " · aprendida" : ""}</b><span>${text}</span></div>`);
-    });
-    return `<div class="sk-list">${rows.join("")}</div>`;
+    saveTrainedPlayers(list);
+    localStorage.removeItem("bl_equipped_techniques");
 }
 
 function migrateSave() {
@@ -1178,20 +918,17 @@ function migrateSave() {
     migrateToCharacterLevels();
     migrateToCopies();
     migrateToTrained();
-    migrateTrainedSkills();
-    migrateSituationalSkills();
+    migrateToSixStats();
 }
 
 document.addEventListener("DOMContentLoaded", migrateSave);
 
-// Poder de un personaje en su nivel actual: interpolación lineal entre
-// la suma de sus 4 stats en nivel 1 (statsLevel1) y en nivel 100
-// (statsLevel100), los únicos dos puntos que guarda characters-data.js.
+// El "poder" es la suma de las 6 estadísticas.
 function sumStats(stats) {
     return Object.values(stats).reduce((total, value) => total + value, 0);
 }
 
-// Copias repetidas: no influyen en el nivel. Suben su Pasiva Única y su
+// Copias repetidas: no influyen en el nivel. Suben su
 // ayuda como apoyo, y la primera le da su 3ª carta.
 const COPIES_MAX = 4;
 const CHARACTER_COPIES_KEY = "bl_character_copies";
@@ -1239,16 +976,6 @@ function spendWildcards(amount) {
     if (current < amount) return false;
     localStorage.setItem(WILDCARDS_KEY, String(current - amount));
     return true;
-}
-
-// Nivel de la Pasiva Única: 1 con el primer ejemplar y uno más por cada
-// copia repetida (hasta 5). Cada nivel suma +22,5% de su bonus base.
-function getUniquePassiveLevel(copies) {
-    return 1 + Math.min(COPIES_MAX, copies);
-}
-
-function getUniquePassiveMultiplier(level) {
-    return 1 + 0.225 * (level - 1);
 }
 
 // Mapa de Fichajes: 6 personajes exclusivos (gachaExcluded:true en
@@ -1367,43 +1094,12 @@ function getTransferRivalTeamMembers(targetCharacter) {
     return [targetCharacter, ...teammates];
 }
 
-// Distribución ideal para una alineación 5v5: 1 POR + 2 DEF + 1 MED +
-// 1 DEL. El objetivo del nodo ya ocupa una de esas plazas según su
-// propio puesto; el resto se rellena con compañeros de equipo por
-// puesto, y si a algún puesto le faltan candidatos, con quien quede.
-const TRANSFER_RIVAL_5V5_POSITION_TARGETS = { POR: 1, DEF: 2, MED: 1, DEL: 1 };
-
-function pickTransferRival5v5Lineup(targetCharacter, teammates) {
-    const remaining = { ...TRANSFER_RIVAL_5V5_POSITION_TARGETS };
-    remaining[targetCharacter.position] = Math.max(0, (remaining[targetCharacter.position] || 0) - 1);
-
-    const pool = teammates.slice();
-    const selected = [targetCharacter];
-
-    ["POR", "DEF", "MED", "DEL"].forEach((position) => {
-        let need = remaining[position] || 0;
-        while (need > 0) {
-            const idx = pool.findIndex((c) => c.position === position);
-            if (idx === -1) break;
-            selected.push(pool.splice(idx, 1)[0]);
-            need--;
-        }
-    });
-
-    while (selected.length < 5 && pool.length) {
-        selected.push(pool.shift());
-    }
-
-    return selected;
-}
-
 // Alineación rival real para un partido concreto: el equipo completo
 // (11) en partidos 11v11, o 5 (objetivo + distribución de puestos) en
 // partidos 5v5.
 function getTransferRivalLineup(targetCharacter, mode) {
-    const fullTeam = getTransferRivalTeamMembers(targetCharacter);
-    if (mode === "11v11") return fullTeam;
-    return pickTransferRival5v5Lineup(targetCharacter, fullTeam.slice(1));
+    const team = getTransferRivalTeamMembers(targetCharacter);
+    return arrangeRivalLineup(team.slice(0, mode === "11v11" ? ONCE_SIZE : QUINTETO_SIZE), mode);
 }
 
 // Poder total del rival de ese partido: suma del poder de TODOS los
@@ -1527,32 +1223,39 @@ function getChallengeRivalCopies(matchNumber) {
 }
 
 // Stats de un rival a un nivel EXACTO, el decidido por el partido.
+// Las 6 estadísticas de un rival de ese nivel: el reparto propio de cada
+// personaje, con la fuerza total que marca su rareza (la suma de las 6 de
+// un rival no crece en línea recta, igual que la de un entrenado).
+const RIVAL_POWER_BY_RARITY = { 1: [85, 2600], 2: [100, 2900], 3: [118, 3250] };
+
 function getStatsAtRivalLevel(character, level) {
     const t = Math.max(0, Math.min(1, (level - 1) / (LEVEL_MAX - 1)));
-    const stats = {};
-    Object.keys(character.statsLevel1).forEach((key) => {
-        const v1 = character.statsLevel1[key];
-        const v100 = character.statsLevel100[key];
-        stats[key] = Math.round(v1 + (v100 - v1) * t);
+    const [low, high] = RIVAL_POWER_BY_RARITY[character.rarity];
+    const average = 450 * Math.pow((low + (high - low) * t) / 450, 1 / 1.75);
+    const shape = sumStats(character.stats) / TRAINED_STATS.length;
+    const six = {};
+    TRAINED_STATS.forEach((s) => {
+        six[s.key] = Math.round((average * character.stats[s.key]) / shape);
     });
-    return stats;
+    return six;
 }
 
-function averageStatsOfList(list) {
-    if (!list.length) return { tiro: 1, tecnica: 1, defensa: 1, parada: 1 };
-    const totals = { tiro: 0, tecnica: 0, defensa: 0, parada: 0 };
-    list.forEach((stats) => {
-        totals.tiro += stats.tiro || 0;
-        totals.tecnica += stats.tecnica || 0;
-        totals.defensa += stats.defensa || 0;
-        totals.parada += stats.parada || 0;
-    });
-    return {
-        tiro: totals.tiro / list.length,
-        tecnica: totals.tecnica / list.length,
-        defensa: totals.defensa / list.length,
-        parada: totals.parada / list.length,
+// Un rival no tiene puestos: en cada partido se coloca donde mejor le va
+// por sus estadísticas.
+function arrangeRivalLineup(members, mode) {
+    const formation = mode === "11v11" ? FORMATIONS_11V11[FORMATION_11V11_DEFAULT] : FORMATIONS_5V5[FORMATION_5V5_DEFAULT];
+    const pool = members.slice();
+    const take = (count, score) => {
+        pool.sort((a, b) => score(b.stats) - score(a.stats));
+        return pool.splice(0, count);
     };
+    const roles = {
+        POR: take(1, (st) => st.inteligencia),
+        DEL: take(formation.DEL, (st) => st.tiro),
+        DEF: take(formation.DEF, (st) => st.fisico + st.resistencia),
+    };
+    roles.MED = pool.splice(0);
+    return ["POR", "DEF", "MED", "DEL"].flatMap((role) => roles[role].map((c) => Object.assign({}, c, { role })));
 }
 
 // Equipo rival completo de un mapa (todos los miembros de ese
@@ -1562,58 +1265,21 @@ function getChallengeTeamMembers(teamKey) {
     return CHARACTERS_DATA.filter((c) => c.equipoOriginal === teamKey);
 }
 
-// Alineación 5v5 por distribución de puestos (1 POR + 2 DEF + 1 MED +
-// 1 DEL) a partir de un pool cualquiera de personajes, sin un
-// "objetivo" fijo que vaya primero (aquí no hay un personaje
-// protagonista del nodo, es un enfrentamiento de equipos) — se recorre
-// el pool en el orden de characters-data.js. Reutilizada tanto por el
-// rival de un equipo concreto (pool = ese equipoOriginal) como por el
-// rival genérico de los mapas de rareza (pool = roster entero).
-function pickLineupByPositionFromPool(sourcePool) {
-    const remaining = { POR: 1, DEF: 2, MED: 1, DEL: 1 };
-    const pool = sourcePool.slice();
-    const selected = [];
-
-    ["POR", "DEF", "MED", "DEL"].forEach((position) => {
-        let need = remaining[position];
-        while (need > 0) {
-            const idx = pool.findIndex((c) => c.position === position);
-            if (idx === -1) break;
-            selected.push(pool.splice(idx, 1)[0]);
-            need--;
-        }
-    });
-
-    while (selected.length < CHALLENGE_LINEUP_SIZE && pool.length) {
-        selected.push(pool.shift());
-    }
-
-    return selected;
-}
-
 function pickChallengeRivalLineup(teamKey) {
-    return pickLineupByPositionFromPool(getChallengeTeamMembers(teamKey));
+    return arrangeRivalLineup(getChallengeTeamMembers(teamKey).slice(0, CHALLENGE_LINEUP_SIZE), "5v5");
 }
 
-// Rival genérico de los mapas de rareza: sin restricción de equipo NI
-// de rareza, sacado del roster completo — misma distribución de
-// puestos, sin identidad de equipo que rotar por bloque (por eso no
-// varía a lo largo de los 20 partidos, solo su nivel).
+// Rival genérico de los mapas de rareza, sacado del roster completo.
 function pickGenericChallengeRivalLineup() {
-    return pickLineupByPositionFromPool(CHARACTERS_DATA);
+    return arrangeRivalLineup(CHARACTERS_DATA.slice(0, CHALLENGE_LINEUP_SIZE), "5v5");
 }
 
 // Stats/poder del equipo rival de un partido concreto (1-20) de un
 // mapa, todos al mismo nivel de ese partido. rivalTeam queda
 // null en mapas de rareza (no hay equipo rival identificable).
 //
-// stats es la media de los hasta 5 miembros — el motor de partido la
-// usa como valor de reserva cuando a la alineación rival le falta el
-// puesto que tocaría defender según la zona del balón (ver
-// getPositionalDefenseStat en match-engine.js), y también como stat de
-// ataque del rival (que no tiene jugador activo individual). teamPower
-// es la SUMA de los hasta 5 miembros, para mostrar en pantalla bajo
-// "Poder del rival" — igual que getTransferRivalTeamPower en Fichajes.
+// teamPower es la SUMA de todo el equipo rival, para mostrar en pantalla
+// bajo "Poder del rival" — igual que en Fichajes.
 function getChallengeRivalStatsForMatch(mapKey, matchNumber) {
     const isTeamMap = isChallengeTeamMap(mapKey);
     const rivalTeam = isTeamMap ? getChallengeMatchRivalTeam(mapKey, matchNumber) : null;
@@ -1626,7 +1292,6 @@ function getChallengeRivalStatsForMatch(mapKey, matchNumber) {
         lineup,
         level,
         copies,
-        stats: averageStatsOfList(statsList),
         teamPower: statsList.reduce((sum, s) => sum + sumStats(s), 0),
     };
 }
@@ -1881,40 +1546,13 @@ function getStoryRivalCopies(chapterKey) {
     return config ? config.copies : 0;
 }
 
-// Reparto de puestos de un rival "sin equipo real" (Historia): 1 POR +
-// 2 DEF + 1 MED + 1 DEL en 5v5 (misma distribución reducida que ya usa
-// el rival genérico de Desafíos), 1 POR + 4 DEF + 3 MED + 3 DEL en
-// 11v11 (4-3-3, la formación por defecto del juego). Se saca del
-// roster completo, sin identidad de equipo — por eso no depende de
-// ningún equipoOriginal concreto.
+// Rival "sin equipo real" (Historia), sacado del roster completo.
 function pickGenericLineupForMode(mode) {
-    const positionCounts = mode === "11v11"
-        ? { POR: 1, DEF: 4, MED: 3, DEL: 3 }
-        : { POR: 1, DEF: 2, MED: 1, DEL: 1 };
-    const pool = CHARACTERS_DATA.slice();
-    const selected = [];
-
-    ["POR", "DEF", "MED", "DEL"].forEach((position) => {
-        let need = positionCounts[position];
-        while (need > 0) {
-            const idx = pool.findIndex((c) => c.position === position);
-            if (idx === -1) break;
-            selected.push(pool.splice(idx, 1)[0]);
-            need--;
-        }
-    });
-
-    const totalNeeded = Object.values(positionCounts).reduce((a, b) => a + b, 0);
-    while (selected.length < totalNeeded && pool.length) {
-        selected.push(pool.shift());
-    }
-
-    return selected;
+    return arrangeRivalLineup(CHARACTERS_DATA.slice(0, mode === "11v11" ? ONCE_SIZE : QUINTETO_SIZE), mode);
 }
 
 // Stats/poder del rival genérico de un partido concreto de Historia,
-// mismo patrón que getChallengeRivalStatsForMatch: stats es la media
-// (usada por el motor), teamPower es la suma (mostrada en pantalla).
+// mismo patrón que getChallengeRivalStatsForMatch.
 function getStoryRivalStatsForMatch(chapterKey, matchNumber) {
     const mode = getStoryMatchMode(chapterKey, matchNumber);
     const lineup = pickGenericLineupForMode(mode);
@@ -1926,7 +1564,6 @@ function getStoryRivalStatsForMatch(chapterKey, matchNumber) {
         mode,
         level,
         copies,
-        stats: averageStatsOfList(statsList),
         teamPower: statsList.reduce((sum, s) => sum + sumStats(s), 0),
     };
 }
@@ -2030,12 +1667,11 @@ function getCharacterPower(character) {
     return sumStats(stats);
 }
 
-// Igual que getCharacterPower pero devuelve las 4 stats por separado
-// (para la ficha de jugador), no solo su suma.
+// Las 6 estadísticas de un jugador ahora mismo.
 function getCharacterStatsAtLevel(character) {
     // Un entrenado juega con las estadísticas de su entrenamiento.
-    if (character.trained) return Object.assign({}, character.trained.match);
-    return getStatsAtRivalLevel(character, getCharacterLevel(character.id));
+    if (character.trained) return Object.assign({}, character.trained.six);
+    return getBaseStats(character, getCharacterLevel(character.id));
 }
 
 // Ficha ampliada de jugador: modal compartido por Jugadores (Quinteto y
@@ -2044,261 +1680,6 @@ function getCharacterStatsAtLevel(character) {
 // vive en cada hoja de estilos de página, no aquí, siguiendo el mismo
 // patrón que .swap-modal-overlay.
 const PLAYER_DETAIL_PLACEHOLDER = "assets/characters/portraits/placeholder.webp";
-const PLAYER_DETAIL_STAT_LABELS = {
-    tiro: "Tiro",
-    tecnica: "Técnica",
-    defensa: "Defensa",
-    parada: "Parada",
-};
-const PLAYER_DETAIL_ELEMENT_ICONS = {
-    Fuego: "🔥",
-    Bosque: "🌲",
-    Montaña: "⛰️",
-    Aire: "💨",
-};
-
-// Escala FIJA para las 4 barras (no el máximo de esa stat en concreto
-// para ESTE personaje) — así el ancho representa el poder real de la
-// stat, comparable entre personajes de distinta rareza/nivel, en vez
-// de verse casi llena siempre. Compartida entre la Ficha del Jugador
-// (pages/player/) y la vista previa rápida (mantener pulsada una
-// carta — ver openPlayerPreview). El stat más alto del roster es 1300.
-const STAT_BAR_MAX = 1400;
-
-// Las 4 barras de stat (Tiro/Técnica/Defensa/Parada) al nivel actual
-// del personaje — misma markup (clases .pd-stat-*) en la Ficha
-// completa y en la vista previa rápida, así solo hay una definición de
-// CSS que mantener en cada hoja de estilos que la usa.
-function buildStatBarsMarkup(character) {
-    const stats = getCharacterStatsAtLevel(character);
-    return Object.keys(PLAYER_DETAIL_STAT_LABELS).map((key) => {
-        const value = stats[key] || 0;
-        const pct = Math.max(0, Math.min(100, (value / STAT_BAR_MAX) * 100));
-        return `
-            <div class="pd-stat-row">
-                <span class="pd-stat-label">${PLAYER_DETAIL_STAT_LABELS[key]}</span>
-                <div class="pd-stat-track"><div class="pd-stat-fill" style="width:${pct}%"></div></div>
-                <span class="pd-stat-value">${value}</span>
-            </div>
-        `;
-    }).join("");
-}
-
-// Técnicas: cada personaje trae 2 fijas (character.techniques, no se
-// pueden quitar) más un hueco libre por personaje donde se puede
-// equipar CUALQUIER técnica fija de CUALQUIER personaje ya
-// desbloqueado (no solo las suyas). Se guarda solo el id de la
-// técnica equipada en el hueco libre, por personaje.
-const EQUIPPED_TECHNIQUE_KEY = "bl_equipped_techniques";
-
-function getEquippedTechniques() {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(EQUIPPED_TECHNIQUE_KEY));
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
-
-function getEquippedTechniqueId(characterId) {
-    return getEquippedTechniques()[characterId] || null;
-}
-
-function setEquippedTechnique(characterId, techniqueId) {
-    const equipped = getEquippedTechniques();
-    if (techniqueId) {
-        equipped[characterId] = techniqueId;
-    } else {
-        delete equipped[characterId];
-    }
-    localStorage.setItem(EQUIPPED_TECHNIQUE_KEY, JSON.stringify(equipped));
-}
-
-// Todas las técnicas fijas de todos los personajes ya desbloqueados —
-// es el pool completo de donde se puede elegir para un hueco libre.
-function getAllTechniqueOptions() {
-    const options = [];
-    CHARACTERS_DATA.filter(isCharacterUnlocked).forEach((character) => {
-        (character.techniques || []).forEach((technique) => {
-            options.push({ technique, sourceCharacter: character });
-        });
-    });
-    return options;
-}
-
-function findTechniqueById(techniqueId) {
-    for (const character of CHARACTERS_DATA) {
-        const technique = (character.techniques || []).find((t) => t.id === techniqueId);
-        if (technique) return { technique, sourceCharacter: character };
-    }
-    return null;
-}
-
-function buildTechniqueListMarkup(character) {
-    const fixedRows = (character.techniques || []).map((technique) => `
-        <div class="pd-technique-row is-fixed">
-            <span class="pd-technique-element-icon">${PLAYER_DETAIL_ELEMENT_ICONS[technique.element] || ""}</span>
-            <span class="pd-technique-name">${technique.name}</span>
-            <span class="pd-technique-fixed-tag">Fija</span>
-        </div>
-    `).join("");
-
-    const equippedId = getEquippedTechniqueId(character.id);
-    const equipped = equippedId ? findTechniqueById(equippedId) : null;
-    const freeSlotRow = equipped
-        ? `
-            <button type="button" class="pd-technique-row pd-technique-slot is-filled" data-technique-slot="free">
-                <span class="pd-technique-element-icon">${PLAYER_DETAIL_ELEMENT_ICONS[equipped.technique.element] || ""}</span>
-                <span class="pd-technique-name">${equipped.technique.name}</span>
-                <span class="pd-technique-source">de ${equipped.sourceCharacter.name}</span>
-            </button>
-        `
-        : `
-            <button type="button" class="pd-technique-row pd-technique-slot is-empty" data-technique-slot="free">
-                <span class="pd-technique-name">Hueco libre — toca para asignar</span>
-            </button>
-        `;
-
-    return fixedRows + freeSlotRow;
-}
-
-// Nivel de un hueco de habilidad "normal" (0-2) al nivel de personaje
-// dado — tanto los huecos genéricos "Habilidad 1/2" (GENERIC_ABILITY_SLOTS,
-// characters-data.js) como las pasivas normales propias de un personaje
-// (character.passives, p.ej. "Mejora de Tiro"/"Mejora de Técnica" de
-// los Wanima) usan esta misma regla por su ÍNDICE (0 y 1 alternan):
-// cada 5 niveles de personaje sube un nivel una de las dos, alternando
-// (nivel 5 → índice par Nv.1, nivel 10 → índice impar Nv.1, nivel 15 →
-// índice par Nv.2...) hasta el nivel máximo (10) en el nivel máximo del
-// personaje (100 = LEVEL_MAX). 0 = todavía bloqueado.
-const ABILITY_LEVEL_STEP = 5;
-function getGenericAbilityLevel(characterLevel, slotIndex) {
-    const milestone = Math.min(20, Math.floor(characterLevel / ABILITY_LEVEL_STEP));
-    const level = slotIndex % 2 === 0 ? Math.ceil(milestone / 2) : Math.floor(milestone / 2);
-    return Math.min(GENERIC_ABILITY_MAX_LEVEL, level);
-}
-
-// A diferencia de la Pasiva Única (que sube con las copias), las pasivas normales propias escalan un +20% de su
-// bonus base por cada nivel de personaje por encima del primero
-// (Nv.1 = 100% del base, Nv.10 = 280%).
-const OWN_PASSIVE_BONUS_PER_LEVEL = 0.20;
-function getOwnPassiveLevelMultiplier(level) {
-    return 1 + OWN_PASSIVE_BONUS_PER_LEVEL * (level - 1);
-}
-
-// Texto de una pasiva con efectos reales (character.passives o
-// uniquePassive.effects) con el bonus YA CALCULADO al multiplicador
-// actual — "Tiro +140" en vez de "+100 Tiro, sube un 20% por nivel",
-// para que se lea el número final de un vistazo en vez de la fórmula.
-// requiresTeammateId (p.ej. Hermanos Wanima) antepone esa condición;
-// requiresTeamCount (Sinergia de Equipo) antepone la condición de
-// equipo; "duoBond" (p.ej. Vínculo con Isagi) dice claramente que el
-// bonus NO es para todo el equipo, solo para esos 2 (ver
-// computeIndividualBonus en match-engine.js). "duoBondMirror" es el
-// mismo texto reflejado en la Ficha del otro miembro del vínculo (p.ej.
-// Isagi o Nagi) -- puramente decorativo, no se vuelve a calcular en el
-// motor. "self" es un bonus incondicional solo para el propio portador
-// (p.ej. Monstruo Físico de Tokimitsu); "selfComeback" es igual pero
-// solo mientras el equipo va empatado o perdiendo (p.ej. El Héroe de
-// Kunigami).
-function buildPassiveEffectDescription(effects, multiplier) {
-    const parts = effects.map((effect) => {
-        const amount = Math.round(effect.baseAmount * multiplier);
-        const statNames = effect.stats.map((key) => PLAYER_DETAIL_STAT_LABELS[key]);
-        const statLabels = statNames.length > 1
-            ? `${statNames.slice(0, -1).join(", ")} y ${statNames[statNames.length - 1]}`
-            : statNames[0];
-        if (effect.kind === "duoBond" || effect.kind === "duoBondMirror") {
-            const partner = CHARACTERS_DATA.find((c) => c.id === effect.partnerId);
-            const partnerName = partner ? partner.name : "su compañero";
-            return `si ${partnerName} también juega, ${statLabels} +${amount} solo para ellos dos`;
-        }
-        if (effect.kind === "self") {
-            return `${statLabels} +${amount}, solo para él`;
-        }
-        if (effect.kind === "selfComeback") {
-            return `si tu equipo va empatado o perdiendo, ${statLabels} +${amount}, solo para él`;
-        }
-        if (effect.requiresTeammateId) {
-            const teammate = CHARACTERS_DATA.find((c) => c.id === effect.requiresTeammateId);
-            const teammateName = teammate ? teammate.name : "su compañero";
-            return `si ${teammateName} también juega, ${statLabels} +${amount}`;
-        }
-        if (effect.requiresTeamCount) {
-            const { equipoOriginal, min } = effect.requiresTeamCount;
-            return `si ${min}+ jugadores del Equipo ${equipoOriginal} están en tu alineación, ${statLabels} +${amount} a todo el equipo`;
-        }
-        return `${statLabels} +${amount} a todo el equipo`;
-    });
-    return `Al empezar el partido: ${parts.join(", ")}.`;
-}
-
-// Selector de técnica para el hueco libre: mismo componente visual
-// (.swap-modal-*) que el resto de selectores de la app. onDone se
-// llama tanto al elegir como al cancelar, para que quien abrió el
-// selector pueda refrescarse (normalmente, volver a abrir la ficha de
-// jugador con los datos al día).
-function ensureTechniquePickerOverlay() {
-    let overlay = document.getElementById("technique-picker-overlay");
-    if (overlay) return overlay;
-    overlay = document.createElement("div");
-    overlay.id = "technique-picker-overlay";
-    overlay.className = "swap-modal-overlay";
-    overlay.hidden = true;
-    overlay.innerHTML = `
-        <div class="swap-modal">
-            <p class="swap-modal-title">Elige una técnica para el hueco libre</p>
-            <div class="swap-modal-slots" id="technique-picker-list"></div>
-            <button class="swap-modal-cancel" id="technique-picker-cancel" type="button">Cancelar</button>
-        </div>
-    `;
-    document.body.appendChild(overlay);
-    return overlay;
-}
-
-function openTechniquePicker(targetCharacterId, onDone) {
-    const overlay = ensureTechniquePickerOverlay();
-    const list = document.getElementById("technique-picker-list");
-    list.innerHTML = "";
-
-    function finish() {
-        overlay.hidden = true;
-        onDone();
-    }
-
-    const emptyRow = document.createElement("button");
-    emptyRow.type = "button";
-    emptyRow.className = "swap-modal-slot swap-modal-slot-empty";
-    emptyRow.innerHTML = "<span>Vacío (sin técnica)</span>";
-    emptyRow.addEventListener("click", () => {
-        setEquippedTechnique(targetCharacterId, null);
-        finish();
-    });
-    list.appendChild(emptyRow);
-
-    getAllTechniqueOptions().forEach(({ technique, sourceCharacter }) => {
-        const row = document.createElement("button");
-        row.type = "button";
-        row.className = "swap-modal-slot";
-        row.innerHTML = `
-            <span>${technique.name}</span>
-            <span class="swap-modal-slot-level">${sourceCharacter.name}</span>
-        `;
-        row.addEventListener("click", () => {
-            setEquippedTechnique(targetCharacterId, technique.id);
-            finish();
-        });
-        list.appendChild(row);
-    });
-
-    document.getElementById("technique-picker-cancel").onclick = finish;
-    overlay.onclick = (event) => {
-        if (event.target === overlay) finish();
-    };
-
-    overlay.hidden = false;
-}
-
 // Ficha de Jugador: pantalla completa (pages/player/), no modal.
 // navigateToPlayerDetail() la abre desde cualquier carta de Jugadores/
 // F5/F11; el "volver atrás" es el propio historial del navegador. El
@@ -2445,6 +1826,33 @@ const FORMATIONS_11V11 = {
     "4-4-2": { label: "4-4-2", DEF: 4, MED: 4, DEL: 2 },
     "3-5-2": { label: "3-5-2", DEF: 3, MED: 5, DEL: 2 },
 };
+
+// Los jugadores no tienen puesto: juegan donde los pones. El índice de
+// cada hueco de la alineación decide la fila: primero la portería, luego
+// defensa, medio y ataque.
+function getFormationRoles(formation) {
+    const roles = ["POR"];
+    ["DEF", "MED", "DEL"].forEach((role) => {
+        for (let i = 0; i < formation[role]; i++) roles.push(role);
+    });
+    return roles;
+}
+
+// Qué huecos de la alineación van en cada fila del campo.
+function getFormationRows(formation) {
+    const rows = { DEL: [], MED: [], DEF: [], POR: [] };
+    getFormationRoles(formation).forEach((role, index) => rows[role].push(index));
+    return rows;
+}
+
+// Los entrenados de una alineación, con la fila en la que juegan.
+function getLineupWithRoles(ids, formation) {
+    const roles = getFormationRoles(formation);
+    return ids.map((uid, index) => {
+        const member = getTrainedMember(uid);
+        return member ? Object.assign(member, { role: roles[index] }) : null;
+    }).filter(Boolean);
+}
 
 // Once Principal (11 VS 11): UNA sola alineación de 11 slots,
 // compartida entre TODAS las formaciones — igual que el Quinteto

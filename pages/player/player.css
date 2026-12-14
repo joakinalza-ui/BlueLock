@@ -31,18 +31,16 @@ body{
     --el:#7fa8ff;
     position:relative;
     flex-shrink:0;
-    height:46vh;
+    height:calc(46vh + env(safe-area-inset-top));
     min-height:290px;
-    max-height:440px;
+    max-height:calc(440px + env(safe-area-inset-top));
     overflow:hidden;
     background:
         radial-gradient(90% 65% at 50% 45%, color-mix(in srgb, var(--el) 38%, transparent), transparent 70%),
         linear-gradient(180deg, #121c38 0%, #070b14 100%);
 }
-.pf-hero[data-el="Fuego"]{ --el:#fb923c; }
-.pf-hero[data-el="Bosque"]{ --el:#4ade80; }
-.pf-hero[data-el="Montaña"]{ --el:#c4b5fd; }
-.pf-hero[data-el="Aire"]{ --el:#7dd3fc; }
+.pf-hero[data-rarity="3"]{ --el:#fbbf24; }
+.pf-hero[data-rarity="2"]{ --el:#60a5fa; }
 
 /* Letra del equipo, grande y tenue, detrás del jugador */
 .pf-mark{
@@ -63,13 +61,27 @@ body{
     left:0;
     bottom:0;
     width:100%;
-    height:calc(100% - 26px);
+    height:calc(100% - max(14px, env(safe-area-inset-top)));
     object-fit:contain;
     object-position:bottom center;
     filter:drop-shadow(0 0 16px color-mix(in srgb, var(--el) 55%, transparent));
 }
-/* Poses de acción: enteras, por encima del nombre. */
-.pf-hero.is-action img{ bottom:56px; height:calc(100% - 68px); }
+/* Poses de acción: enteras, entre la muesca del móvil y el nombre. */
+.pf-hero.is-action img{
+    bottom:88px;
+    height:calc(100% - 88px - max(10px, env(safe-area-inset-top)));
+    left:50%;
+    width:auto;
+    aspect-ratio:1;
+    max-width:100%;
+    transform:translateX(-50%);
+    /* La ilustración es un cuadrado: se difuminan sus bordes para que no
+       se vea el corte. */
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite:source-in;
+    mask-composite:intersect;
+}
 
 .pf-hero::after{
     content:"";
@@ -99,21 +111,6 @@ body{
     cursor:pointer;
 }
 
-.pf-level{
-    position:absolute;
-    top:max(12px, env(safe-area-inset-top));
-    right:12px;
-    z-index:3;
-    min-width:64px;
-    padding:5px 10px 6px;
-    border-radius:14px;
-    background:rgba(8,13,28,0.85);
-    border:2px solid var(--el);
-    text-align:center;
-}
-.pf-level small{ display:block; font-size:9px; font-weight:800; letter-spacing:1.5px; color:#9aa6c3; }
-.pf-level b{ display:block; font-size:26px; font-weight:900; line-height:1; }
-
 .pf-info{
     position:absolute;
     left:0;
@@ -137,12 +134,8 @@ body{
     border:1px solid #2c3a5c;
     color:#cbd5f5;
 }
-.pd-pill.element{ border-color:var(--el); color:var(--el); }
-.player-hero-position{ border:none; color:#fff; }
-.player-hero-position[data-position="DEL"]{ background:#dc2626; }
-.player-hero-position[data-position="MED"]{ background:#2563eb; }
-.player-hero-position[data-position="DEF"]{ background:#16a34a; }
-.player-hero-position[data-position="POR"]{ background:#d97706; }
+.pd-pill.level b{ margin-left:4px; color:#fff; font-size:13px; }
+.pd-pill.level{ border-color:var(--el); }
 
 /* Subir de nivel */
 .pf-levelup{
@@ -242,7 +235,7 @@ body{
 }
 .pd-note{ font-size:11px; line-height:1.45; color:#9aa6c3; text-align:center; }
 
-/* Estadísticas en partido */
+/* Estadísticas base */
 .pf-stats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .pf-stat{
     padding:9px 12px 11px;
@@ -254,42 +247,6 @@ body{
 .pf-stat b{ display:block; font-size:25px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
 .pf-stat i{ display:block; height:4px; margin-top:5px; border-radius:3px; background:#1c2745; overflow:hidden; }
 .pf-stat i::after{ content:""; display:block; height:100%; width:var(--w); background:linear-gradient(90deg, #3b82f6, #7dd3fc); }
-
-/* Supertécnicas */
-.pd-technique-list{ display:flex; flex-direction:column; gap:8px; }
-.pd-technique-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    width:100%;
-    border-radius:12px;
-    padding:11px 12px;
-    font-size:12px;
-    text-align:left;
-    background:#0d1428;
-    border:1px solid #24325a;
-    color:#fff;
-    font-family:inherit;
-}
-.pd-technique-row.is-fixed{ color:#c3cbe0; }
-.pd-technique-element-icon{ flex-shrink:0; font-size:14px; }
-.pd-technique-name{ flex:1; }
-.pd-technique-fixed-tag{
-    flex-shrink:0;
-    font-size:9px;
-    font-weight:700;
-    text-transform:uppercase;
-    color:#5b6685;
-    background:#111a2e;
-    border:1px solid #2c3a5c;
-    border-radius:5px;
-    padding:2px 6px;
-}
-.pd-technique-slot{ cursor:pointer; }
-.pd-technique-slot.is-empty{ border-style:dashed; color:#5b6685; }
-.pd-technique-slot.is-filled{ border-color:#7fa8ff; }
-.pd-technique-source{ flex-shrink:0; font-size:11px; color:#7fa8ff; }
 
 /* Cartas de apoyo */
 .pd-card-list{ display:flex; flex-direction:column; gap:6px; }

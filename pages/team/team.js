@@ -20,7 +20,6 @@ function buildPlayerCardMarkup(character) {
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
             ${owned ? "" : '<span class="player-card-lock">🔒</span>'}
-            <span class="player-card-position" data-position="${character.position}">${character.position}</span>
         </span>
         ${upgradeBadge}
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
@@ -32,7 +31,6 @@ function buildPlayerCardMarkup(character) {
 // Los 59 jugadores: conseguidos primero y bloqueados al final.
 function getFilteredSortedCollection() {
     const search = document.getElementById("collection-search").value.trim().toLowerCase();
-    const positionFilter = document.getElementById("collection-position-filter").value;
     const teamFilter = document.getElementById("collection-team-filter").value;
     const rarityFilter = document.getElementById("collection-rarity-filter").value;
     const ownedFilter = document.getElementById("collection-owned-filter").value;
@@ -41,12 +39,11 @@ function getFilteredSortedCollection() {
     const list = CHARACTERS_DATA.filter((c) => {
         const owned = isCharacterUnlocked(c);
         const matchesSearch = !search || c.name.toLowerCase().includes(search);
-        const matchesPosition = positionFilter === "all" || c.position === positionFilter;
         // Los personajes sin equipoOriginal (null) solo aparecen sin filtro.
         const matchesTeam = teamFilter === "all" || c.equipoOriginal === teamFilter;
         const matchesRarity = rarityFilter === "all" || c.rarity === Number(rarityFilter);
         const matchesOwned = ownedFilter === "all" || (ownedFilter === "owned") === owned;
-        return matchesSearch && matchesPosition && matchesTeam && matchesRarity && matchesOwned;
+        return matchesSearch && matchesTeam && matchesRarity && matchesOwned;
     });
 
     // Conseguidos delante; luego el orden elegido.
@@ -116,7 +113,6 @@ function renderTrainedGrid() {
         card.innerHTML = `
             <span class="player-card-thumb">
                 <img src="${resolveAssetPath(spritePath)}" alt="${member.name}" data-real-sprite="${!!member.sprite}" draggable="false">
-                <span class="player-card-position" data-position="${member.position}">${member.position}</span>
             </span>
             <span class="player-card-stars">${buildStars(member.rarity)}</span>
             <span class="player-card-name">${member.name}</span>
@@ -156,7 +152,7 @@ function initTeamTabs() {
 }
 
 // El orden de la Colección (Nombre/Nivel/Rareza) se recuerda entre
-// sesiones -- el resto de filtros (búsqueda, puesto, equipo) sí se
+// sesiones -- el resto de filtros (búsqueda, equipo) sí se
 // reinician al volver a entrar, solo el orden persiste porque es el
 // que se deja fijo una vez elegido.
 const COLLECTION_SORT_KEY = "bl_collection_sort";
@@ -173,7 +169,7 @@ function initFilters() {
     const sortEl = document.getElementById("collection-sort");
     if (sortEl) sortEl.value = getSavedCollectionSort();
 
-    ["collection-search", "collection-position-filter", "collection-team-filter", "collection-rarity-filter", "collection-owned-filter", "collection-sort"].forEach((id) => {
+    ["collection-search", "collection-team-filter", "collection-rarity-filter", "collection-owned-filter", "collection-sort"].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener("input", renderCollectionGrid);

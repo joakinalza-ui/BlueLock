@@ -255,7 +255,6 @@ function buildResultCardMarkup(result) {
         <span class="result-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
         </span>
-        <span class="result-card-position" data-position="${character.position}">${character.position}</span>
         ${badge}
         <span class="result-card-stars">${buildStars(character.rarity)}</span>
         <span class="result-card-name">${character.name}</span>
@@ -406,7 +405,6 @@ function renderBannerDetails() {
                 const row = document.createElement("div");
                 row.className = "banner-character-row" + (locked ? " is-locked" : "");
                 row.innerHTML = `
-                    <span class="banner-character-position">${character.position}</span>
                     <span>${character.name}</span>
                     <span>${locked ? "🔒" : "✓"}</span>
                 `;
@@ -454,7 +452,7 @@ function buildPointsShopRowMarkup(character) {
             </span>
             <div class="points-shop-row-info">
                 <span class="points-shop-row-name">${character.name}${owned ? ' <span class="points-shop-row-owned">(ya desbloqueado)</span>' : ""}</span>
-                <span class="points-shop-row-position">${character.position} · ${buildStars(character.rarity)}</span>
+                <span class="points-shop-row-position">${buildStars(character.rarity)}</span>
             </div>
             <button class="points-shop-redeem-btn" type="button" data-character="${character.id}" ${canAfford ? "" : "disabled"}>Canjear (${RECRUIT_POINTS_REDEEM_COST} puntos)</button>
         </div>

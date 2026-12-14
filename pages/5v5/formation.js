@@ -9,20 +9,12 @@ function buildStars(rarity) {
     return "★".repeat(rarity);
 }
 
-// slotPosition sobreescribe el badge cuando la tarjeta ocupa un puesto
-// del campo que no coincide con la posición real del personaje (pasa
-// cuando la formación necesita más gente de un puesto del que hay en
-// el Quinteto y algún hueco se rellena de respaldo con otra posición,
-// ver renderFormation) — sin ella se muestra siempre la posición real,
-// que es lo correcto en el selector de sustitución.
-function buildPlayerCardMarkup(character, slotPosition) {
+function buildPlayerCardMarkup(character) {
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
-    const position = slotPosition || character.position;
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
@@ -54,75 +46,19 @@ function initFormationSelect() {
     });
 }
 
-// Qué índice del Quinteto ocupa cada hueco visual de cada fila, para
-// la formación actual — se recalcula desde cero (empareja primero por
-// posición real; si no hay nadie de esa posición, cae a un hueco vacío
-// sin usar de otra fila, y si tampoco hay, a cualquier índice todavía
-// libre) solo la PRIMERA vez o al CAMBIAR de formación. Mientras la
-// formación se mantenga, se reutiliza el mismo índice para cada hueco
-// aunque su contenido cambie — así tocar un jugador concreto para
-// quitarlo o sustituirlo deja exactamente su propio hueco vacío o con
-// el nuevo jugador, sin desplazar a los demás de sitio.
-let formationLayout = null;
-let formationLayoutKey = null;
-
-function buildFormationLayout(quinteto, formation) {
-    const consumed = new Array(quinteto.length).fill(false);
-
-    function findMatchingIndex(position) {
-        for (let i = 0; i < quinteto.length; i++) {
-            if (consumed[i] || !quinteto[i]) continue;
-            const character = getTrainedMember(quinteto[i]);
-            if (character && character.position === position) return i;
-        }
-        return -1;
-    }
-
-    function findFallbackIndex() {
-        for (let i = 0; i < quinteto.length; i++) {
-            if (!consumed[i] && !quinteto[i]) return i;
-        }
-        for (let i = 0; i < quinteto.length; i++) {
-            if (!consumed[i]) return i;
-        }
-        return -1;
-    }
-
-    const layout = {};
-    ["DEL", "MED", "DEF", "POR"].forEach((position) => {
-        const count = position === "POR" ? 1 : formation[position];
-        const indexes = [];
-        for (let i = 0; i < count; i++) {
-            let index = findMatchingIndex(position);
-            if (index === -1) index = findFallbackIndex();
-            if (index === -1) continue;
-            consumed[index] = true;
-            indexes.push(index);
-        }
-        layout[position] = indexes;
-    });
-    return layout;
-}
-
-// Coloca a los 5 titulares del Quinteto Principal en la fila que le
-// toca a su hueco (ver formationLayout arriba). Así las 5 tarjetas del
-// campo siempre corresponden a los 5 slots reales del Quinteto, sea
-// cual sea su composición, sin reordenarse entre sí al editar uno.
+// Cada fila tiene tantos huecos como marca la formación, y en cada uno
+// puede ir cualquiera.
 function renderFormation() {
     const select = document.getElementById("formation-select");
     const formationKey = select.value;
     const formation = FORMATIONS_5V5[formationKey] || FORMATIONS_5V5[FORMATION_5V5_DEFAULT];
     const quinteto = getQuinteto();
 
-    if (!formationLayout || formationLayoutKey !== formationKey) {
-        formationLayout = buildFormationLayout(quinteto, formation);
-        formationLayoutKey = formationKey;
-    }
-
+    const rows = getFormationRows(formation);
     ["DEL", "MED", "DEF", "POR"].forEach((position) => {
         const row = document.getElementById(`row-${position}`);
         row.innerHTML = "";
-        formationLayout[position].forEach((index) => {
+        rows[position].forEach((index) => {
             const characterId = quinteto[index];
             const character = getTrainedMember(characterId);
 
@@ -131,7 +67,7 @@ function renderFormation() {
                 empty.type = "button";
                 empty.className = "pitch-slot-empty";
                 empty.innerHTML = `<span class="pitch-slot-empty-label">+</span>`;
-                empty.addEventListener("click", () => openSlotPicker(index, position));
+                empty.addEventListener("click", () => openSlotPicker(index));
                 row.appendChild(empty);
                 return;
             }
@@ -139,9 +75,9 @@ function renderFormation() {
             const card = document.createElement("button");
             card.type = "button";
             card.className = "player-card";
-            card.innerHTML = buildPlayerCardMarkup(character, position);
+            card.innerHTML = buildPlayerCardMarkup(character);
             attachLongPressPreview(card, character);
-            card.addEventListener("click", () => openSlotPicker(index, position));
+            card.addEventListener("click", () => openSlotPicker(index));
             row.appendChild(card);
         });
     });
@@ -157,27 +93,17 @@ function renderFormation() {
 
 }
 
-// Modifica el Quinteto Principal directamente, pre-filtrando por la posición del
-// puesto tocado. Resultados paginados de 6 en 6 (igual que el selector
-// de Personaje de la Home) en vez de lista larga con scroll — el
-// filtro por posición se mantiene igual, solo cambia cómo se muestran
-// los resultados que pasan ese filtro.
+// Modifica el Quinteto Principal directamente.
 const SLOT_PICKER_PER_PAGE = 8;
 let slotPickerActiveSlotIndex = null;
 let slotPickerPage = 0;
 
-function openSlotPicker(slotIndex, defaultPosition) {
+function openSlotPicker(slotIndex) {
     const overlay = document.getElementById("slot-picker-overlay");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
-    if (!overlay || !filterSelect) return;
+    if (!overlay) return;
 
     slotPickerActiveSlotIndex = slotIndex;
     slotPickerPage = 0;
-    filterSelect.value = defaultPosition;
-    filterSelect.onchange = () => {
-        slotPickerPage = 0;
-        renderSlotPickerList(slotIndex);
-    };
 
     renderSlotPickerList(slotIndex);
     overlay.hidden = false;
@@ -185,7 +111,6 @@ function openSlotPicker(slotIndex, defaultPosition) {
 
 function renderSlotPickerList(slotIndex) {
     const listContainer = document.getElementById("slot-picker-list");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
     const overlay = document.getElementById("slot-picker-overlay");
     const prevBtn = document.getElementById("slot-picker-page-prev");
     const nextBtn = document.getElementById("slot-picker-page-next");
@@ -195,11 +120,8 @@ function renderSlotPickerList(slotIndex) {
     const quinteto = getQuinteto();
     // Solo un entrenado de cada personaje por alineación.
     const takenElsewhere = getLineupMembers(quinteto.filter((id, i) => i !== slotIndex)).map((c) => c.id);
-    const positionFilter = filterSelect.value;
 
-    const options = getAllTrainedMembers()
-        .filter((c) => !takenElsewhere.includes(c.id))
-        .filter((c) => positionFilter === "all" || c.position === positionFilter);
+    const options = getAllTrainedMembers().filter((c) => !takenElsewhere.includes(c.id));
 
     const totalPages = Math.max(1, Math.ceil(options.length / SLOT_PICKER_PER_PAGE));
     slotPickerPage = Math.min(Math.max(0, slotPickerPage), totalPages - 1);

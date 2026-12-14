@@ -318,15 +318,13 @@ function renderStoryPreMatch(chapterKey) {
 // story, ver renderPrematchPitchReadOnly) — nunca el que el jugador
 // tenga guardado para ese personaje si también lo tiene en su propio
 // roster. Sin ella (undefined, "Tu equipo") se usan las copias reales.
-function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPosition) {
+function buildPrematchCardMarkup(character, fixedLevel) {
     const subtitle = fixedLevel !== undefined ? `Nv. ${fixedLevel}` : getMemberSubtitle(character);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER;
-    const position = slotPosition || character.position;
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            <span class="player-card-position" data-position="${position}">${position}</span>
         </span>
         <span class="player-card-stars">${"★".repeat(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
@@ -338,30 +336,22 @@ function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPositio
 // F5/F11: delanteros, mediocentros, defensas, portero.
 const PREMATCH_POSITION_ORDER = ["DEL", "MED", "DEF", "POR"];
 
-// slotPosition es el puesto de LA FILA donde se coloca la tarjeta —
-// normalmente coincide con la posición real del personaje, salvo en el
-// modo con formación (Desafíos) cuando un puesto se rellena de
-// respaldo con alguien de otra posición: ahí slotPosition también fija
-// el filtro con el que se abre el selector de sustitución (tiene más
-// sentido buscar directamente por el puesto que falta cubrir) y el
-// badge que se muestra (el del puesto, no el del personaje — ver
-// buildPrematchCardMarkup).
-function buildEditablePlayerCard(character, slotIndex, slotPosition, editConfig) {
+function buildEditablePlayerCard(character, slotIndex, editConfig) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "player-card is-editable";
-    card.innerHTML = buildPrematchCardMarkup(character, undefined, undefined, slotPosition) + '<span class="edit-pencil">✎</span>';
+    card.innerHTML = buildPrematchCardMarkup(character) + '<span class="edit-pencil">✎</span>';
     attachLongPressPreview(card, character);
-    card.addEventListener("click", () => openPrematchSlotPicker(slotIndex, slotPosition, editConfig));
+    card.addEventListener("click", () => openPrematchSlotPicker(slotIndex, editConfig));
     return card;
 }
 
-function buildEditableEmptySlot(slotIndex, defaultPosition, editConfig) {
+function buildEditableEmptySlot(slotIndex, editConfig) {
     const empty = document.createElement("button");
     empty.type = "button";
     empty.className = "prematch-pitch-empty";
     empty.innerHTML = `<span class="prematch-pitch-empty-label">+</span>`;
-    empty.addEventListener("click", () => openPrematchSlotPicker(slotIndex, defaultPosition, editConfig));
+    empty.addEventListener("click", () => openPrematchSlotPicker(slotIndex, editConfig));
     return empty;
 }
 
@@ -371,90 +361,30 @@ function buildEditableEmptySlot(slotIndex, defaultPosition, editConfig) {
 function renderPrematchPitchReadOnly(lineup, options) {
     PREMATCH_POSITION_ORDER.forEach((position) => {
         const row = document.getElementById(`prematch-row-${position}`);
-        lineup.filter((member) => member.position === position).forEach((member) => {
+        lineup.filter((member) => member.role === position).forEach((member) => {
             const isCaptain = options.captainId && member.id === options.captainId;
             const card = document.createElement("div");
             card.className = "player-card" + (isCaptain ? " is-captain" : "");
-            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel, options.fixedCopies);
+            card.innerHTML = buildPrematchCardMarkup(member, options.fixedLevel);
             row.appendChild(card);
         });
     });
 }
 
-// Qué índice del array de ids ocupa cada puesto visual de cada fila,
-// una vez calculado (buildPrematchFormationLayout) — se reutiliza en
-// cada renderPrematchPitchWithFormation() mientras la formación
-// elegida no cambie, igual que en F5/F11 (ver formationLayout en
-// formation.js/formation11.js): así tocar/vaciar un puesto concreto
-// solo afecta a ESE puesto y no desplaza a nadie más de su fila. Solo
-// se recalcula cuando cambia la formación (updatePrematchFormationRow),
-// que es cuando SÍ queremos redistribuir. Alternar entre "Tu equipo" y
-// "Rival" no toca la formación, así que no invalida esta caché.
-let prematchFormationLayout = null;
-let prematchFormationLayoutKey = null;
-
-function buildPrematchFormationLayout(ids, formation) {
-    const consumed = new Array(ids.length).fill(false);
-
-    const findMatchingIndex = (position) => {
-        for (let i = 0; i < ids.length; i++) {
-            if (consumed[i] || !ids[i]) continue;
-            const character = getTrainedMember(ids[i]);
-            if (character && character.position === position) return i;
-        }
-        return -1;
-    };
-    const findFallbackIndex = () => {
-        for (let i = 0; i < ids.length; i++) {
-            if (!consumed[i] && !ids[i]) return i;
-        }
-        for (let i = 0; i < ids.length; i++) {
-            if (!consumed[i]) return i;
-        }
-        return -1;
-    };
-
-    const layout = {};
-    PREMATCH_POSITION_ORDER.forEach((position) => {
-        const count = position === "POR" ? 1 : formation[position];
-        const indexes = [];
-        for (let i = 0; i < count; i++) {
-            let index = findMatchingIndex(position);
-            if (index === -1) index = findFallbackIndex();
-            if (index === -1) continue;
-            consumed[index] = true;
-            indexes.push(index);
-        }
-        layout[position] = indexes;
-    });
-    return layout;
-}
-
-// "Tu equipo" editable — mismo algoritmo que F5/F11: cada fila tiene un
-// número FIJO de huecos según la formación elegida (editConfig.
-// formationsTable/formationDefault — F5/F11 o Desafíos, según el
-// flujo). El cálculo de qué índice va en cada puesto
-// (buildPrematchFormationLayout) se hace una sola vez por formación y
-// se reutiliza (ver prematchFormationLayout arriba); aquí solo se
-// recorre ese resultado y se pinta.
+// "Tu equipo" editable: cada fila tiene tantos huecos como marca la
+// formación, y en cada uno puede ir cualquiera.
 function renderPrematchPitchWithFormation(ids, editConfig) {
     const formationsTable = editConfig.formationsTable;
-    const formationKey = editConfig.getFormation();
-    const formation = formationsTable[formationKey] || formationsTable[editConfig.formationDefault];
-
-    if (!prematchFormationLayout || prematchFormationLayoutKey !== formationKey) {
-        prematchFormationLayout = buildPrematchFormationLayout(ids, formation);
-        prematchFormationLayoutKey = formationKey;
-    }
+    const formation = formationsTable[editConfig.getFormation()] || formationsTable[editConfig.formationDefault];
+    const rows = getFormationRows(formation);
 
     PREMATCH_POSITION_ORDER.forEach((position) => {
         const row = document.getElementById(`prematch-row-${position}`);
-        prematchFormationLayout[position].forEach((index) => {
-            const characterId = ids[index];
-            const character = getTrainedMember(characterId);
+        rows[position].forEach((index) => {
+            const character = getTrainedMember(ids[index]);
             row.appendChild(character
-                ? buildEditablePlayerCard(character, index, position, editConfig)
-                : buildEditableEmptySlot(index, position, editConfig));
+                ? buildEditablePlayerCard(character, index, editConfig)
+                : buildEditableEmptySlot(index, editConfig));
         });
     });
 }
@@ -487,19 +417,13 @@ let prematchSlotPickerActiveIndex = null;
 let prematchSlotPickerEditConfig = null;
 let prematchSlotPickerPage = 0;
 
-function openPrematchSlotPicker(slotIndex, defaultPosition, editConfig) {
+function openPrematchSlotPicker(slotIndex, editConfig) {
     const overlay = document.getElementById("slot-picker-overlay");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
-    if (!overlay || !filterSelect) return;
+    if (!overlay) return;
 
     prematchSlotPickerActiveIndex = slotIndex;
     prematchSlotPickerEditConfig = editConfig;
     prematchSlotPickerPage = 0;
-    filterSelect.value = defaultPosition;
-    filterSelect.onchange = () => {
-        prematchSlotPickerPage = 0;
-        renderPrematchSlotPickerList();
-    };
 
     renderPrematchSlotPickerList();
     overlay.hidden = false;
@@ -507,7 +431,6 @@ function openPrematchSlotPicker(slotIndex, defaultPosition, editConfig) {
 
 function renderPrematchSlotPickerList() {
     const listContainer = document.getElementById("slot-picker-list");
-    const filterSelect = document.getElementById("slot-picker-position-filter");
     const overlay = document.getElementById("slot-picker-overlay");
     const prevBtn = document.getElementById("slot-picker-page-prev");
     const nextBtn = document.getElementById("slot-picker-page-next");
@@ -519,11 +442,8 @@ function renderPrematchSlotPickerList() {
     const ids = editConfig.getIds();
     // Solo un entrenado de cada personaje por alineación.
     const takenElsewhere = getLineupMembers(ids.filter((id, i) => i !== slotIndex)).map((c) => c.id);
-    const positionFilter = filterSelect.value;
 
-    const options = editConfig.getEligible()
-        .filter((c) => !takenElsewhere.includes(c.id))
-        .filter((c) => positionFilter === "all" || c.position === positionFilter);
+    const options = editConfig.getEligible().filter((c) => !takenElsewhere.includes(c.id));
 
     const totalPages = Math.max(1, Math.ceil(options.length / PREMATCH_SLOT_PICKER_PER_PAGE));
     prematchSlotPickerPage = Math.min(Math.max(0, prematchSlotPickerPage), totalPages - 1);
