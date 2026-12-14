@@ -33,51 +33,64 @@ body{
 
 }
 
-/* Logo/badge superior izquierdo, por encima del fondo. Contenedor
-   (mismo sitio/tamaño que tenía antes la imagen sola) + icono a
-   tamaño completo dentro + nombre de jugador editable, colocado en el
-   hueco de texto de la pastilla (medido por píxeles sobre
-   kakin-logo.png: la pastilla ocupa 13.61%-90.23% horizontal y
-   33.98%-60.55% vertical del archivo). */
+/* Cabecera estilo Blue Lock PWC. Placa de nombre (sprite menu_base_username)
+   arriba a la izquierda, pastilla de diamantes arriba a la derecha y
+   botones diagonales azul/blanco de acceso rápido debajo. El tamaño de
+   letra del nombre lo fija main.js en línea (para autoajustarlo al hueco
+   antiguo), por eso aquí va con !important. */
 
 #brand-badge{
 
     position:absolute;
-    top:-55px;
-    left:-32px;
+    top:10px;
+    left:8px;
 
-    width:238px;
-    height:auto;
+    width:178px;
+    height:72px;
 
     z-index:10;
 
 }
 
+#brand-badge-plate{
+
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,0.45));
+
+}
+
 #brand-badge-icon{
 
-    display:block;
-    width:100%;
-    height:auto;
+    position:absolute;
+    left:22px;
+    top:50%;
+    width:32px;
+    height:32px;
+    transform:translateY(-50%);
 
 }
 
 #player-name-display{
 
     position:absolute;
-    left:40%;
-    right:11%;
-    top:33.98%;
-    height:26.57%;
+    left:60px;
+    right:30px;
+    top:0;
+    bottom:0;
 
     display:flex;
     align-items:center;
 
     color:#fff;
     font-family:sans-serif;
-    font-weight:700;
-    font-size:1.3rem;
+    font-weight:800;
+    font-size:14px !important;
     line-height:1;
-    padding:0;
+    text-shadow:0 1px 2px rgba(0,0,0,0.55);
 
     white-space:nowrap;
     overflow:hidden;
@@ -85,16 +98,25 @@ body{
 
 }
 
-/* Contador de diamantes superior derecho, por encima del fondo */
+/* Pastilla de diamantes: gema oficial + cifra + botón "+" hacia el Gacha. */
 
 #currency-badge{
 
     position:absolute;
-    top:-58px;
-    right:-50px;
+    top:20px;
+    right:8px;
 
-    width:270px;
-    height:auto;
+    height:42px;
+    padding:0 6px 0 4px;
+
+    display:flex;
+    align-items:center;
+    gap:6px;
+
+    background:linear-gradient(180deg, #2a6a9c 0%, #1c4a74 100%);
+    border:2px solid #e8eef6;
+    border-radius:22px;
+    box-shadow:0 3px 6px rgba(0,0,0,0.45);
 
     z-index:10;
 
@@ -103,97 +125,125 @@ body{
 #currency-badge-icon{
 
     display:block;
-    width:100%;
-    height:auto;
+    width:34px;
+    height:34px;
+    margin-left:-8px;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.4));
 
 }
 
-/* Contador real de diamantes, superpuesto sobre el hueco vacío que deja
-   diamantes-badge.png (misma técnica que #player-name-display sobre
-   kakin-logo.png): la pastilla vacía ocupa aprox. 43%-75% horizontal y
-   36%-55% vertical del archivo. */
-
 #diamond-count-display{
 
-    position:absolute;
-    left:43%;
-    right:25%;
-    top:36%;
-    height:19%;
-
-    display:flex;
-    align-items:center;
+    min-width:44px;
 
     color:#fff;
     font-family:sans-serif;
     font-weight:900;
-    font-size:26px;
+    font-size:18px;
     line-height:1;
-
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
 
 }
 
-/* Icono de misiones, debajo del contador de diamantes. #missions-wrap
-   ocupa el mismo sitio/tamaño que tenía antes la imagen sola; dentro,
-   la imagen llena el hueco (puede tener relleno transparente) y
-   .missions-hit es la zona clicable real, medida por píxeles: el
-   icono visible solo ocupa el 27.6%-72.33% horizontal y el
-   21.29%-75% vertical del archivo. */
+#currency-add{
 
-#missions-wrap{
+    display:block;
+    width:28px;
+    height:28px;
+
+}
+
+#currency-add img{
+
+    display:block;
+    width:100%;
+    height:100%;
+
+}
+
+/* Botones diagonales de acceso rápido (sprite common_base_button_menu:
+   mitad azul con icono blanco + mitad blanca con la etiqueta). */
+
+#home-tiles{
 
     position:absolute;
-    top:64px;
-    right:5px;
+    top:86px;
+    right:6px;
 
-    width:70px;
-    height:auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
 
     z-index:10;
 
 }
 
-#missions-badge{
+.home-tile{
 
+    position:relative;
     display:block;
-    width:100%;
-    height:auto;
+    width:112px;
+    height:77px;
+    padding:0;
+    border:none;
+    background:none;
+    cursor:pointer;
+    text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
 
 }
 
-.missions-hit{
+.home-tile:active{
+    filter:brightness(0.85);
+}
+
+.home-tile-bg{
 
     position:absolute;
-    left:27.6%;
-    top:21.29%;
-    width:44.73%;
-    height:53.71%;
-
-    background:transparent;
-    border:none;
-    padding:0;
-    cursor:pointer;
+    inset:0;
+    width:100%;
+    height:100%;
 
 }
 
-/* Punto de notificación: superpuesto en la esquina superior derecha
-   del icono visible (no del wrapper entero), solo aparece cuando hay
-   alguna misión reclamable. El icono en sí SIEMPRE se ve, con o sin
-   este punto encima. */
+.home-tile-ico{
+
+    position:absolute;
+    left:14px;
+    top:9px;
+    width:34px;
+    height:34px;
+
+}
+
+.home-tile-label{
+
+    position:absolute;
+    left:0;
+    width:58%;
+    bottom:15px;
+
+    display:flex;
+    justify-content:center;
+
+    color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,0.5);
+    font-family:sans-serif;
+    font-weight:800;
+    font-size:11px;
+
+}
+
+/* Marca de aviso (pentágono rosa de PWC) cuando hay misiones por reclamar. */
 #missions-notification-dot{
 
     position:absolute;
-    top:16%;
-    left:65%;
-    width:9px;
-    height:9px;
-    border-radius:50%;
-    background:#ef4444;
-    border:2px solid #1a1200;
-    box-shadow:0 0 4px rgba(239,68,68,0.8);
+    top:-5px;
+    right:-3px;
+    width:22px;
+    height:24px;
+    background:url("../assets/pwc/home/badge.webp") center / contain no-repeat;
     pointer-events:none;
 
 }
@@ -415,39 +465,6 @@ body{
     object-position:top center;
 
     z-index:5;
-
-}
-
-/* Acceso a la Sala de Entrenamiento: botón flotante circular, POR
-   ENCIMA del menú inferior (z-index mayor que #bottom-menu). La franja
-   visible de los iconos del menú arranca a ~65px del borde inferior
-   del viewport — bottom:130px deja ~55-60px de margen limpio por
-   encima de esa franja (antes con 80px quedaba pegado casi encima del
-   icono "Menú", en la esquina derecha). No es una zona más de esa
-   barra. Icono provisional (💪) hasta tener el logo definitivo. */
-
-#training-fab{
-
-    position:absolute;
-    right:16px;
-    bottom:84px;
-
-    width:52px;
-    height:52px;
-    border-radius:50%;
-
-    display:flex;
-    align-items:center;
-    justify-content:center;
-
-    background:linear-gradient(180deg, #2c4a8f 0%, #16224a 100%);
-    border:1px solid #7fa8ff;
-    box-shadow:0 4px 14px rgba(0,0,0,0.5);
-
-    font-size:24px;
-    text-decoration:none;
-
-    z-index:20;
 
 }
 
