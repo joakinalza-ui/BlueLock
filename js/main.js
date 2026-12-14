@@ -716,14 +716,25 @@ function getTrainedAverage(six) {
 }
 
 // Estadística principal y secundaria de cada personaje (la principal es
-// la del "escudo"): sale de su punto más fuerte y de su puesto.
+// la del "escudo"): sale de su punto más fuerte y de su puesto, salvo en
+// los conocidos, que la tienen puesta a mano.
+const TRAINING_PROFILE_OVERRIDES = {
+    "chigiri-hyoma": ["velocidad", "tecnica"],
+    "nagi-seishiro": ["tecnica", "tiro"],
+    "isagi-yoichi": ["inteligencia", "tiro"],
+    "shoei-barou": ["tiro", "fisico"],
+    "kunigami-rensuke": ["fisico", "tiro"],
+    "bachira-meguru": ["tecnica", "velocidad"],
+};
 function getTrainingProfile(character) {
     const source = { tiro: "tiro", tecnica: "tecnica", defensa: "fisico", parada: "inteligencia" };
     const top = Object.keys(character.statsLevel100).sort((a, b) => character.statsLevel100[b] - character.statsLevel100[a])[0];
-    const main = source[top];
+    const override = TRAINING_PROFILE_OVERRIDES[character.id];
+    const main = override ? override[0] : source[top];
     const byPosition = { DEL: "velocidad", MED: "inteligencia", DEF: "resistencia", POR: "fisico" };
     let second = byPosition[character.position] || "tecnica";
     if (second === main) second = "tecnica";
+    if (override) second = override[1];
     const weights = {};
     TRAINED_STATS.forEach((s) => {
         weights[s.key] = s.key === main ? 1.25 : s.key === second ? 1.12 : 0.92;
@@ -785,19 +796,20 @@ function saveTrainedPlayers(list) {
     localStorage.setItem(TRAINED_KEY, JSON.stringify(list));
 }
 
-function createTrainedEntry(character, six, match) {
+function createTrainedEntry(character, six, match, skills) {
     return {
         uid: `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
         characterId: character.id,
         six,
         match: match || computeMatchStats(character, six),
+        skills,
         date: Date.now(),
     };
 }
 
-function addTrainedPlayer(character, six) {
+function addTrainedPlayer(character, six, skills) {
     const list = getTrainedPlayers();
-    const entry = createTrainedEntry(character, six);
+    const entry = createTrainedEntry(character, six, null, skills);
     list.push(entry);
     saveTrainedPlayers(list);
     return entry;
@@ -907,6 +919,7 @@ function openTrainedPreview(uid, options = {}) {
             .tp-stat{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#050b18;border:1px solid #1d3763;border-radius:9px;padding:6px 8px;font-size:12px;}
             .tp-stat b{margin-left:auto;font-size:14px;}
             .tp-stat i{font-style:normal;font-weight:900;color:#ffd66b;min-width:18px;text-align:right;}
+            .tp-skills{margin-top:10px;}
             .tp-match{margin-top:10px;font-size:11.5px;color:#9fb4d9;line-height:1.6;}
             .tp-btn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:11px;border:1px solid #2f8bff;background:#12294d;color:#fff;font-weight:800;font-size:14px;cursor:pointer;}
             .tp-btn.is-danger{border-color:#a14455;background:#3a1b24;color:#ffc2cc;}
@@ -933,6 +946,7 @@ function openTrainedPreview(uid, options = {}) {
                 ${TRAINED_STATS.map((s) => `<div class="tp-stat"><span>${s.label}</span><b>${six[s.key]}</b><i>${getTrainedRank(six[s.key])}</i></div>`).join("")}
             </div>
             <div class="tp-match">En partido: ${Object.keys(PLAYER_DETAIL_STAT_LABELS).map((k) => `${PLAYER_DETAIL_STAT_LABELS[k]} ${match[k]}`).join(" · ")}</div>
+            <div class="tp-skills">${buildSkillListMarkup(member, member.trained.skills || { unique: 1, list: [] })}</div>
             ${options.onDelete ? '<button type="button" class="tp-btn is-danger" data-tp="delete">Eliminar</button>' : ""}
             <button type="button" class="tp-btn" data-tp="close">Cerrar</button>
         </div>
@@ -961,6 +975,165 @@ function openTrainedPreview(uid, options = {}) {
     document.body.appendChild(overlay);
 }
 
+// ===================================================================
+// HABILIDADES Y CARTAS
+// Multicolor: la Pasiva Única del personaje (no se puede aprender).
+// Blanca: una de sus 2 pasivas normales. Dorada: la blanca al doble.
+// Un entrenado las guarda fijas en trained.skills:
+//   { unique: nivel 1-5, list: [{ id, gold, learned, mult }] }
+// Las cartas actúan cuando el jugador va de APOYO en un entrenamiento.
+// ===================================================================
+const WHITE_SKILL_MULTIPLIER = 1.5;
+const GOLD_SKILL_MULTIPLIER = 3;
+const MAX_LEARNED_SKILLS = 3;
+const SUPPORT_BONUS_BY_RARITY = { 1: 30, 2: 45, 3: 60 };
+const SUPPORT_BONUS_PER_COPY = 10;
+
+// El nombre guardado lleva la cantidad base ("Mejora de Tiro +100").
+function getSkillName(passive) {
+    return passive.name.replace(/\s*\+\d+$/, "");
+}
+
+function findPassiveById(passiveId) {
+    for (const character of CHARACTERS_DATA) {
+        const passive = (character.passives || []).find((p) => p.id === passiveId);
+        if (passive) return passive;
+    }
+    return null;
+}
+
+function getSkillMultiplier(skill) {
+    if (skill.gold) return GOLD_SKILL_MULTIPLIER;
+    return skill.mult || WHITE_SKILL_MULTIPLIER;
+}
+
+// Con qué habilidades empieza un jugador a entrenar: sus 2 blancas (la
+// multicolor va aparte).
+function getStartingSkills(character) {
+    return (character.passives || []).map((passive) => ({ id: passive.id, gold: false }));
+}
+
+function findSkillByName(list, name) {
+    return list.find((skill) => {
+        const passive = findPassiveById(skill.id);
+        return passive && getSkillName(passive) === name;
+    });
+}
+
+// ¿Serviría de algo aprender esta pasiva? Repetir una la vuelve dorada;
+// una nueva necesita hueco.
+function canLearnSkill(list, passive) {
+    const existing = findSkillByName(list, getSkillName(passive));
+    if (existing) return !existing.gold;
+    return list.filter((skill) => skill.learned).length < MAX_LEARNED_SKILLS;
+}
+
+// Aprende la pasiva en la lista (la modifica). Devuelve qué ha pasado,
+// o null si no se podía.
+function learnSkill(list, passive, gold) {
+    if (!canLearnSkill(list, passive)) return null;
+    const name = getSkillName(passive);
+    const existing = findSkillByName(list, name);
+    if (existing) {
+        const current = findPassiveById(existing.id);
+        if (passive.effects[0].baseAmount > current.effects[0].baseAmount) existing.id = passive.id;
+        existing.gold = true;
+        delete existing.mult;
+        return { name, gold: true, upgraded: true };
+    }
+    list.push({ id: passive.id, gold, learned: true });
+    return { name, gold, upgraded: false };
+}
+
+function getMemberUniqueLevel(character, fallback) {
+    const skills = character.trained && character.trained.skills;
+    return skills ? skills.unique : fallback(character);
+}
+
+// Las 3 cartas de un personaje cuando va de apoyo. La 3ª se consigue
+// con la primera copia repetida.
+function getSupportCards(character, copies) {
+    const count = copies === undefined ? getCharacterCopies(character.id) : copies;
+    const profile = getTrainingProfile(character);
+    return [
+        { stat: profile.main, gold: true, owned: true },
+        { stat: profile.second, gold: false, owned: true },
+        { stat: profile.second, gold: true, owned: count >= 1 },
+    ];
+}
+
+// Qué carta usa un apoyo en la práctica de esa estadística.
+function getSupportCardType(character, stat) {
+    const cards = getSupportCards(character).filter((card) => card.owned && card.stat === stat);
+    if (!cards.length) return null;
+    return cards.some((card) => card.gold) ? "gold" : "blue";
+}
+
+// Lo que un apoyo suma al empezar, en su estadística principal.
+function getSupportStartBonus(character) {
+    return {
+        stat: getTrainingProfile(character).main,
+        points: SUPPORT_BONUS_BY_RARITY[character.rarity] + SUPPORT_BONUS_PER_COPY * getCharacterCopies(character.id),
+    };
+}
+
+// Los entrenados anteriores a las habilidades las reciben con la fuerza
+// que tenían sus pasivas en ese momento (como mínimo, en blanca).
+function migrateTrainedSkills() {
+    const list = getTrainedPlayers();
+    let changed = false;
+    list.forEach((entry) => {
+        const character = CHARACTERS_DATA.find((c) => c.id === entry.characterId);
+        if (!character || entry.skills) return;
+        const level = getCharacterLevel(character.id);
+        entry.skills = {
+            unique: getUniquePassiveLevel(getCharacterCopies(character.id)),
+            list: getStartingSkills(character).map((skill, index) => {
+                const passiveLevel = getGenericAbilityLevel(level, index);
+                const today = passiveLevel > 0 ? getOwnPassiveLevelMultiplier(passiveLevel) : 0;
+                return today > WHITE_SKILL_MULTIPLIER ? Object.assign(skill, { mult: today }) : skill;
+            }),
+        };
+        changed = true;
+    });
+    if (changed) saveTrainedPlayers(list);
+}
+
+// Lista de habilidades (multicolor, doradas y blancas) para la ficha, la
+// ficha de un entrenado y el entrenamiento. Lleva su propio CSS.
+function buildSkillListMarkup(character, skills) {
+    if (!document.getElementById("sk-styles")) {
+        const style = document.createElement("style");
+        style.id = "sk-styles";
+        style.textContent = `
+            .sk-list{display:flex;flex-direction:column;gap:6px;text-align:left;}
+            .sk-row{border-radius:10px;border:1px solid #3b445c;background:#0b1328;padding:7px 10px;}
+            .sk-row b{display:block;font-size:12px;color:#fff;}
+            .sk-row span{display:block;font-size:10.5px;line-height:1.35;color:#b7c4de;}
+            .sk-row.is-gold{border-color:#ffd66b;background:linear-gradient(180deg,#3d2c05,#1c1503);}
+            .sk-row.is-gold b{color:#ffd66b;}
+            .sk-row.is-multi{border:2px solid transparent;background:linear-gradient(#111a33,#111a33) padding-box,linear-gradient(90deg,#ff5d73,#ffd66b,#5fe0bf,#3f9bff,#b37bff) border-box;}
+        `;
+        document.head.appendChild(style);
+    }
+
+    const rows = [];
+    const unique = character.uniquePassive;
+    if (unique) {
+        const description = unique.effects
+            ? buildPassiveEffectDescription(unique.effects, getUniquePassiveMultiplier(skills.unique))
+            : unique.description;
+        rows.push(`<div class="sk-row is-multi"><b>🌈 ${unique.name} · Nv. ${skills.unique}</b><span>${description}</span></div>`);
+    }
+    const ordered = skills.list.slice().sort((a, b) => Number(b.gold) - Number(a.gold));
+    ordered.forEach((skill) => {
+        const passive = findPassiveById(skill.id);
+        if (!passive) return;
+        rows.push(`<div class="sk-row${skill.gold ? " is-gold" : ""}"><b>${skill.gold ? "🟡" : "⚪"} ${getSkillName(passive)}${skill.learned ? " · aprendida" : ""}</b><span>${buildPassiveEffectDescription(passive.effects, getSkillMultiplier(skill))}</span></div>`);
+    });
+    return `<div class="sk-list">${rows.join("")}</div>`;
+}
+
 function migrateSave() {
     // Sin los datos de personajes (p. ej. la Home) se deja para la
     // siguiente página que sí los tenga.
@@ -968,6 +1141,7 @@ function migrateSave() {
     migrateToCharacterLevels();
     migrateToCopies();
     migrateToTrained();
+    migrateTrainedSkills();
 }
 
 document.addEventListener("DOMContentLoaded", migrateSave);
@@ -2037,87 +2211,6 @@ function buildPassiveEffectDescription(effects, multiplier) {
         return `${statLabels} +${amount} a todo el equipo`;
     });
     return `Al empezar el partido: ${parts.join(", ")}.`;
-}
-
-// El nombre guardado en los datos ("Mejora de Técnica +100") lleva la
-// cantidad BASE (multiplicador ×1, nivel 1 del hueco) — sin esto, el
-// título se quedaba fijo en ese número aunque la descripción de abajo
-// (buildPassiveEffectDescription) ya mostrara la cantidad real, más
-// alta, en cuanto la habilidad subía de nivel (p.ej. título "+100" con
-// descripción "+140" al mismo tiempo). Si el nombre termina en
-// "+<número>" (pasa con las Mejoras individuales; Sinergia y Aura no
-// llevan número en el nombre, así que se quedan tal cual) se recalcula
-// ese número con el mismo multiplicador que ya usa la descripción.
-function buildPassiveTitle(slot, multiplier) {
-    const match = slot.effects && slot.effects[0].stats && slot.name.match(/^(.*\+)\d+$/);
-    if (!match) return slot.name;
-    const amount = Math.round(slot.effects[0].baseAmount * multiplier);
-    return `${match[1]}${amount}`;
-}
-
-// Una fila de habilidad "normal" (bloqueada o con su nivel actual) —
-// misma pinta para los huecos genéricos y para las pasivas propias ya
-// definidas, ambos comparten forma (name/icon/unlockLevel). Si tiene
-// `effects` (pasiva real, no el placeholder "Próximamente") la
-// descripción se calcula con buildPassiveEffectDescription en vez de
-// usar el texto fijo guardado.
-function buildLeveledPassiveRowMarkup(slot, level, multiplier, unlockLevel) {
-    if (level < 1) {
-        return `
-            <div class="pd-passive-row is-locked">
-                <span class="pd-passive-icon">🔒</span>
-                <div class="pd-passive-info">
-                    <span class="pd-passive-name">${slot.name}</span>
-                    <span class="pd-passive-desc">Bloqueada, requiere Nivel ${unlockLevel}</span>
-                </div>
-            </div>
-        `;
-    }
-    const description = slot.effects ? buildPassiveEffectDescription(slot.effects, multiplier) : slot.description;
-    const title = slot.effects ? buildPassiveTitle(slot, multiplier) : slot.name;
-    return `
-        <div class="pd-passive-row">
-            <span class="pd-passive-icon">${slot.icon}</span>
-            <div class="pd-passive-info">
-                <span class="pd-passive-name">${title} — Nv. ${level}</span>
-                <span class="pd-passive-desc">${description}</span>
-            </div>
-        </div>
-    `;
-}
-
-function buildPassivesListMarkup(character) {
-    // Pasivas normales PROPIAS del personaje (character.passives) — o,
-    // si TODAVÍA no tiene ninguna definida (la mayoría, de momento),
-    // los 2 huecos genéricos "Habilidad 1/2" (GENERIC_ABILITY_SLOTS)
-    // con su texto "Próximamente". En ambos casos el nivel se calcula
-    // según el Nivel del personaje (getGenericAbilityLevel), no
-    // dependen de las copias (eso es solo cosa de la Pasiva Única, más
-    // abajo).
-    const characterLevel = getCharacterLevel(character.id);
-    const slots = (character.passives && character.passives.length) ? character.passives : GENERIC_ABILITY_SLOTS;
-    const ownRows = slots.map((slot, index) => {
-        const level = getGenericAbilityLevel(characterLevel, index);
-        return buildLeveledPassiveRowMarkup(slot, level, getOwnPassiveLevelMultiplier(level), (index + 1) * ABILITY_LEVEL_STEP);
-    }).join("");
-
-    // La Pasiva Única sube un nivel con cada copia repetida. Si el
-    // personaje no tiene ninguna definida, no se muestra nada.
-    const unique = character.uniquePassive;
-    if (!unique) return ownRows;
-
-    const uniqueLevel = getUniquePassiveLevel(getCharacterCopies(character.id));
-    const uniqueRow = `
-        <div class="pd-passive-row">
-            <span class="pd-passive-icon">${unique.icon}</span>
-            <div class="pd-passive-info">
-                <span class="pd-passive-name">${unique.name} — Nv. ${uniqueLevel}</span>
-                <span class="pd-passive-desc">${unique.effects ? buildPassiveEffectDescription(unique.effects, getUniquePassiveMultiplier(uniqueLevel)) : unique.description}</span>
-            </div>
-        </div>
-    `;
-
-    return ownRows + uniqueRow;
 }
 
 // Selector de técnica para el hueco libre: mismo componente visual

@@ -34,8 +34,33 @@ function renderStats() {
     document.getElementById("player-stats").innerHTML = buildStatBarsMarkup(character);
 }
 
+// Las habilidades con las que empieza a entrenar; la multicolor sube
+// con las copias.
 function renderPassives() {
-    document.getElementById("player-passives").innerHTML = buildPassivesListMarkup(character);
+    document.getElementById("player-passives").innerHTML = buildSkillListMarkup(character, {
+        unique: getUniquePassiveLevel(getCharacterCopies(character.id)),
+        list: getStartingSkills(character),
+    });
+}
+
+// Sus cartas de apoyo y lo que mejor se le da al entrenar.
+function renderTrainingInfo() {
+    const practiceNames = { tiro: "Tiro a puerta", tecnica: "Conducción", resistencia: "Ida y vuelta", velocidad: "Sprints", fisico: "Gimnasio", inteligencia: "Visualización" };
+    const label = (key) => TRAINED_STATS.find((s) => s.key === key).label;
+    const row = (css, title, text) => `<div class="pd-card-row ${css}"><b>${title}</b><span>${text}</span></div>`;
+
+    document.getElementById("player-cards").innerHTML = getSupportCards(character).map((card) => row(
+        `${card.gold ? "is-gold" : "is-blue"}${card.owned ? "" : " is-locked"}`,
+        `${card.owned ? "" : "🔒 "}${card.gold ? "Dorada" : "Azul"} · ${practiceNames[card.stat]}`,
+        card.owned ? label(card.stat) : "Se consigue con la primera copia repetida",
+    )).join("");
+
+    const profile = getTrainingProfile(character);
+    const bonus = getSupportStartBonus(character);
+    document.getElementById("player-profile").innerHTML =
+        row("", `🛡 ${label(profile.main)}`, "Estadística principal: la que más rápido sube")
+        + row("", label(profile.second), "Estadística secundaria")
+        + row("", `De apoyo: +${bonus.points} ${label(bonus.stat)}`, "Lo suma al jugador que entrenas, al empezar");
 }
 
 // Todo lo que cambia al subir de nivel.
@@ -60,7 +85,7 @@ function renderCopiesSection() {
     document.getElementById("player-copies-cap").textContent = `Tope Nv. ${getLevelCap(character)}`;
     document.getElementById("player-copies-hint").textContent = copies >= COPIES_MAX
         ? "Tope máximo conseguido."
-        : `Con la próxima copia el tope sube a ${getLevelCap(character, copies + 1)}.`;
+        : `Con la próxima copia el tope sube a ${getLevelCap(character, copies + 1)}${copies === 0 ? " y consigues su 3ª carta" : ""}.`;
 }
 
 function renderTechniques() {
@@ -214,6 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderHero();
     renderStats();
     renderPassives();
+    renderTrainingInfo();
     renderCopiesSection();
     renderTechniques();
     renderLevelUpSection();

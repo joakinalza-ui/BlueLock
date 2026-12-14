@@ -306,16 +306,26 @@ function applyPassiveEffectList(myStats, lineup, effects, multiplier) {
 //    getUniquePassiveMultiplier).
 function applyMatchStartPassiveEffects(teamStats, lineup, getLevel, getUniqueLevel) {
     lineup.forEach((character) => {
-        const characterLevel = getLevel(character);
-        (character.passives || []).forEach((passive, index) => {
-            const level = getGenericAbilityLevel(characterLevel, index);
-            if (level < 1) return;
-            applyPassiveEffectList(teamStats, lineup, passive.effects, getOwnPassiveLevelMultiplier(level));
-        });
+        const skills = character.trained && character.trained.skills;
+        if (skills) {
+            // Entrenado: sus habilidades fijas, propias y aprendidas.
+            skills.list.forEach((skill) => {
+                const passive = findPassiveById(skill.id);
+                if (passive) applyPassiveEffectList(teamStats, lineup, passive.effects, getSkillMultiplier(skill));
+            });
+        } else {
+            // Rivales: sus pasivas según el nivel de ese partido.
+            const characterLevel = getLevel(character);
+            (character.passives || []).forEach((passive, index) => {
+                const level = getGenericAbilityLevel(characterLevel, index);
+                if (level < 1) return;
+                applyPassiveEffectList(teamStats, lineup, passive.effects, getOwnPassiveLevelMultiplier(level));
+            });
+        }
 
         const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
         if (!uniqueEffects) return;
-        applyPassiveEffectList(teamStats, lineup, uniqueEffects, getUniquePassiveMultiplier(getUniqueLevel(character)));
+        applyPassiveEffectList(teamStats, lineup, uniqueEffects, getUniquePassiveMultiplier(getMemberUniqueLevel(character, getUniqueLevel)));
     });
 }
 
@@ -347,7 +357,7 @@ function computeIndividualBonus(lineup, getUniqueLevel) {
     lineup.forEach((character) => {
         const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
         if (!uniqueEffects) return;
-        const multiplier = getUniquePassiveMultiplier(getUniqueLevel(character));
+        const multiplier = getUniquePassiveMultiplier(getMemberUniqueLevel(character, getUniqueLevel));
 
         uniqueEffects.forEach((effect) => {
             if (effect.kind === "duoBond") {
@@ -385,7 +395,7 @@ function getComebackBonus(character, ownScore, opponentScore, getUniqueLevel) {
     const uniqueEffects = character.uniquePassive && character.uniquePassive.effects;
     if (!uniqueEffects) return {};
     if (ownScore > opponentScore) return {};
-    const multiplier = getUniquePassiveMultiplier(getUniqueLevel(character));
+    const multiplier = getUniquePassiveMultiplier(getMemberUniqueLevel(character, getUniqueLevel));
     const bonus = {};
     uniqueEffects.forEach((effect) => {
         if (effect.kind !== "selfComeback") return;

@@ -4,6 +4,8 @@
 // partido tras los turnos 6, 12 y 18 y tres finales al terminar. Si
 // pierdes, el entrenamiento acaba ahí y el jugador se guarda tal como
 // está. Cada entrenamiento crea un jugador entrenado NUEVO.
+// Cada apoyo tiene sus cartas: en sus prácticas se mejora más (azul) o
+// mucho más (dorada), y se pueden aprender sus habilidades.
 // ===================================================================
 
 const TOTAL_TURNS = 24;
@@ -34,6 +36,16 @@ const CONDITIONS = [
 // al nivel del jugador que entrenas.
 const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
+const RUN_VERSION = 2;
+// Una carta dorada brilla una de cada tres veces que el apoyo sale en su
+// práctica; el resto cuenta como azul.
+const GOLD_ACTIVATION = 0.35;
+const CARD_HELP = { gold: 0.3, blue: 0.15 };
+const LEARN_CHANCE = { gold: 0.4, blue: 0.2 };
+// Puntos base de una práctica antes de multiplicadores.
+const MAIN_POINTS = 30;
+const GOLD_POINTS = 48;
+const SECOND_POINTS = 11;
 
 let run = null;
 let busy = false;
@@ -44,6 +56,7 @@ const $ = (id) => document.getElementById(id);
 const statLabel = (key) => TRAINED_STATS.find((s) => s.key === key).label;
 const rand = (min, max) => min + Math.random() * (max - min);
 const chance = (p) => Math.random() < p;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 function shuffle(list) {
     const a = list.slice();
@@ -94,6 +107,26 @@ function buildPickCard(character) {
         <span class="tr-pick-info">Nv. ${getCharacterLevel(character.id)} · ${statLabel(getTrainingProfile(character).main).slice(0, 3)}</span>
     `;
     return card;
+}
+
+// En los apoyos se ven sus 3 cartas y lo que dan al empezar.
+function buildSupportPickCard(character) {
+    const card = buildPickCard(character);
+    const bonus = getSupportStartBonus(character);
+    const cards = getSupportCards(character).map((c) =>
+        `<i class="${c.gold ? "gold" : "blue"}${c.owned ? "" : " locked"}">${PRACTICES[c.stat].icon}</i>`).join("");
+    card.querySelector(".tr-pick-info").innerHTML = `+${bonus.points} ${statLabel(bonus.stat).slice(0, 3)}`;
+    card.insertAdjacentHTML("beforeend", `<span class="tr-pick-cards">${cards}</span>`);
+    return card;
+}
+
+function getStartBonuses(supportIds) {
+    const totals = {};
+    supportIds.forEach((id) => {
+        const bonus = getSupportStartBonus(getCharacter(id));
+        totals[bonus.stat] = (totals[bonus.stat] || 0) + bonus.points;
+    });
+    return totals;
 }
 
 function showHeroPicker() {
@@ -154,11 +187,15 @@ function renderSupportPicker() {
     const grid = $("tr-support-grid");
     grid.innerHTML = options.length ? "" : '<p class="tr-empty">No tienes más jugadores: entrenarás sin apoyos.</p>';
     options.forEach((character) => {
-        const card = buildPickCard(character);
+        const card = buildSupportPickCard(character);
         if (pickedSupports.includes(character.id)) card.classList.add("is-selected");
         card.addEventListener("click", () => toggleSupport(character.id));
         grid.appendChild(card);
     });
+
+    const totals = getStartBonuses(pickedSupports);
+    const text = TRAINED_STATS.filter((stat) => totals[stat.key]).map((stat) => `+${totals[stat.key]} ${stat.label}`).join(" · ");
+    $("tr-bonus").textContent = text ? `Al empezar: ${text}` : "";
 
     const start = $("tr-start");
     start.disabled = pickedSupports.length < needed;
@@ -175,7 +212,17 @@ function saveRun() {
 function loadRun() {
     try {
         const saved = JSON.parse(localStorage.getItem(RUN_KEY));
-        return saved && getCharacter(saved.heroId) && saved.offer ? saved : null;
+        if (!saved || !getCharacter(saved.heroId) || !saved.offer) return null;
+        // Un entrenamiento a medias de la versión anterior sigue, con
+        // habilidades y cartas desde el turno actual.
+        if (saved.v !== RUN_VERSION) {
+            saved.v = RUN_VERSION;
+            saved.skills = getStartingSkills(getCharacter(saved.heroId));
+            run = saved;
+            saved.offer = rollOffer();
+            localStorage.setItem(RUN_KEY, JSON.stringify(saved));
+        }
+        return saved;
     } catch (e) {
         return null;
     }
@@ -190,7 +237,10 @@ function startRun() {
     TRAINED_STATS.forEach((s) => {
         six[s.key] = Math.round(base * profile.weights[s.key] * rand(0.95, 1.05));
     });
-    run = { heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 2, six, pendingMatch: null, offer: null };
+    Object.entries(getStartBonuses(pickedSupports)).forEach(([key, points]) => {
+        six[key] += points;
+    });
+    run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), skills: getStartingSkills(hero), turn: 1, condition: 2, six, pendingMatch: null, offer: null };
     run.offer = rollOffer();
     saveRun();
     showRun();
@@ -205,30 +255,33 @@ function rollOffer() {
         .filter((key) => keys.includes(key))
         .map((key) => ({ stat: key, mates: [], gold: false, gains: {} }));
 
-    // Cada apoyo suele aparecer en una práctica, más a menudo en la suya.
+    // Cada apoyo suele aparecer en una práctica, a veces atraído por las
+    // de sus cartas.
     run.supports.forEach((id) => {
         const support = getCharacter(id);
         if (!support || !chance(0.8)) return;
-        const own = cards.find((c) => c.stat === getTrainingProfile(support).main);
-        const card = own && chance(0.45) ? own : cards[Math.floor(Math.random() * cards.length)];
-        card.mates.push(id);
+        const own = cards.filter((c) => getSupportCardType(support, c.stat));
+        const card = own.length && chance(0.3) ? pick(own) : pick(cards);
+        let type = getSupportCardType(support, card.stat);
+        if (type === "gold" && !chance(GOLD_ACTIVATION)) type = "blue";
+        card.mates.push({ id, card: type });
     });
-
-    if (chance(0.12)) cards[Math.floor(Math.random() * cards.length)].gold = true;
+    cards.forEach((card) => {
+        card.gold = card.mates.some((mate) => mate.card === "gold");
+    });
 
     const speed = getLevelFactor(hero.id) * RARITY_GROWTH[hero.rarity] * CONDITIONS[run.condition].gain;
     cards.forEach((card) => {
-        const help = card.mates.reduce((sum, id) => {
-            const support = getCharacter(id);
-            const own = getTrainingProfile(support).main === card.stat;
-            return sum + 0.08 + 0.17 * (getCharacterLevel(id) / LEVEL_MAX) + 0.015 * support.rarity + (own ? 0.1 : 0);
+        const help = card.mates.reduce((sum, mate) => {
+            const support = getCharacter(mate.id);
+            return sum + 0.08 + 0.17 * (getCharacterLevel(mate.id) / LEVEL_MAX) + 0.015 * support.rarity + (CARD_HELP[mate.card] || 0);
         }, 0);
 
         const second = PRACTICES[card.stat].second;
-        const points = { [card.stat]: card.gold ? 64 : 40, [second]: 15 };
+        const points = { [card.stat]: card.gold ? GOLD_POINTS : MAIN_POINTS, [second]: SECOND_POINTS };
         if (card.gold) {
             const extra = shuffle(TRAINED_STATS.map((s) => s.key).filter((k) => k !== card.stat && k !== second))[0];
-            points[extra] = 15;
+            points[extra] = SECOND_POINTS;
         }
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
@@ -238,6 +291,50 @@ function rollOffer() {
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
     return cards;
+}
+
+// Pasivas de un apoyo que todavía sirve de algo aprender.
+function getLearnable(supportId) {
+    return (getCharacter(supportId).passives || []).filter((passive) => canLearnSkill(run.skills, passive));
+}
+
+// Probabilidad de aprender al menos una habilidad en esa práctica.
+function getLearnChance(card) {
+    const none = card.mates.reduce((left, mate) => {
+        if (!mate.card || !getLearnable(mate.id).length) return left;
+        return left * (1 - LEARN_CHANCE[mate.card]);
+    }, 1);
+    return 1 - none;
+}
+
+function learnFromCard(card) {
+    const learned = [];
+    card.mates.forEach((mate) => {
+        if (!mate.card || !chance(LEARN_CHANCE[mate.card])) return;
+        const options = getLearnable(mate.id);
+        if (!options.length) return;
+        const result = learnSkill(run.skills, pick(options), mate.card === "gold");
+        if (result) learned.push(result);
+    });
+    return learned;
+}
+
+function showSkills() {
+    if (busy || !run) return;
+    openModal(`
+        <p class="tr-kicker">Habilidades (aprendidas ${run.skills.filter((s) => s.learned).length} de ${MAX_LEARNED_SKILLS})</p>
+        ${buildSkillListMarkup(getCharacter(run.heroId), getCurrentSkills())}
+        <button class="tr-primary" type="button" id="tr-close">Cerrar</button>
+    `);
+    $("tr-close").addEventListener("click", () => {
+        closeModal();
+        if (run.pendingMatch !== null) openMatch();
+    });
+}
+
+// La multicolor queda fija con las copias que tengas al terminar.
+function getCurrentSkills() {
+    return { unique: getUniquePassiveLevel(getCharacterCopies(run.heroId)), list: run.skills };
 }
 
 function showRun() {
@@ -274,6 +371,8 @@ function renderRun() {
             <b>${run.six[s.key]}</b><i>${getTrainedRank(run.six[s.key])}</i>
         </div>`).join("");
 
+    $("tr-skills").textContent = `📖 Habilidades ${run.skills.filter((s) => s.learned).length}/${MAX_LEARNED_SKILLS}`;
+
     const cards = $("tr-cards");
     cards.innerHTML = "";
     run.offer.forEach((card, index) => {
@@ -282,7 +381,8 @@ function renderRun() {
         button.type = "button";
         button.className = "tr-card" + (card.gold ? " is-gold" : card.mates.length ? " has-mates" : "");
         button.disabled = busy;
-        const mates = card.mates.slice(0, 4).map((id) => `<img src="${thumbOf(getCharacter(id))}" alt="">`).join("");
+        const mates = card.mates.slice(0, 4).map((mate) => `<img class="${mate.card || ""}" src="${thumbOf(getCharacter(mate.id))}" alt="">`).join("");
+        const learn = getLearnChance(card);
         button.innerHTML = `
             <span class="tr-card-mates">${mates}</span>
             <span class="tr-card-icon">${practice.icon}</span>
@@ -290,6 +390,7 @@ function renderRun() {
             <span class="tr-card-gain">+${card.gains[card.stat]}</span>
             <span class="tr-card-stat">${statLabel(card.stat)}</span>
             <span class="tr-card-great">★ ${Math.round(card.great * 100)}%</span>
+            <span class="tr-card-learn">${learn ? `📖 ${Math.round(learn * 100)}%` : "&nbsp;"}</span>
         `;
         button.addEventListener("click", () => train(index));
         cards.appendChild(button);
@@ -339,6 +440,8 @@ function train(index) {
     const worse = !great && run.condition < CONDITIONS.length - 1 && chance(0.4);
     if (worse) run.condition += 1;
 
+    const learned = learnFromCard(card);
+    learned.forEach((skill, i) => floatText(skill.upgraded ? `🟡 ${skill.name} ahora es dorada` : `📖 ¡Aprendes ${skill.name}!`, "great", 750 + i * 250));
     if (great) floatText("¡Gran éxito!", "great");
     Object.keys(gains).forEach((key, i) => floatText(`+${gains[key]} ${statLabel(key)}`, "", (great ? 200 : 0) + i * 170));
     if (worse) floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info", 620);
@@ -470,7 +573,7 @@ function playMatch() {
 function finishRun(champion, message) {
     const hero = getCharacter(run.heroId);
     if (champion) addToAll(Math.round(40 * getLevelFactor(run.heroId)));
-    const entry = addTrainedPlayer(hero, run.six);
+    const entry = addTrainedPlayer(hero, run.six, getCurrentSkills());
     localStorage.removeItem(RUN_KEY);
     run = null;
 
@@ -485,6 +588,7 @@ function finishRun(champion, message) {
         <div class="tr-final-grid">
             ${TRAINED_STATS.map((s) => `<div class="tr-final-row"><span>${s.label}</span><b>${entry.six[s.key]}</b><i>${getTrainedRank(entry.six[s.key])}</i></div>`).join("")}
         </div>
+        ${buildSkillListMarkup(hero, entry.skills)}
         <p>Guardado en Jugadores → Entrenados.</p>
         <a class="tr-primary" id="tr-see" href="../team/index.html">Ver mis entrenados</a>
         <button class="tr-secondary" type="button" id="tr-again">Entrenar otro</button>
@@ -524,6 +628,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     $("tr-start").addEventListener("click", startRun);
     $("tr-rest").addEventListener("click", rest);
+    $("tr-skills").addEventListener("click", showSkills);
     $("tr-quit").addEventListener("click", confirmQuit);
 
     run = loadRun();

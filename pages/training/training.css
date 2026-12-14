@@ -197,6 +197,25 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 .tr-final-row b{ margin-left:auto; font-size:14px; }
 .tr-final-row i{ font-style:normal; font-weight:900; color:#ffd66b; min-width:20px; }
 
+/* ---- Cartas y habilidades ---- */
+.tr-skills{
+    position:absolute; left:8px; top:8px;
+    padding:4px 10px; border-radius:9px; font-size:12px; font-weight:800;
+    border:1px solid #2f8bff; background:#0a1224;
+}
+.tr-card-mates img.blue{ border:2px solid #3f9bff; }
+.tr-card-mates img.gold{ border:2px solid #ffd66b; box-shadow:0 0 7px #ffd66b; }
+.tr-card-learn{ font-size:9px; color:#d7c4ff; }
+.tr-pick-cards{ display:flex; gap:2px; justify-content:center; }
+.tr-pick-cards i{
+    font-style:normal; font-size:9px; line-height:1;
+    padding:2px 1px; border-radius:4px; border:1px solid;
+}
+.tr-pick-cards i.gold{ background:#5b4300; border-color:#ffd66b; }
+.tr-pick-cards i.blue{ background:#153a66; border-color:#3f9bff; }
+.tr-pick-cards i.locked{ opacity:0.25; filter:grayscale(1); }
+.tr-bonus{ font-size:12px; font-weight:700; color:#7dffb4; text-align:center; margin-bottom:8px; min-height:16px; }
+
 @media (max-height:700px){
     .tr-stage{ flex-basis:120px; min-height:110px; }
 }

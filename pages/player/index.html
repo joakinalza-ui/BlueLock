@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
-    <link rel="stylesheet" href="player.css?v=2">
+    <link rel="stylesheet" href="player.css?v=3">
 </head>
 <body>
 
@@ -45,6 +45,7 @@
         <div class="player-tabs">
             <button class="player-tab is-active" type="button" data-tab="resumen">Resumen</button>
             <button class="player-tab" type="button" data-tab="habilidades">Habilidades</button>
+            <button class="player-tab" type="button" data-tab="entrenamiento">Cartas</button>
         </div>
 
         <div class="player-tab-panel" data-tab-panel="resumen">
@@ -87,8 +88,9 @@
 
         <div class="player-tab-panel" data-tab-panel="habilidades" hidden>
             <div class="player-section">
-                <div class="pd-section-title">Habilidades Pasivas</div>
-                <div class="pd-passive-list" id="player-passives"></div>
+                <div class="pd-section-title">Habilidades</div>
+                <div id="player-passives"></div>
+                <div class="pd-note">Empieza a entrenar con estas. Puede aprender hasta 3 más de sus apoyos.</div>
             </div>
             <div class="player-section">
                 <div class="pd-section-title">Supertécnicas</div>
@@ -96,11 +98,23 @@
             </div>
         </div>
 
+        <div class="player-tab-panel" data-tab-panel="entrenamiento" hidden>
+            <div class="player-section">
+                <div class="pd-section-title">Cartas de apoyo</div>
+                <div class="pd-card-list" id="player-cards"></div>
+                <div class="pd-note">Actúan cuando va de apoyo. Azul: la práctica mejora más. Dorada: a veces brilla y mejora mucho más. Con ellas se aprenden sus habilidades.</div>
+            </div>
+            <div class="player-section">
+                <div class="pd-section-title">Al entrenar</div>
+                <div class="pd-card-list" id="player-profile"></div>
+            </div>
+        </div>
+
         <div class="player-action-slot" id="player-action-slot"></div>
     </div>
     </div>
 
-    <script src="player.js?v=4"></script>
+    <script src="player.js?v=5"></script>
 
 </body>
 </html>
