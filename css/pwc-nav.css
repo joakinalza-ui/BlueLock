@@ -1,0 +1,113 @@
+/* Menú inferior compartido (Blue Lock PWC). Lo inyecta initPwcNav() de main.js. */
+
+/* Menú inferior: 5 botones de pie de Blue Lock PWC (sprites 188x78,
+   icono a la izquierda y hueco a la derecha donde va la etiqueta en
+   texto). Cada botón apila el sprite "off" y el "on"; el activo (o al
+   pulsar) muestra el "on". */
+
+#bottom-menu{
+
+    position:fixed;
+    left:50%;
+    bottom:0;
+    transform:translateX(-50%);
+    width:100%;
+    max-width:480px;
+    box-sizing:border-box;
+
+    display:flex;
+    gap:4px;
+    padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+
+    background:linear-gradient(180deg, rgba(7,11,20,0) 0%, rgba(7,11,20,0.85) 45%);
+
+    z-index:10;
+
+}
+
+.nav-btn{
+
+    position:relative;
+    flex:1 1 0;
+    min-width:0;
+    aspect-ratio:2 / 1;
+
+    display:block;
+    text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+
+}
+
+.nav-btn img{
+
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+
+}
+
+.nav-btn-on{ opacity:0; }
+.nav-btn.is-active .nav-btn-on,
+.nav-btn:active .nav-btn-on{ opacity:1; }
+.nav-btn.is-active .nav-btn-off,
+.nav-btn:active .nav-btn-off{ opacity:0; }
+
+.nav-btn-label{
+
+    position:absolute;
+    left:38%;
+    right:1%;
+    top:0;
+    bottom:6%;
+
+    display:flex;
+    align-items:center;
+
+    font-size:11px;
+    font-weight:800;
+    color:#25608f;
+    white-space:nowrap;
+
+}
+
+.nav-btn.is-active .nav-btn-label,
+.nav-btn:active .nav-btn-label{ color:#fff; }
+
+/* Icono de hamburguesa del botón Menú (la base viene sin icono). */
+.nav-btn-burger{
+
+    position:absolute;
+    left:15%;
+    top:34%;
+    width:17%;
+    height:26%;
+
+    background:
+        linear-gradient(#25608f,#25608f) 0 0 / 100% 2px no-repeat,
+        linear-gradient(#25608f,#25608f) 0 50% / 100% 2px no-repeat,
+        linear-gradient(#25608f,#25608f) 0 100% / 100% 2px no-repeat;
+
+}
+
+.nav-btn:active .nav-btn-burger{
+    filter:brightness(0) invert(1);
+}
+
+
+/* Las pantallas con menú inferior reservan hueco para que no tape contenido. */
+body[data-nav]{
+    padding-bottom:calc(64px + env(safe-area-inset-bottom));
+}
+
+/* Equipo / F5 / F11: su barra propia (Jugadores, F5, F11) pasa a ser una
+   franja de sub-secciones justo encima del menú inferior; su botón
+   "Home" sobra porque ya está en el menú. */
+.team-tabbar{
+    bottom:calc(58px + env(safe-area-inset-bottom)) !important;
+    z-index:9;
+}
+.team-tabbar .team-tab:first-child{ display:none; }
+body[data-nav="team"]{
+    padding-bottom:calc(120px + env(safe-area-inset-bottom));
+}

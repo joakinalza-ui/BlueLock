@@ -3387,3 +3387,34 @@ function startHomeMusic() {
     homeMusic.volume = 0.3;
     homeMusic.play().catch(() => {});
 }
+
+
+// --- Menú inferior compartido (botones de pie de Blue Lock PWC) ---
+// Una sola definición para todas las pantallas principales. Cada página
+// lo activa con <body data-nav="home|team|play|gacha|menu">; el botón de
+// esa sección sale resaltado.
+const PWC_NAV_ITEMS = [
+    { key: "home", label: "Inicio", path: "index.html" },
+    { key: "team", label: "Equipo", path: "pages/team/index.html" },
+    { key: "play", label: "Jugar", path: "pages/play/index.html" },
+    { key: "gacha", label: "Gacha", path: "pages/gacha/index.html" },
+    { key: "menu", label: "Menú", path: "pages/menu/index.html" },
+];
+
+function initPwcNav() {
+    const active = document.body.dataset.nav;
+    if (!active || document.getElementById("bottom-menu")) return;
+    const nav = document.createElement("nav");
+    nav.id = "bottom-menu";
+    nav.innerHTML = PWC_NAV_ITEMS.map((item) => {
+        const on = item.key === active;
+        return `<a class="nav-btn${on ? " is-active" : ""}" href="${resolveAssetPath(item.path)}"${on ? ' aria-current="page"' : ""}>
+            <img class="nav-btn-off" src="${resolveAssetPath(`assets/pwc/nav/${item.key}-off.webp`)}" alt="">
+            <img class="nav-btn-on" src="${resolveAssetPath(`assets/pwc/nav/${item.key}-on.webp`)}" alt="">
+            ${item.key === "menu" ? '<span class="nav-btn-burger" aria-hidden="true"></span>' : ""}<span class="nav-btn-label">${item.label}</span>
+        </a>`;
+    }).join("");
+    document.body.appendChild(nav);
+}
+
+document.addEventListener("DOMContentLoaded", initPwcNav);
