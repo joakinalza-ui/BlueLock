@@ -131,7 +131,6 @@ function updateHeaderCounters() {
 function showInsufficientFundsToast() {
     const toast = document.getElementById("insufficient-funds-toast");
     toast.hidden = false;
-    playSfx("error");
     clearTimeout(toast._hideTimer);
     toast._hideTimer = setTimeout(() => { toast.hidden = true; }, 2200);
 }
@@ -197,8 +196,6 @@ function handlePull(count, cost) {
     // cosas independientes.
     addRecruitPoints(count);
     updateHeaderCounters();
-    playSfx("keyOpen");
-    setTimeout(() => playSfx("item"), 450);
     showPullResults(results);
 }
 

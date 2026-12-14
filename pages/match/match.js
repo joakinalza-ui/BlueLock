@@ -304,7 +304,6 @@ function playTechniqueCastCutscene(character, technique, callback) {
         return;
     }
 
-    playSfx("keyShine");
     const img = document.getElementById("live-pitch-technique-img");
     const nameEl = document.getElementById("live-pitch-technique-name");
     const iconEl = document.getElementById("live-pitch-technique-icon");
@@ -348,7 +347,6 @@ const GOAL_CUTSCENE_MS = 1050;
 // motor no diera un jugador concreto) -- en ese caso se usa el
 // placeholder en vez de romper.
 function playGoalCutscene(scorer, isBad) {
-    playSfx(isBad ? "error" : "item");
     const cutscene = document.getElementById("live-pitch-cutscene");
     const img = document.getElementById("live-pitch-cutscene-img");
     const text = document.getElementById("live-pitch-cutscene-text");

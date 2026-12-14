@@ -33,328 +33,174 @@ body{
 
 }
 
-/* ===== Home al estilo de Blue Lock PWC ===== */
-
-/* Degradado azul inferior: el arte se funde hacia el panel azul sólido
-   donde van las tarjetas, como en el juego original. */
-#home-shade{
-
-    position:absolute;
-    left:0; right:0; bottom:0;
-    height:62%;
-    background:linear-gradient(180deg, rgba(28,84,130,0) 0%, rgba(28,84,130,0.88) 34%, #1d5a8c 62%);
-    z-index:6;
-    pointer-events:none;
-
-}
-
-/* Barra superior: menú, avatar, divisas y banner. */
-#home-top{
-
-    position:absolute;
-    top:10px; left:8px; right:8px;
-    height:58px;
-    display:flex;
-    gap:6px;
-    z-index:10;
-
-}
-
-.hm-menu{
-
-    position:relative;
-    flex:0 0 46px;
-    height:50px;
-    display:block;
-    text-decoration:none;
-    -webkit-tap-highlight-color:transparent;
-
-}
-.hm-menu img{ position:absolute; inset:0; width:100%; height:100%; }
-.hm-menu span{
-    position:absolute; left:0; right:0; bottom:5px;
-    text-align:center;
-    color:#fff; font:800 9px sans-serif;
-}
-.hm-menu:active{ filter:brightness(0.85); }
+/* Logo/badge superior izquierdo, por encima del fondo. Contenedor
+   (mismo sitio/tamaño que tenía antes la imagen sola) + icono a
+   tamaño completo dentro + nombre de jugador editable, colocado en el
+   hueco de texto de la pastilla (medido por píxeles sobre
+   kakin-logo.png: la pastilla ocupa 13.61%-90.23% horizontal y
+   33.98%-60.55% vertical del archivo). */
 
 #brand-badge{
 
-    position:relative;
-    flex:0 0 52px;
-    height:56px;
-    border:2px solid #fff;
-    border-radius:6px;
-    overflow:hidden;
-    background:linear-gradient(180deg,#bfe35a,#5fb33b);
-    box-shadow:0 2px 5px rgba(0,0,0,0.45);
+    position:absolute;
+    top:-55px;
+    left:-32px;
+
+    width:238px;
+    height:auto;
+
+    z-index:10;
 
 }
+
 #brand-badge-icon{
-    position:absolute; inset:0;
-    width:100%; height:100%;
-    object-fit:cover; object-position:top center;
+
+    display:block;
+    width:100%;
+    height:auto;
+
 }
+
 #player-name-display{
 
     position:absolute;
-    left:0; right:0; bottom:0;
-    height:16px;
-    display:flex; align-items:center; justify-content:center;
-    padding:0 2px;
-    background:rgba(25,70,110,0.92);
-    color:#fff;
-    font:800 9px sans-serif !important;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    left:40%;
+    right:11%;
+    top:33.98%;
+    height:26.57%;
 
-}
-
-.hm-currency{
-
-    flex:1 1 0;
-    min-width:0;
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-
-}
-.hm-cur-row{
-
-    flex:1;
     display:flex;
     align-items:center;
-    gap:5px;
-    padding:0 4px 0 3px;
-    background:linear-gradient(180deg,#2d6c9e,#21557f);
-    border:1.5px solid #dbe6f2;
-    border-radius:6px;
-    box-shadow:0 2px 4px rgba(0,0,0,0.4);
 
-}
-.hm-cur-ico{ width:20px; height:20px; flex:0 0 auto; }
-.hm-cur-ego{
-    flex:0 0 auto;
-    width:18px; height:18px; margin:0 1px;
-    border-radius:50%;
-    background:radial-gradient(circle at 35% 30%,#ffe58a,#e0a21a);
-    color:#7a4a00; font:900 11px/18px sans-serif; text-align:center;
-}
-#diamond-count-display, #ego-count-display{
-    flex:1; min-width:0;
-    text-align:right;
     color:#fff;
-    font:800 13px sans-serif;
-    font-variant-numeric:tabular-nums;
-    white-space:nowrap; overflow:hidden;
-}
-.hm-cur-add{ flex:0 0 auto; width:17px; height:17px; }
-.hm-cur-add img{ display:block; width:100%; height:100%; }
+    font-family:sans-serif;
+    font-weight:700;
+    font-size:1.3rem;
+    line-height:1;
+    padding:0;
 
-.hm-banner{
-
-    position:relative;
-    flex:0 0 118px;
-    height:54px;
-    display:block;
-    text-decoration:none;
-    -webkit-tap-highlight-color:transparent;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
 
 }
-.hm-banner img{ position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
-.hm-banner-title, .hm-banner-sub{
-    position:absolute; left:8px;
-    color:#fff; font-family:sans-serif; text-shadow:0 1px 2px rgba(0,0,0,0.7);
-}
-.hm-banner-title{ bottom:20px; font-weight:800; font-size:11px; }
-.hm-banner-sub{ bottom:7px; font-weight:700; font-size:10px; }
-.hm-banner:active{ filter:brightness(0.85); }
 
-/* Iconos laterales (Misiones), con el pentágono rosa de aviso. */
-#home-side{
+/* Contador de diamantes superior derecho, por encima del fondo */
+
+#currency-badge{
 
     position:absolute;
-    top:80px; left:8px;
-    display:flex; flex-direction:column; gap:10px;
+    top:-58px;
+    right:-50px;
+
+    width:270px;
+    height:auto;
+
     z-index:10;
 
 }
-.hm-side-btn{
 
-    position:relative;
-    width:52px;
+#currency-badge-icon{
+
+    display:block;
+    width:100%;
+    height:auto;
+
+}
+
+/* Contador real de diamantes, superpuesto sobre el hueco vacío que deja
+   diamantes-badge.png (misma técnica que #player-name-display sobre
+   kakin-logo.png): la pastilla vacía ocupa aprox. 43%-75% horizontal y
+   36%-55% vertical del archivo. */
+
+#diamond-count-display{
+
+    position:absolute;
+    left:43%;
+    right:25%;
+    top:36%;
+    height:19%;
+
+    display:flex;
+    align-items:center;
+
+    color:#fff;
+    font-family:sans-serif;
+    font-weight:900;
+    font-size:26px;
+    line-height:1;
+
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+
+}
+
+/* Icono de misiones, debajo del contador de diamantes. #missions-wrap
+   ocupa el mismo sitio/tamaño que tenía antes la imagen sola; dentro,
+   la imagen llena el hueco (puede tener relleno transparente) y
+   .missions-hit es la zona clicable real, medida por píxeles: el
+   icono visible solo ocupa el 27.6%-72.33% horizontal y el
+   21.29%-75% vertical del archivo. */
+
+#missions-wrap{
+
+    position:absolute;
+    top:64px;
+    right:5px;
+
+    width:70px;
+    height:auto;
+
+    z-index:10;
+
+}
+
+#missions-badge{
+
+    display:block;
+    width:100%;
+    height:auto;
+
+}
+
+.missions-hit{
+
+    position:absolute;
+    left:27.6%;
+    top:21.29%;
+    width:44.73%;
+    height:53.71%;
+
+    background:transparent;
+    border:none;
     padding:0;
-    background:none; border:none;
-    display:flex; flex-direction:column; align-items:center; gap:2px;
     cursor:pointer;
-    -webkit-tap-highlight-color:transparent;
 
 }
-.hm-side-ico{
-    width:44px; height:44px;
-    display:flex; align-items:center; justify-content:center;
-    background:linear-gradient(180deg,#2d6c9e,#1d4d77);
-    border:2px solid #dbe6f2;
-    border-radius:12px;
-    box-shadow:0 2px 5px rgba(0,0,0,0.5);
-}
-.hm-side-ico img{ width:28px; height:28px; }
-.hm-side-label{ color:#fff; font:800 9px sans-serif; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
-.hm-side-btn:active .hm-side-ico{ filter:brightness(0.8); }
 
+/* Punto de notificación: superpuesto en la esquina superior derecha
+   del icono visible (no del wrapper entero), solo aparece cuando hay
+   alguna misión reclamable. El icono en sí SIEMPRE se ve, con o sin
+   este punto encima. */
 #missions-notification-dot{
 
     position:absolute;
-    top:-4px; right:0;
-    width:18px; height:20px;
-    background:url("../assets/pwc/home/badge.webp") center / contain no-repeat;
+    top:16%;
+    left:65%;
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:#ef4444;
+    border:2px solid #1a1200;
+    box-shadow:0 0 4px rgba(239,68,68,0.8);
     pointer-events:none;
 
 }
-#missions-notification-dot[hidden]{ display:none; }
 
-/* Tarjetas de modo (dos columnas) */
-#home-cards{
-
-    position:absolute;
-    left:8px; right:8px;
-    bottom:80px;
-    display:grid;
-    grid-template-columns:1.25fr 1fr;
-    gap:8px;
-    z-index:10;
-
+#missions-notification-dot[hidden]{
+    display:none;
 }
-.hm-col{ display:flex; flex-direction:column; gap:8px; min-width:0; }
-
-.hm-event-logo{
-
-    grid-column:1 / -1;
-    justify-self:end;
-    margin-bottom:-2px;
-    display:flex; flex-direction:column; align-items:center;
-    font:900 italic 20px/0.95 sans-serif;
-    text-transform:uppercase;
-    background:linear-gradient(180deg,#fff7c2 0%,#f5c542 55%,#d98a12 100%);
-    -webkit-background-clip:text; background-clip:text;
-    color:transparent;
-    -webkit-text-stroke:1px #3a2400;
-    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.55));
-
-}
-
-.pw-card{
-
-    position:relative;
-    display:block;
-    overflow:hidden;
-    text-decoration:none;
-    background:linear-gradient(180deg,rgba(238,244,251,0.95),rgba(190,207,226,0.95));
-    border:2px solid #fff;
-    border-radius:8px;
-    box-shadow:0 3px 6px rgba(0,0,0,0.4);
-    -webkit-tap-highlight-color:transparent;
-
-}
-.pw-card:active{ filter:brightness(0.88); }
-.pw-kicker{
-    position:absolute; top:3px; left:6px;
-    display:flex; align-items:center; gap:3px;
-    color:#6e86a0; font:800 7.5px sans-serif; text-transform:uppercase; letter-spacing:0.3px;
-}
-.pw-kicker img{ width:16px; height:16px; filter:invert(35%) sepia(40%) saturate(900%) hue-rotate(175deg); }
-.pw-title{
-    position:absolute; left:0; right:0;
-    padding:2px 6px;
-    background:#25608f;
-    color:#fff; font:800 12px sans-serif; font-style:italic;
-    white-space:nowrap;
-}
-.pw-new{
-    position:absolute; top:5px; left:5px;
-    padding:2px 5px; background:#e0267a; color:#fff; font:900 9px sans-serif; border-radius:2px;
-}
-.pw-tag, .pw-pill{
-    position:absolute;
-    padding:1px 6px; border-radius:3px;
-    color:#fff; font:800 8px sans-serif;
-}
-.pw-tag{ background:#f08a24; }
-.pw-pill{ background:#2fb24c; }
-.pw-panel{
-    position:absolute; left:6px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:#24537c; border:1.5px solid #5a86ad; border-radius:5px;
-    color:#fff; font-family:sans-serif;
-}
-.pw-panel small{ font-size:8px; font-weight:700; opacity:0.85; }
-.pw-panel strong{ font-size:14px; font-weight:900; }
-.pw-portrait{
-    position:absolute;
-    object-fit:cover; object-position:top center;
-    background:linear-gradient(180deg,#c8ea62,#6cbc3c);
-    border-radius:4px;
-}
-.pw-bar{
-    position:absolute; left:0; right:0; bottom:0; height:8px; background:#1740a8;
-}
-.pw-bar i{ display:block; height:100%; width:0; background:#4fd0ff; }
-
-/* Evento (pequeña) */
-.pw-card-sm{ height:60px; }
-.pw-card-sm .pw-kicker{ left:auto; right:6px; }
-.pw-card-sm .pw-title{ top:auto; bottom:0; width:60%; right:auto; }
-.pw-card-sm .pw-new{ top:6px; }
-.pw-card-sm .pw-pill{ right:6px; bottom:5px; }
-.pw-trophy{ position:absolute; right:10px; top:6px; font-size:24px; filter:drop-shadow(0 2px 2px rgba(0,0,0,0.4)); }
-
-/* Historia (media) */
-.pw-card-md{ height:108px; }
-.pw-card-md .pw-title{ top:14px; width:64%; right:auto; }
-.pw-card-md .pw-tag{ top:17px; right:6px; left:auto; }
-.pw-card-md .pw-panel{ top:42px; width:62%; height:48px; }
-.pw-card-md .pw-portrait{ right:5px; top:36px; width:46px; height:50px; }
-
-/* Banner del gacha */
-.pw-card-banner{ height:76px; background:#0d1a30; }
-.pw-banner-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.9; }
-.pw-banner-text{
-    position:absolute; left:8px; bottom:6px;
-    color:#fff; font:700 9px/1.25 sans-serif; text-shadow:0 1px 3px rgba(0,0,0,0.9);
-}
-.pw-banner-text b{ font-size:12px; font-weight:900; }
-
-/* Entrenamiento */
-.pw-card-train{ height:124px; }
-.pw-card-train .pw-portrait{ right:4px; top:4px; width:48px; height:48px; }
-.pw-card-train .pw-title{ top:54px; }
-.pw-card-train .pw-panel{ top:78px; right:6px; height:36px; }
-.pw-play{
-    position:absolute; right:7px; bottom:5px;
-    width:20px; height:20px; border-radius:50%;
-    background:#25608f; color:#fff; font-size:9px; line-height:20px; text-align:center;
-    border:2px solid #dbe6f2;
-}
-.pw-card-train .pw-panel{ right:30px; }
-
-/* Fichajes (alta) */
-.pw-card-tall{ height:136px; }
-.pw-card-tall .pw-portrait{ left:6px; right:6px; top:16px; width:calc(100% - 12px); height:60px; }
-.pw-card-tall .pw-title{ top:80px; }
-.pw-card-tall .pw-panel{ top:102px; right:6px; height:28px; flex-direction:row; gap:6px; }
-
-/* Globo "¡Sobre gratis!" sobre el botón Gacha */
-.pw-balloon{
-    position:absolute;
-    left:60%; bottom:58px;
-    padding:3px 8px;
-    background:#fff; color:#d1306a;
-    font:800 10px sans-serif;
-    border-radius:10px;
-    box-shadow:0 2px 4px rgba(0,0,0,0.4);
-    z-index:11;
-    pointer-events:none;
-}
-.pw-balloon[hidden]{ display:none; }
 
 /* ---- Modal de Misiones (mismo lenguaje visual que .pd-overlay/.pd-modal
    de la ficha de jugador en Equipo/Gacha: fondo oscuro semitransparente,
@@ -572,43 +418,83 @@ body{
 
 }
 
-/* Pantalla de inicio (ver #title-screen en index.html) */
-#title-screen{
-    position:fixed;
-    top:0; bottom:0; left:50%;
-    width:100%; max-width:480px;
+/* Acceso a la Sala de Entrenamiento: botón flotante circular, POR
+   ENCIMA del menú inferior (z-index mayor que #bottom-menu). La franja
+   visible de los iconos del menú arranca a ~65px del borde inferior
+   del viewport — bottom:130px deja ~55-60px de margen limpio por
+   encima de esa franja (antes con 80px quedaba pegado casi encima del
+   icono "Menú", en la esquina derecha). No es una zona más de esa
+   barra. Icono provisional (💪) hasta tener el logo definitivo. */
+
+#training-fab{
+
+    position:absolute;
+    right:16px;
+    bottom:95px;
+
+    width:52px;
+    height:52px;
+    border-radius:50%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:linear-gradient(180deg, #2c4a8f 0%, #16224a 100%);
+    border:1px solid #7fa8ff;
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+
+    font-size:24px;
+    text-decoration:none;
+
+    z-index:20;
+
+}
+
+/* Menú inferior: contenedor pegado abajo (misma posición/tamaño que
+   tenía la imagen sola) + la imagen dentro a tamaño completo + 5
+   zonas clicables invisibles, una por icono (Inicio/Equipo/Jugar/
+   Gacha/Menú), repartidas a partes iguales. */
+
+#bottom-menu{
+
+    position:absolute;
+    bottom:-120px;
+    left:49%;
     transform:translateX(-50%);
-    z-index:9999;
-    background:#070b14;
-    cursor:pointer;
-    overflow:hidden;
-    transition:opacity 0.6s ease;
+
+    width:116%;
+
+    z-index:10;
+
 }
-#title-screen[hidden]{ display:none; }
-#title-screen.is-leaving{ opacity:0; pointer-events:none; }
-#title-bg{
-    position:absolute; inset:0;
-    background:url("../assets/pwc/title-bg.webp") center top / cover no-repeat;
+
+#bottom-menu-logo{
+
+    display:block;
+    width:100%;
+    height:auto;
+
 }
-#title-logo{
-    position:absolute; top:6%; left:50%;
-    width:72%; transform:translateX(-50%);
-    filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));
+
+/* Medido por píxeles sobre menuinferior-logo.png: el contenido visible
+   (barra + iconos) solo ocupa del 36.13% al 61.33% de la altura del
+   archivo — el resto es transparente. Antes las zonas usaban
+   top:0;height:100%, así que cubrían también esa franja transparente
+   de arriba (por eso se podía hacer click "por encima" del icono). */
+.menu-zone{
+
+    position:absolute;
+    top:36.13%;
+    height:25.2%;
+
 }
-#title-frame{
-    position:absolute; bottom:calc(11% - 4px); left:0;
-    width:100%; height:12%; object-fit:fill;
-}
-#title-tap{
-    position:absolute; bottom:11%; left:50%;
-    width:52%; transform:translateX(-50%);
-    animation:title-blink 1.6s ease-in-out infinite;
-}
-#title-copyright{
-    position:absolute; bottom:2.5%; left:50%;
-    width:88%; transform:translateX(-50%);
-}
-@keyframes title-blink{
-    0%,100%{ opacity:1; }
-    50%{ opacity:0.25; }
-}
+
+/* Reparto horizontal también ajustado al ancho real visible
+   (8.72%-92.71%, medido por píxeles) en vez de sobre el 0-100% del
+   lienzo completo. */
+.menu-zone-1{ left:8.72%;   width:16.63%; }
+.menu-zone-2{ left:25.35%;  width:15.73%; }
+.menu-zone-3{ left:41.08%;  width:17.51%; }
+.menu-zone-4{ left:58.59%;  width:15.75%; }
+.menu-zone-5{ left:74.34%;  width:18.37%; }

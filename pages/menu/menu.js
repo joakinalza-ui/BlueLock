@@ -117,18 +117,6 @@ function initDebugGrantCurrency() {
     });
 }
 
-function initSfxToggle() {
-    const btn = document.getElementById("sfx-toggle-btn");
-    if (!btn) return;
-    const render = () => { btn.textContent = isSfxEnabled() ? "Sonido: ACTIVADO" : "Sonido: SILENCIADO"; };
-    render();
-    btn.addEventListener("click", () => {
-        setSfxEnabled(!isSfxEnabled());
-        render();
-        playSfx("tap");
-    });
-}
-
 function initResetProgress() {
     const resetBtn = document.getElementById("reset-progress-btn");
     const overlay = document.getElementById("reset-confirm-overlay");
@@ -153,7 +141,6 @@ function initResetProgress() {
 document.addEventListener("DOMContentLoaded", () => {
     initSettingsNameEditor();
     initCharacterGrid();
-    initSfxToggle();
     initDebugGrantCurrency();
     initResetProgress();
 });
