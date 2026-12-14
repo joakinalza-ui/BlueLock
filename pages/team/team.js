@@ -19,6 +19,7 @@ function buildStars(rarity) {
 }
 
 function buildPlayerCardMarkup(character) {
+    const owned = isCharacterUnlocked(character);
     const level = getCharacterLevel(character.id);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
@@ -28,13 +29,13 @@ function buildPlayerCardMarkup(character) {
     return `
         <span class="player-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${buildAwakeningBadgeMarkup(character.id)}
+            ${owned ? buildAwakeningBadgeMarkup(character.id) : '<span class="player-card-lock">🔒</span>'}
             <span class="player-card-position" data-position="${character.position}">${character.position}</span>
         </span>
         ${upgradeBadge}
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
-        <span class="player-card-level">Nv. ${level}</span>
+        <span class="player-card-level">${owned ? `Nv. ${level}` : "Bloqueado"}</span>
     `;
 }
 
@@ -90,40 +91,43 @@ function renderQuintetoGrid() {
     baseLevelEl.textContent = getQuintetoBaseLevel();
 }
 
+// Los 59 jugadores: conseguidos primero y bloqueados al final.
 function getFilteredSortedCollection() {
     const search = document.getElementById("collection-search").value.trim().toLowerCase();
     const positionFilter = document.getElementById("collection-position-filter").value;
     const teamFilter = document.getElementById("collection-team-filter").value;
+    const rarityFilter = document.getElementById("collection-rarity-filter").value;
+    const ownedFilter = document.getElementById("collection-owned-filter").value;
     const sortBy = document.getElementById("collection-sort").value;
 
-    let list = getUnlockedCharacters().filter((c) => {
+    const list = CHARACTERS_DATA.filter((c) => {
+        const owned = isCharacterUnlocked(c);
         const matchesSearch = !search || c.name.toLowerCase().includes(search);
         const matchesPosition = positionFilter === "all" || c.position === positionFilter;
-        // Los personajes sin equipoOriginal (null) solo aparecen en "Todos".
+        // Los personajes sin equipoOriginal (null) solo aparecen sin filtro.
         const matchesTeam = teamFilter === "all" || c.equipoOriginal === teamFilter;
-        return matchesSearch && matchesPosition && matchesTeam && !isInQuinteto(c.id);
+        const matchesRarity = rarityFilter === "all" || c.rarity === Number(rarityFilter);
+        const matchesOwned = ownedFilter === "all" || (ownedFilter === "owned") === owned;
+        return matchesSearch && matchesPosition && matchesTeam && matchesRarity && matchesOwned;
     });
 
-    // Quien tenga Despertar disponible AHORA MISMO (Esencias suficientes
-    // para el siguiente nivel) sube al principio de la lista, por delante
-    // de cualquier otro criterio de orden — se recalcula en cada render,
-    // así que en cuanto se aplica el Despertar (y no llegan más Esencias
-    // todavía para el siguiente) vuelve solo a su sitio normal.
-    list = list.slice().sort((a, b) => {
-        const awakenA = canCharacterAwaken(a) ? 1 : 0;
-        const awakenB = canCharacterAwaken(b) ? 1 : 0;
-        if (awakenA !== awakenB) return awakenB - awakenA;
+    // Delante quien puede despertar ahora mismo; luego el orden elegido.
+    return list.sort((a, b) => {
+        const ownedDiff = Number(isCharacterUnlocked(b)) - Number(isCharacterUnlocked(a));
+        if (ownedDiff) return ownedDiff;
+        const awakenDiff = Number(canCharacterAwaken(b)) - Number(canCharacterAwaken(a));
+        if (awakenDiff) return awakenDiff;
 
         if (sortBy === "level") {
-            return getCharacterLevel(b.id) - getCharacterLevel(a.id);
+            const diff = getCharacterLevel(b.id) - getCharacterLevel(a.id);
+            if (diff) return diff;
         }
         if (sortBy === "rarity") {
-            return b.rarity - a.rarity;
+            const diff = b.rarity - a.rarity;
+            if (diff) return diff;
         }
         return a.name.localeCompare(b.name);
     });
-
-    return list;
 }
 
 function renderCollectionGrid() {
@@ -131,7 +135,7 @@ function renderCollectionGrid() {
     const counter = document.getElementById("collection-counter");
     if (!grid) return;
 
-    counter.textContent = `${getUnlockedCharacters().length} / ${TOTAL_ROSTER_SIZE}`;
+    counter.textContent = `${getUnlockedCharacters().length} / ${TOTAL_ROSTER_SIZE} conseguidos`;
 
     const list = getFilteredSortedCollection();
     grid.innerHTML = "";
@@ -142,13 +146,16 @@ function renderCollectionGrid() {
     }
 
     list.forEach((character) => {
+        const owned = isCharacterUnlocked(character);
+        const inQuinteto = owned && isInQuinteto(character.id);
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "player-card";
+        card.className = "player-card" + (owned ? "" : " is-locked");
         card.setAttribute("data-character-id", character.id);
-        card.innerHTML = buildPlayerCardMarkup(character);
-        attachLongPressPreview(card, character);
-        const canAddToQuinteto = !editMode && !isInQuinteto(character.id);
+        card.innerHTML = buildPlayerCardMarkup(character)
+            + (inQuinteto ? '<span class="quinteto-tag">Quinteto</span>' : "");
+        if (owned) attachLongPressPreview(card, character);
+        const canAddToQuinteto = owned && !editMode && !inQuinteto;
         card.addEventListener("click", () => {
             navigateToPlayerDetail(character.id, canAddToQuinteto ? {
                 actionLabel: "Añadir al Quinteto",
@@ -158,6 +165,27 @@ function renderCollectionGrid() {
         });
         grid.appendChild(card);
     });
+}
+
+// Pestañas Colección / Quinteto / Entrenados. Se recuerda la elegida
+// mientras dure la sesión, para volver a ella desde la ficha.
+const TEAM_TAB_KEY = "bl_team_tab";
+
+function showTeamTab(tab) {
+    document.querySelectorAll("[data-team-tab]").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.teamTab === tab);
+    });
+    document.querySelectorAll("[data-team-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.teamPanel !== tab;
+    });
+    sessionStorage.setItem(TEAM_TAB_KEY, tab);
+}
+
+function initTeamTabs() {
+    document.querySelectorAll("[data-team-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => showTeamTab(btn.dataset.teamTab));
+    });
+    showTeamTab(sessionStorage.getItem(TEAM_TAB_KEY) || "coleccion");
 }
 
 // Los 4 objetos siempre están "puestos", a nivel = nivel base del
@@ -391,7 +419,7 @@ function initFilters() {
     const sortEl = document.getElementById("collection-sort");
     if (sortEl) sortEl.value = getSavedCollectionSort();
 
-    ["collection-search", "collection-position-filter", "collection-team-filter", "collection-sort"].forEach((id) => {
+    ["collection-search", "collection-position-filter", "collection-team-filter", "collection-rarity-filter", "collection-owned-filter", "collection-sort"].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener("input", renderCollectionGrid);
@@ -414,6 +442,7 @@ function restorePlayerDetailReturnContext() {
     if (!context) return;
 
     if (context.editMode) {
+        showTeamTab("quinteto");
         editMode = true;
         pendingQuinteto = context.pendingQuinteto;
     }
@@ -434,6 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initSlotPicker();
     initQuintetoEdit();
     initFilters();
+    initTeamTabs();
     renderAll();
 });
 

@@ -75,7 +75,7 @@ body{
 
 .team-hero{
     position:relative;
-    height:260px;
+    height:170px;
     display:flex;
     flex-direction:column;
     justify-content:space-between;
@@ -801,3 +801,91 @@ body{
     color:#3a4260;
 }
 
+
+/* Pestañas Colección / Quinteto / Entrenados */
+
+.team-tabs{
+    display:flex;
+    gap:8px;
+    padding-bottom:12px;
+}
+
+.team-tabs-btn{
+    flex:1;
+    padding:10px 6px;
+    border-radius:999px;
+    border:1px solid rgba(127,168,255,0.45);
+    background:rgba(10,15,28,0.8);
+    color:#c3cbe0;
+    font-size:13px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.team-tabs-btn.is-active{
+    background:#3b82f6;
+    border-color:#7fa8ff;
+    color:#fff;
+}
+
+[data-team-panel][hidden]{
+    display:none;
+}
+
+#team-screen .team-filters{
+    flex-wrap:wrap;
+}
+
+#team-screen .team-search-wrap{
+    flex:1 1 100%;
+}
+
+#team-screen .team-select{
+    flex:1 1 30%;
+    min-width:0;
+}
+
+/* Jugadores bloqueados y marca de Quinteto */
+
+.player-card.is-locked .player-card-thumb img{
+    filter:grayscale(1) brightness(0.35);
+}
+
+.player-card.is-locked{
+    opacity:0.85;
+}
+
+.player-card-lock{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    font-size:22px;
+    z-index:2;
+}
+
+.quinteto-tag{
+    position:absolute;
+    top:4px;
+    left:4px;
+    background:#3b82f6;
+    color:#fff;
+    font-size:8px;
+    font-weight:800;
+    padding:2px 5px;
+    border-radius:5px;
+    z-index:3;
+}
+
+.trained-empty{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    text-align:center;
+    padding:28px 16px;
+    border:2px dashed #2c3a5c;
+    border-radius:14px;
+    color:#9aa6c3;
+    font-size:13px;
+    line-height:1.4;
+}

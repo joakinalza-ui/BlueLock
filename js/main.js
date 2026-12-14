@@ -542,12 +542,53 @@ function isInQuinteto(characterId) {
     return getQuinteto().includes(characterId);
 }
 
-// El nivel pertenece al SLOT (posición 1-5 del Quinteto), no al
-// personaje: quien ocupe un slot usa y muestra el nivel de ESE slot
-// mientras lo ocupe, y al salir no se lleva nada — el siguiente en
-// entrar hereda el nivel ya presente en el slot. Todos los slots
-// empiezan en nivel 1, existan o no huecos ocupados todavía.
+// Cada jugador tiene su PROPIO nivel (como en Blue Lock PWC): sube con
+// Monedas y lo conserva esté o no en el Quinteto. El tope depende de su
+// rareza y de su Despertar (ver getLevelCap).
+const CHARACTER_LEVELS_KEY = "bl_character_levels";
+
+function getCharacterLevels() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(CHARACTER_LEVELS_KEY));
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function getCharacterLevel(characterId) {
+    return getCharacterLevels()[characterId] || 1;
+}
+
+function setCharacterLevel(characterId, level) {
+    const levels = getCharacterLevels();
+    const previousLevel = levels[characterId] || 1;
+    levels[characterId] = level;
+    localStorage.setItem(CHARACTER_LEVELS_KEY, JSON.stringify(levels));
+    // Misión diaria "Sube de nivel a 1 jugador".
+    if (level > previousLevel) {
+        setMissionProgress("levelUp", 1);
+    }
+}
+
+// Nivel base del equipo: el nivel más bajo entre los jugadores que hay
+// en el Quinteto (los huecos vacíos no cuentan; sin nadie, 1). Marca el
+// nivel del Equipamiento.
+function getQuintetoBaseLevel() {
+    const levels = getQuinteto().filter(Boolean).map((id) => getCharacterLevel(id));
+    return levels.length ? Math.min(...levels) : 1;
+}
+
+// -------------------------------------------------------------------
+// Migración (una sola vez) desde el sistema antiguo, donde el nivel era
+// del PUESTO del Quinteto y los duplicados daban "Esencias". Nadie pierde
+// nada: cada jugador conserva el nivel que estaba usando y las Esencias
+// guardadas pasan a Piezas valiendo la misma fracción de un Despertar
+// completo que valían antes.
+// -------------------------------------------------------------------
 const QUINTETO_SLOT_LEVELS_KEY = "bl_quinteto_slot_levels";
+const COLLECTION_VERSION_KEY = "bl_collection_v2";
+const OLD_ESSENCE_TOTAL_BY_RARITY = { 1: 66, 2: 58, 3: 12 };
 
 function getQuintetoSlotLevels() {
     let stored;
@@ -566,44 +607,39 @@ function getQuintetoSlotLevels() {
     return normalized;
 }
 
-function getSlotLevel(slotIndex) {
-    return getQuintetoSlotLevels()[slotIndex];
+function migrateCollection() {
+    // Sin los datos de personajes (p. ej. la Home) se deja para la
+    // siguiente página que sí los tenga.
+    if (typeof CHARACTERS_DATA === "undefined") return;
+    if (localStorage.getItem(COLLECTION_VERSION_KEY)) return;
+
+    const quinteto = getQuinteto();
+    const slotLevels = getQuintetoSlotLevels();
+    const baseLevel = Math.min(...slotLevels);
+    const levels = getCharacterLevels();
+    CHARACTERS_DATA.forEach((character) => {
+        if (!isCharacterUnlocked(character)) return;
+        const slot = quinteto.indexOf(character.id);
+        const level = slot !== -1 ? slotLevels[slot] : baseLevel;
+        if (level > 1) levels[character.id] = level;
+    });
+    localStorage.setItem(CHARACTER_LEVELS_KEY, JSON.stringify(levels));
+
+    const pieces = getEssences();
+    Object.keys(pieces).forEach((id) => {
+        const character = CHARACTERS_DATA.find((c) => c.id === id);
+        if (!character) return;
+        const newTotal = AWAKENING_COST_BY_RARITY[character.rarity].reduce((a, b) => a + b, 0);
+        pieces[id] = Math.ceil((pieces[id] * newTotal) / OLD_ESSENCE_TOTAL_BY_RARITY[character.rarity]);
+    });
+    localStorage.setItem(ESSENCES_KEY, JSON.stringify(pieces));
+    const wildcards = getExchangeEssence();
+    if (wildcards) localStorage.setItem(EXCHANGE_ESSENCE_KEY, String(wildcards * 3));
+
+    localStorage.setItem(COLLECTION_VERSION_KEY, "1");
 }
 
-function setSlotLevel(slotIndex, level) {
-    const levels = getQuintetoSlotLevels();
-    const previousLevel = levels[slotIndex];
-    levels[slotIndex] = level;
-    localStorage.setItem(QUINTETO_SLOT_LEVELS_KEY, JSON.stringify(levels));
-
-    // Progreso de la misión diaria "Sube de nivel a 1 jugador": se
-    // engancha aquí (el único sitio del código que de verdad sube un
-    // nivel) para que cualquier futuro sistema de entrenamiento que
-    // llame a setSlotLevel la complete solo, sin tocar este archivo otra vez.
-    if (level > previousLevel) {
-        setMissionProgress("levelUp", 1);
-    }
-}
-
-// Nivel base del equipo: el más bajo de los 5 slots (existan o no
-// huecos ocupados en ellos ahora mismo).
-function getQuintetoBaseLevel() {
-    return Math.min(...getQuintetoSlotLevels());
-}
-
-// Ningún slot puede quedar más de QUINTETO_LEVEL_GAP_MAX niveles por
-// encima del slot más bajo de los 5 — obliga a nivelar parejo antes de
-// poder seguir subiendo al que va más adelantado.
-const QUINTETO_LEVEL_GAP_MAX = 10;
-
-// Nivel efectivo de un personaje: si ocupa un slot del Quinteto ahora
-// mismo, el nivel de ESE slot; si no, el nivel base del equipo (el
-// slot más bajo de los 5), igual que ya se mostraba antes.
-function getCharacterLevel(characterId) {
-    const slotIndex = getQuinteto().indexOf(characterId);
-    if (slotIndex !== -1) return getSlotLevel(slotIndex);
-    return getQuintetoBaseLevel();
-}
+document.addEventListener("DOMContentLoaded", migrateCollection);
 
 // Poder de un personaje en su nivel actual: interpolación lineal entre
 // la suma de sus 4 stats en nivel 1 (statsLevel1) y en nivel 100
@@ -629,9 +665,9 @@ function getAwakeningStatBonus(awakeningLevel) {
     return level * AWAKENING_STAT_BONUS_PER_LEVEL;
 }
 const AWAKENING_COST_BY_RARITY = {
-    1: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15],
-    2: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12],
-    3: [1, 1, 1, 1, 1, 1, 1, 1, 2, 3],
+    1: [2, 3, 4, 5, 7, 10, 12, 15, 17, 19],
+    2: [3, 4, 5, 7, 11, 17, 23, 31, 38, 45],
+    3: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
 };
 const AWAKENING_KEY = "bl_character_awakening";
 
@@ -771,7 +807,10 @@ function spendExchangeEssence(amount) {
     return true;
 }
 
-const ESSENCE_VALUE_BY_RARITY = { 1: 1, 2: 5, 3: 50 };
+// Piezas que da un personaje cada vez que sale en el gacha (también la
+// primera), según su rareza. Las claves internas siguen llamándose
+// "essence" para no perder las partidas ya guardadas.
+const ESSENCE_VALUE_BY_RARITY = { 1: 1, 2: 2, 3: 25 };
 
 function getEssenceValueForRarity(rarity) {
     return ESSENCE_VALUE_BY_RARITY[rarity] || 0;
@@ -793,7 +832,7 @@ function sweepLeftoverEssenceIfMaxed(character) {
     const leftover = getEssenceBalance(character.id);
     if (leftover <= 0) return;
     if (!spendEssence(character.id, leftover)) return;
-    addExchangeEssence(leftover * getEssenceValueForRarity(character.rarity));
+    addExchangeEssence(leftover);
 }
 
 // Mapa de Fichajes: 6 personajes exclusivos (gachaExcluded:true en
@@ -811,6 +850,7 @@ const TRANSFER_NODES = [
 ];
 const TRANSFER_NODE_MATCHES = 11;
 const TRANSFER_WIN_DIAMONDS = 50;
+const TRANSFER_WIN_COINS = 1000;
 const TRANSFER_PROGRESS_KEY = "bl_transfer_progress";
 
 function getAllTransferProgress() {
@@ -985,6 +1025,7 @@ function applyTransferMatchWin(characterId) {
     const matchNumber = wins + 1;
     setTransferProgress(characterId, matchNumber);
     setDiamonds(getDiamonds() + TRANSFER_WIN_DIAMONDS);
+    setEgoFuel(getEgoFuel() + TRANSFER_WIN_COINS);
 
     let unlocked = false;
     let essenceGained = 0;
@@ -1002,6 +1043,7 @@ function applyTransferMatchWin(characterId) {
         unlocked,
         essenceGained,
         diamondsGained: TRANSFER_WIN_DIAMONDS,
+        coinsGained: TRANSFER_WIN_COINS,
         nodeCompleted: matchNumber === TRANSFER_NODE_MATCHES,
     };
 }
@@ -1037,6 +1079,7 @@ const CHALLENGE_MAPS = [
 const CHALLENGE_MATCHES_PER_MAP = 50;
 const CHALLENGE_MATCHES_PER_BLOCK = 5;
 const CHALLENGE_WIN_DIAMONDS = 200;
+const CHALLENGE_WIN_COINS = 2000;
 const CHALLENGE_RIVAL_LEVEL_START = 1;
 const CHALLENGE_RIVAL_LEVEL_END = 200;
 // 10 bloques de 5 (50 / 5) — Despertar del rival, bajado ~30% (antes
@@ -1337,11 +1380,13 @@ function applyChallengeMatchWin(mapKey, matchNumber) {
     setChallengeProgress(mapKey, matchNumber);
     setDiamonds(getDiamonds() + CHALLENGE_WIN_DIAMONDS);
     addGachaTickets(1);
+    setEgoFuel(getEgoFuel() + CHALLENGE_WIN_COINS);
 
     return {
         matchNumber,
         diamondsGained: CHALLENGE_WIN_DIAMONDS,
         ticketsGained: 1,
+        coinsGained: CHALLENGE_WIN_COINS,
         mapCompleted: matchNumber === CHALLENGE_MATCHES_PER_MAP,
     };
 }
@@ -2304,21 +2349,29 @@ function getLevelUpCost(level) {
     return level * 10;
 }
 
-// Un personaje puede subir de Nivel solo si está en el Quinteto (el
-// nivel pertenece al slot, ver getCharacterLevel), no se pasaría del
-// tope de diferencia con el slot más bajo, y le llega el Combustible
-// de Ego para el siguiente nivel.
+// Tope de nivel: depende de la rareza y sube con cada Despertar hasta
+// LEVEL_MAX (★1 60→200, ★2 80→200, ★3 100→200).
+const LEVEL_CAP_BASE = { 1: 60, 2: 80, 3: 100 };
+const LEVEL_CAP_PER_AWAKENING = { 1: 14, 2: 12, 3: 10 };
+
+function getLevelCap(character, awakening) {
+    const level = awakening === undefined ? getCharacterAwakening(character.id) : awakening;
+    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE[character.rarity] + level * LEVEL_CAP_PER_AWAKENING[character.rarity]);
+}
+
+// Puede subir de Nivel cualquier jugador conseguido que no esté en su
+// tope y para el que lleguen las Monedas.
 function canCharacterLevelUp(character) {
-    if (!isInQuinteto(character.id)) return false;
+    if (!isCharacterUnlocked(character)) return false;
     const level = getCharacterLevel(character.id);
-    if (level >= LEVEL_MAX) return false;
-    if (level - getQuintetoBaseLevel() >= QUINTETO_LEVEL_GAP_MAX) return false;
+    if (level >= getLevelCap(character)) return false;
     return getEgoFuel() >= getLevelUpCost(level);
 }
 
 // El Despertar no depende del Quinteto — cualquier personaje puede
 // subirlo si le llegan las Esencias suyas.
 function canCharacterAwaken(character) {
+    if (!isCharacterUnlocked(character)) return false;
     const cost = getAwakeningCost(character.rarity, getCharacterAwakening(character.id));
     if (cost === null) return false;
     return getEssenceBalance(character.id) >= cost;
@@ -2327,7 +2380,7 @@ function canCharacterAwaken(character) {
 // Aviso combinado para las cartas del roster: si cualquiera de las dos
 // mejoras está disponible ahora mismo, se muestra el badge.
 function hasCharacterUpgradeAvailable(character) {
-    return canCharacterLevelUp(character) || canCharacterAwaken(character);
+    return canCharacterAwaken(character) || (isInQuinteto(character.id) && canCharacterLevelUp(character));
 }
 
 // Sala de Entrenamiento: genera Combustible de Ego pasivamente a un
@@ -2846,6 +2899,10 @@ function initHomeDiamondDisplay() {
 // misiones de evento que poner ahí.
 // ===================================================================
 
+// Monedas extra que acompañan a cada misión reclamada.
+const DAILY_MISSION_COINS = 1000;
+const NORMAL_MISSION_COINS = 2000;
+
 const MISSIONS_RESET_DATE_KEY = "bl_missions_reset_date";
 const MISSIONS_PROGRESS_KEY = "bl_missions_progress";
 const MISSIONS_CLAIMED_KEY = "bl_missions_claimed";
@@ -2915,6 +2972,7 @@ function claimDailyMission(missionId) {
     claimed[missionId] = true;
     localStorage.setItem(MISSIONS_CLAIMED_KEY, JSON.stringify(claimed));
     setDiamonds(getDiamonds() + mission.reward);
+    setEgoFuel(getEgoFuel() + DAILY_MISSION_COINS);
     return true;
 }
 
@@ -3067,6 +3125,7 @@ function claimNormalMission(missionId) {
     claimed[missionId] = true;
     localStorage.setItem(NORMAL_MISSIONS_CLAIMED_KEY, JSON.stringify(claimed));
     setDiamonds(getDiamonds() + mission.reward);
+    setEgoFuel(getEgoFuel() + NORMAL_MISSION_COINS);
     return true;
 }
 
@@ -3096,7 +3155,7 @@ function buildMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward} · 💰${DAILY_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>
@@ -3123,7 +3182,7 @@ function buildNormalMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/diamond-icon.webp")}" alt=""></span>${mission.reward} · 💰${NORMAL_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>

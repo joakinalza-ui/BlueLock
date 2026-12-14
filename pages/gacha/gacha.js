@@ -5,13 +5,6 @@ const PLACEHOLDER_PORTRAIT = "assets/characters/portraits/placeholder.webp";
 const GACHA_RARITY_WEIGHTS = { 1: 75, 2: 22, 3: 3 };
 const GACHA_COST_X1 = 150;
 const GACHA_COST_X10 = 1500;
-// Esencias recibidas al sacar en una tirada (x1/x10) un personaje que
-// ya estaba desbloqueado: siempre 1 fija, sin importar su rareza (esto
-// es distinto de las Esencias variables por rareza que da el Mapa de
-// Fichajes en victorias 2ª-11ª — esa tabla no cambia). No se usa si ese
-// personaje ya está en Despertar máximo -- ver resolvePullResult.
-const GACHA_PULL_DUPLICATE_ESSENCE = 1;
-
 const GACHA_BANNER_NAME = "Convocatoria: Selección Blue Lock";
 // Canje de Tickets de Gacha: 1 ticket cubre una tirada x1 gratis, 10
 // tickets cubren una tirada x10 gratis — ambas opciones coexisten, se
@@ -83,18 +76,22 @@ function resolvePullResult(rarity) {
     const featured = getFeaturedCharacter();
     if (rarity === 3 && featured && Math.random() < GACHA_FEATURED_SHARE) character = featured;
 
-    const wasUnlocked = isCharacterUnlocked(character);
-    if (wasUnlocked) {
-        if (getCharacterAwakening(character.id) >= AWAKENING_MAX) {
-            const exchangeEssenceGained = getEssenceValueForRarity(character.rarity);
-            addExchangeEssence(exchangeEssenceGained);
-            return { character, isNew: false, essenceGained: 0, exchangeEssenceGained };
-        }
-        addEssence(character.id, GACHA_PULL_DUPLICATE_ESSENCE);
-        return { character, isNew: false, essenceGained: GACHA_PULL_DUPLICATE_ESSENCE, exchangeEssenceGained: 0 };
+    return grantCharacterCopy(character);
+}
+
+// Entrega una copia de un personaje: si es nuevo lo desbloquea, y en
+// cualquier caso da sus piezas (★3 25, ★2 2, ★1 1). Con el Despertar ya
+// al máximo, esas piezas pasan a ser piezas comodín.
+function grantCharacterCopy(character) {
+    const isNew = !isCharacterUnlocked(character);
+    if (isNew) unlockCharacter(character.id);
+    const pieces = getEssenceValueForRarity(character.rarity);
+    if (getCharacterAwakening(character.id) >= AWAKENING_MAX) {
+        addExchangeEssence(pieces);
+        return { character, isNew, essenceGained: 0, exchangeEssenceGained: pieces };
     }
-    unlockCharacter(character.id);
-    return { character, isNew: true, essenceGained: 0, exchangeEssenceGained: 0 };
+    addEssence(character.id, pieces);
+    return { character, isNew, essenceGained: pieces, exchangeEssenceGained: 0 };
 }
 
 // Una tirada normal: elige rareza respetando el pity y resuelve el
@@ -254,8 +251,8 @@ function buildResultCardMarkup(result) {
     const badge = result.isNew
         ? '<span class="result-card-badge badge-new">¡NUEVO!</span>'
         : result.exchangeEssenceGained
-            ? `<span class="result-card-badge badge-exchange">+${result.exchangeEssenceGained} Interc.</span>`
-            : `<span class="result-card-badge badge-essence">+${result.essenceGained} Esen.</span>`;
+            ? `<span class="result-card-badge badge-exchange">+${result.exchangeEssenceGained} comodín</span>`
+            : `<span class="result-card-badge badge-essence">+${result.essenceGained} 🧩</span>`;
     return `
         <span class="result-card-thumb">
             <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
@@ -498,21 +495,15 @@ function handlePointsShopRedeem(characterId) {
     const character = CHARACTERS_DATA.find((c) => c.id === characterId);
     if (!character) return;
 
-    const wasUnlocked = isCharacterUnlocked(character);
     if (!spendRecruitPoints(RECRUIT_POINTS_REDEEM_COST)) return;
 
-    if (wasUnlocked) {
-        if (getCharacterAwakening(character.id) >= AWAKENING_MAX) {
-            const exchangeEssenceGained = getEssenceValueForRarity(character.rarity);
-            addExchangeEssence(exchangeEssenceGained);
-            showPointsShopToast(`+${exchangeEssenceGained} Esencia de Intercambio`);
-        } else {
-            addEssence(character.id, GACHA_PULL_DUPLICATE_ESSENCE);
-            showPointsShopToast(`+${GACHA_PULL_DUPLICATE_ESSENCE} Esencias de ${character.name}`);
-        }
-    } else {
-        unlockCharacter(character.id);
+    const result = grantCharacterCopy(character);
+    if (result.isNew) {
         showPointsShopToast(`¡${character.name} desbloqueado!`);
+    } else if (result.exchangeEssenceGained) {
+        showPointsShopToast(`+${result.exchangeEssenceGained} piezas comodín`);
+    } else {
+        showPointsShopToast(`+${result.essenceGained} piezas de ${character.name}`);
     }
 
     renderPointsShop();
@@ -570,8 +561,8 @@ function buildExchangeShopRowMarkup(character, balance) {
                 <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}">
             </span>
             <span class="essence-shop-row-name">${character.name}${" · " + buildStars(character.rarity)}</span>
-            <span class="essence-shop-row-essence">✨ ${getEssenceBalance(character.id).toLocaleString("es-ES")}</span>
-            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${canGive ? "" : "disabled"}>+1 Esencia</button>
+            <span class="essence-shop-row-essence">🧩 ${getEssenceBalance(character.id).toLocaleString("es-ES")}</span>
+            <button class="essence-shop-give-btn" type="button" data-target="${character.id}" ${canGive ? "" : "disabled"}>+${Math.max(1, Math.min(EXCHANGE_SHOP_GIVE_STEP, balance))}</button>
         </div>
     `;
 }
@@ -591,14 +582,15 @@ function renderExchangeShop() {
 // varios personajes y quede claro en todo momento cuánto se ha dado a
 // cada uno -- antes un solo toque vaciaba todo el saldo en un único
 // personaje sin posibilidad de repartir.
-const EXCHANGE_SHOP_GIVE_STEP = 1;
+const EXCHANGE_SHOP_GIVE_STEP = 10;
 
 function handleExchangeShopGive(targetId) {
     const targetChar = CHARACTERS_DATA.find((c) => c.id === targetId);
     if (!targetChar) return;
-    if (!spendExchangeEssence(EXCHANGE_SHOP_GIVE_STEP)) return;
-    addEssence(targetId, EXCHANGE_SHOP_GIVE_STEP);
-    showExchangeShopToast(`+${EXCHANGE_SHOP_GIVE_STEP} Esencia para ${targetChar.name}`);
+    const amount = Math.min(EXCHANGE_SHOP_GIVE_STEP, getExchangeEssence());
+    if (amount <= 0 || !spendExchangeEssence(amount)) return;
+    addEssence(targetId, amount);
+    showExchangeShopToast(`+${amount} piezas para ${targetChar.name}`);
     renderExchangeShop();
     updateExchangeShopButtonCount();
 }

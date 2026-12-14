@@ -21,7 +21,9 @@ function renderHero() {
     document.getElementById("player-element").textContent = `${elementIcon} ${character.element}`;
     document.getElementById("player-element").setAttribute("data-el", character.element);
 
-    document.getElementById("player-level").textContent = `Nv. ${getCharacterLevel(character.id)}`;
+    document.getElementById("player-level").textContent = isCharacterUnlocked(character)
+        ? `Nv. ${getCharacterLevel(character.id)} / ${getLevelCap(character)}`
+        : "Bloqueado";
 
     document.getElementById("player-team").textContent = character.equipoOriginal
         ? `Equipo ${character.equipoOriginal}`
@@ -36,36 +38,49 @@ function renderPassives() {
     document.getElementById("player-passives").innerHTML = buildPassivesListMarkup(character);
 }
 
-// A diferencia de Subir de Nivel, el Despertar no depende de estar en
-// el Quinteto — es una mejora permanente del personaje, siempre
-// disponible. Gasta Esencias del propio personaje (las que ya da el
-// gacha al sacar un duplicado suyo), no Combustible de Ego.
+// Todo lo que cambia al subir de nivel o despertar.
+function refreshPlayer() {
+    renderHero();
+    renderStats();
+    renderPassives();
+    renderTechniques();
+    renderLevelUpSection();
+    renderAwakeningSection();
+    fitPlayerScreenToViewport();
+}
+
+// Despertar: se paga con las piezas del propio personaje (las da el
+// gacha cada vez que sale) y sube su tope de nivel y sus estadísticas.
 function renderAwakeningSection() {
-    // Si ya está al máximo y le quedó Esencia propia sin gastar, se
-    // convierte sola a Esencia de Intercambio antes de pintar nada --
-    // así la Ficha nunca muestra un sobrante que ya no sirve de nada.
+    const section = document.getElementById("player-awakening-section");
+    section.hidden = !isCharacterUnlocked(character);
+    if (section.hidden) return;
+
+    // Si ya está al máximo y le quedaron piezas sin gastar, pasan a ser
+    // piezas comodín antes de pintar nada.
     sweepLeftoverEssenceIfMaxed(character);
 
     const awakening = getCharacterAwakening(character.id);
-    const essences = getEssenceBalance(character.id);
+    const pieces = getEssenceBalance(character.id);
     const btn = document.getElementById("player-awakening-btn");
 
     document.getElementById("player-awakening-current").textContent = `Despertar ${awakening} / ${AWAKENING_MAX}`;
-    document.getElementById("player-awakening-essences").textContent = `✨ ${essences.toLocaleString("es-ES")} disponibles`;
+    document.getElementById("player-awakening-essences").textContent = `🧩 ${pieces} piezas`;
 
     const cost = getAwakeningCost(character.rarity, awakening);
     if (cost === null) {
         document.getElementById("player-awakening-cost").textContent = "";
-        btn.textContent = "Despertar Máximo";
+        btn.textContent = "Despertar máximo";
         btn.disabled = true;
         btn.onclick = null;
         return;
     }
 
-    document.getElementById("player-awakening-cost").textContent = `Coste: ✨ ${cost}`;
+    document.getElementById("player-awakening-cost").textContent =
+        `Coste: 🧩 ${cost} · Tope de nivel ${getLevelCap(character, awakening)} → ${getLevelCap(character, awakening + 1)}`;
 
-    if (essences < cost) {
-        btn.textContent = `Faltan ✨ ${cost - essences}`;
+    if (pieces < cost) {
+        btn.textContent = `Faltan 🧩 ${cost - pieces}`;
         btn.disabled = true;
         btn.onclick = null;
         return;
@@ -76,10 +91,7 @@ function renderAwakeningSection() {
     btn.onclick = () => {
         if (!spendEssence(character.id, cost)) return;
         setCharacterAwakening(character.id, awakening + 1);
-        renderHero();
-        renderStats();
-        renderPassives();
-        renderAwakeningSection();
+        refreshPlayer();
     };
 }
 
@@ -93,68 +105,78 @@ function renderTechniques() {
     }
 }
 
-// Solo visible si el personaje está actualmente en el Quinteto
-// Principal — oculta del todo (no deshabilitada) en caso contrario.
+// Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
+function getAffordableLevels(level, cap, coins) {
+    let levels = 0;
+    let cost = 0;
+    while (level + levels < cap && cost + getLevelUpCost(level + levels) <= coins) {
+        cost += getLevelUpCost(level + levels);
+        levels++;
+    }
+    return { levels, cost };
+}
+
+function levelUpBy(levels, cost) {
+    if (!levels || !spendEgoFuel(cost)) return;
+    setCharacterLevel(character.id, getCharacterLevel(character.id) + levels);
+    // Misión Normal "Sube de nivel X veces": cuenta cada nivel.
+    for (let i = 0; i < levels; i++) incrementLifetimeLevelUps();
+    refreshPlayer();
+}
+
+// Cualquier jugador conseguido puede subir, hasta su tope.
 function renderLevelUpSection() {
     const section = document.getElementById("player-levelup-section");
-    const inQuinteto = isInQuinteto(character.id);
-    section.hidden = !inQuinteto;
-    if (!inQuinteto) return;
+    section.hidden = !isCharacterUnlocked(character);
+    if (section.hidden) return;
 
     const level = getCharacterLevel(character.id);
-    const fuel = getEgoFuel();
+    const cap = getLevelCap(character);
+    const coins = getEgoFuel();
     const btn = document.getElementById("player-levelup-btn");
+    const maxBtn = document.getElementById("player-levelup-max-btn");
 
-    document.getElementById("player-levelup-current").textContent = `Nv. ${level} / ${LEVEL_MAX}`;
-    document.getElementById("player-levelup-fuel").textContent = `🔥 ${fuel.toLocaleString("es-ES")} disponible`;
+    document.getElementById("player-levelup-current").textContent = `Nv. ${level} / ${cap}`;
+    document.getElementById("player-levelup-fuel").textContent = `💰 ${coins.toLocaleString("es-ES")} monedas`;
 
-    if (level >= LEVEL_MAX) {
-        document.getElementById("player-levelup-cost").textContent = "";
-        btn.textContent = "Nivel Máximo";
+    if (level >= cap) {
+        document.getElementById("player-levelup-cost").textContent =
+            cap >= LEVEL_MAX ? "" : "Despiértalo para subir el tope.";
+        btn.textContent = cap >= LEVEL_MAX ? "Nivel máximo" : "Tope alcanzado";
         btn.disabled = true;
         btn.onclick = null;
-        return;
-    }
-
-    // Ningún slot puede quedar más de QUINTETO_LEVEL_GAP_MAX niveles por
-    // encima del slot más bajo de los 5 — se recalcula aquí mismo cada
-    // render, así que subir el más bajo puede desbloquear este botón de
-    // nuevo sin tener que hacer nada más.
-    if (level - getQuintetoBaseLevel() >= QUINTETO_LEVEL_GAP_MAX) {
-        document.getElementById("player-levelup-cost").textContent = "";
-        btn.textContent = `Primero sube de nivel a tus jugadores más bajos (diferencia máxima: ${QUINTETO_LEVEL_GAP_MAX} niveles)`;
-        btn.disabled = true;
-        btn.onclick = null;
+        maxBtn.hidden = true;
         return;
     }
 
     const cost = getLevelUpCost(level);
-    document.getElementById("player-levelup-cost").textContent = `Coste: 🔥 ${cost.toLocaleString("es-ES")}`;
+    document.getElementById("player-levelup-cost").textContent = `Coste: 💰 ${cost.toLocaleString("es-ES")}`;
 
-    if (fuel < cost) {
-        btn.textContent = `Faltan 🔥 ${(cost - fuel).toLocaleString("es-ES")}`;
+    if (coins < cost) {
+        btn.textContent = `Faltan 💰 ${(cost - coins).toLocaleString("es-ES")}`;
         btn.disabled = true;
         btn.onclick = null;
+        maxBtn.hidden = true;
         return;
     }
 
-    btn.textContent = "Subir de Nivel";
+    btn.textContent = "Subir 1 nivel";
     btn.disabled = false;
-    btn.onclick = () => {
-        if (!spendEgoFuel(cost)) return;
-        const slotIndex = getQuinteto().indexOf(character.id);
-        setSlotLevel(slotIndex, Math.min(LEVEL_MAX, level + 1));
-        // Misión Normal "Sube de nivel X veces": contador permanente.
-        incrementLifetimeLevelUps();
-        renderHero();
-        renderStats();
-        // Por si algún día una pasiva o técnica depende del nivel (hitos
-        // cada 10 para comunes, 40/60 para técnicas) — hoy no cambia nada
-        // visualmente, pero así queda al día en cuanto lo esté.
-        renderPassives();
-        renderTechniques();
-        renderLevelUpSection();
-    };
+    btn.onclick = () => levelUpBy(1, cost);
+
+    const max = getAffordableLevels(level, cap, coins);
+    maxBtn.hidden = max.levels < 2;
+    maxBtn.textContent = `Subir ${max.levels} (💰 ${max.cost.toLocaleString("es-ES")})`;
+    maxBtn.onclick = () => levelUpBy(max.levels, max.cost);
+}
+
+function renderLockedSection() {
+    const section = document.getElementById("player-locked-section");
+    section.hidden = isCharacterUnlocked(character);
+    if (section.hidden) return;
+    document.getElementById("player-locked-how").textContent = character.gachaExcluded
+        ? "Consíguelo en el Mapa de Fichajes."
+        : "Consíguelo en el Gacha.";
 }
 
 function initTabs() {
@@ -227,6 +249,12 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAwakeningSection();
     renderTechniques();
     renderLevelUpSection();
+    renderLockedSection();
+    // Un jugador bloqueado no puede equipar técnicas.
+    if (!isCharacterUnlocked(character)) {
+        const freeSlot = document.querySelector('[data-technique-slot="free"]');
+        if (freeSlot) freeSlot.disabled = true;
+    }
     initTabs();
     initActionButton();
     initBackButton();

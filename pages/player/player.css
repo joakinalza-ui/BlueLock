@@ -469,3 +469,31 @@ body{
     font-size:14px;
     cursor:pointer;
 }
+
+.player-levelup-buttons{
+    display:flex;
+    gap:8px;
+}
+
+.player-levelup-buttons .player-levelup-btn{
+    flex:1;
+}
+
+.player-levelup-btn[hidden]{
+    display:none;
+}
+
+.player-locked-box{
+    text-align:center;
+}
+
+.player-locked-title{
+    font-weight:800;
+    margin-bottom:4px;
+}
+
+#player-locked-section[hidden],
+#player-levelup-section[hidden],
+#player-awakening-section[hidden]{
+    display:none;
+}

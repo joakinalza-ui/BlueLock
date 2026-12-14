@@ -113,7 +113,7 @@ function initDebugGrantCurrency() {
     btn.addEventListener("click", () => {
         setDiamonds(getDiamonds() + DEBUG_CURRENCY_GRANT_AMOUNT);
         setEgoFuel(getEgoFuel() + DEBUG_CURRENCY_GRANT_AMOUNT);
-        alert(`+${DEBUG_CURRENCY_GRANT_AMOUNT.toLocaleString("es-ES")} Diamantes y +${DEBUG_CURRENCY_GRANT_AMOUNT.toLocaleString("es-ES")} Combustible de Ego añadidos.`);
+        alert(`+${DEBUG_CURRENCY_GRANT_AMOUNT.toLocaleString("es-ES")} Diamantes y +${DEBUG_CURRENCY_GRANT_AMOUNT.toLocaleString("es-ES")} Monedas añadidos.`);
     });
 }
 

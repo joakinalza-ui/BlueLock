@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
-    <link rel="stylesheet" href="player.css">
+    <link rel="stylesheet" href="player.css?v=2">
 </head>
 <body>
 
@@ -52,18 +52,27 @@
                 <div class="pd-section-title">Estadísticas</div>
                 <div class="pd-stats" id="player-stats"></div>
             </div>
+            <div class="player-section" id="player-locked-section" hidden>
+                <div class="player-levelup-box player-locked-box">
+                    <div class="player-locked-title">🔒 Todavía no lo tienes</div>
+                    <div class="player-levelup-cost" id="player-locked-how"></div>
+                </div>
+            </div>
             <div class="player-section" id="player-levelup-section" hidden>
-                <div class="pd-section-title">Subir de Nivel</div>
+                <div class="pd-section-title">Subir de nivel</div>
                 <div class="player-levelup-box">
                     <div class="player-levelup-info-row">
                         <span class="player-levelup-current" id="player-levelup-current"></span>
                         <span class="player-levelup-fuel" id="player-levelup-fuel"></span>
                     </div>
                     <div class="player-levelup-cost" id="player-levelup-cost"></div>
-                    <button class="player-levelup-btn" id="player-levelup-btn" type="button"></button>
+                    <div class="player-levelup-buttons">
+                        <button class="player-levelup-btn" id="player-levelup-btn" type="button"></button>
+                        <button class="player-levelup-btn player-levelup-max" id="player-levelup-max-btn" type="button"></button>
+                    </div>
                 </div>
             </div>
-            <div class="player-section">
+            <div class="player-section" id="player-awakening-section">
                 <div class="pd-section-title">Despertar</div>
                 <div class="player-levelup-box">
                     <div class="player-levelup-info-row">
@@ -91,7 +100,7 @@
     </div>
     </div>
 
-    <script src="player.js"></script>
+    <script src="player.js?v=3"></script>
 
 </body>
 </html>

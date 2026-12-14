@@ -611,6 +611,7 @@ function renderFinal(container) {
                 const rewards = [
                     `◆ +${rewardResult.diamondsGained} diamantes`,
                     `🎫 +${rewardResult.ticketsGained} Ticket de Gacha`,
+                    `💰 +${rewardResult.coinsGained.toLocaleString("es-ES")} monedas`,
                 ];
                 if (rewardResult.mapCompleted) rewards.push("🏆 Mapa de Desafíos completado");
                 rewardsHtml = rewards.map((r) => `<div class="match-reward-row">${r}</div>`).join("");
@@ -625,7 +626,7 @@ function renderFinal(container) {
             if (rewardResult) {
                 const rewards = [
                     `◆ +${rewardResult.diamondsGained} diamantes`,
-                    `⛽ +${rewardResult.egoFuelGained.toLocaleString("es-ES")} Combustible de Ego`,
+                    `💰 +${rewardResult.egoFuelGained.toLocaleString("es-ES")} monedas`,
                 ];
                 if (rewardResult.chapterCompleted) rewards.push(`🏁 ${config ? config.title : "Capítulo"} completado`);
                 rewardsHtml = rewards.map((r) => `<div class="match-reward-row">${r}</div>`).join("");
@@ -636,7 +637,8 @@ function renderFinal(container) {
         if (rewardResult) {
             const rewards = [];
             if (rewardResult.unlocked) rewards.push(`🔓 ${state.character.name} desbloqueado en tu roster`);
-            if (rewardResult.essenceGained) rewards.push(`✨ +${rewardResult.essenceGained} Esencias de ${state.character.name}`);
+            if (rewardResult.essenceGained) rewards.push(`🧩 +${rewardResult.essenceGained} piezas de ${state.character.name}`);
+            rewards.push(`💰 +${rewardResult.coinsGained.toLocaleString("es-ES")} monedas`);
             rewards.push(`◆ +${rewardResult.diamondsGained} diamantes`);
             if (rewardResult.nodeCompleted) rewards.push("🏁 Fichaje completado — siguiente nodo desbloqueado");
             rewardsHtml = rewards.map((r) => `<div class="match-reward-row">${r}</div>`).join("");

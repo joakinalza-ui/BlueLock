@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Jugadores</title>
-    <link rel="stylesheet" href="team.css">
+    <link rel="stylesheet" href="team.css?v=2">
 </head>
 <body>
 
@@ -24,83 +24,115 @@
         <div class="team-hero">
             <header class="team-header">
                 <a class="team-back" href="../../index.html" aria-label="Volver"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
-                <h1>Equipo</h1>
+                <h1>Jugadores</h1>
                 <span class="team-header-spacer" aria-hidden="true"></span>
             </header>
 
-            <div class="team-hero-title">
-                <h2>
-                    Jugadores Principales
-                    <span class="info-icon" tabindex="0">ⓘ
-                        <span class="info-tooltip">Los 5 jugadores principales determinan el nivel base del resto del equipo.</span>
-                    </span>
-                </h2>
-                <button id="quinteto-edit-btn" class="quinteto-edit-btn" type="button">Editar Quinteto</button>
+            <div class="team-tabs">
+                <button class="team-tabs-btn" type="button" data-team-tab="coleccion">Colección</button>
+                <button class="team-tabs-btn" type="button" data-team-tab="quinteto">Quinteto</button>
+                <button class="team-tabs-btn" type="button" data-team-tab="entrenados">Entrenados</button>
             </div>
         </div>
 
         <div class="team-content">
-            <section class="team-section">
-                <div id="quinteto-grid" class="quinteto-grid"></div>
-                <div class="quinteto-base-level-row">
-                    <span class="quinteto-base-level-label">Nivel base del equipo</span>
-                    <span id="quinteto-base-level-value" class="quinteto-base-level-value"></span>
-                </div>
-                <div id="quinteto-edit-actions" class="quinteto-edit-actions" hidden>
-                    <button id="quinteto-cancel-btn" class="quinteto-edit-cancel" type="button">Cancelar</button>
-                    <button id="quinteto-confirm-btn" class="quinteto-edit-confirm" type="button">Confirmar cambios</button>
-                </div>
-            </section>
+            <div data-team-panel="coleccion">
+                <section class="team-section">
+                    <div class="team-filters">
+                        <div class="team-search-wrap">
+                            <svg class="team-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input id="collection-search" type="text" placeholder="Buscar jugador..." class="team-search">
+                        </div>
+                        <select id="collection-position-filter" class="team-select" aria-label="Posición">
+                            <option value="all">Posición</option>
+                            <option value="POR">POR</option>
+                            <option value="DEF">DEF</option>
+                            <option value="MED">MED</option>
+                            <option value="DEL">DEL</option>
+                        </select>
+                        <select id="collection-team-filter" class="team-select" aria-label="Equipo">
+                            <option value="all">Equipo</option>
+                            <option value="Z">Equipo Z</option>
+                            <option value="V">Equipo V</option>
+                            <option value="W">Equipo W</option>
+                            <option value="X">Equipo X</option>
+                            <option value="Y">Equipo Y</option>
+                        </select>
+                        <select id="collection-rarity-filter" class="team-select" aria-label="Rareza">
+                            <option value="all">Rareza</option>
+                            <option value="3">★★★</option>
+                            <option value="2">★★</option>
+                            <option value="1">★</option>
+                        </select>
+                        <select id="collection-owned-filter" class="team-select" aria-label="Mostrar">
+                            <option value="all">Todos</option>
+                            <option value="owned">Conseguidos</option>
+                            <option value="locked">Bloqueados</option>
+                        </select>
+                        <select id="collection-sort" class="team-select" aria-label="Ordenar por">
+                            <option value="name">Por nombre</option>
+                            <option value="level">Por nivel</option>
+                            <option value="rarity">Por rareza</option>
+                        </select>
+                    </div>
 
-            <section class="team-section">
+                    <div class="team-section-header">
+                        <h2>Colección</h2>
+                        <span id="collection-counter" class="team-counter"></span>
+                    </div>
+
+                    <div id="collection-grid" class="collection-grid"></div>
+                </section>
+            </div>
+
+            <div data-team-panel="quinteto" hidden>
+                <section class="team-section">
+                    <div class="team-section-header">
+                        <h2>Quinteto
+                            <span class="info-icon" tabindex="0">ⓘ
+                                <span class="info-tooltip">Tus 5 jugadores principales. El nivel más bajo de los que estén dentro marca el nivel del Equipamiento.</span>
+                            </span>
+                        </h2>
+                        <button id="quinteto-edit-btn" class="quinteto-edit-btn" type="button">Editar Quinteto</button>
+                    </div>
+                    <div id="quinteto-grid" class="quinteto-grid"></div>
+                    <div class="quinteto-base-level-row">
+                        <span class="quinteto-base-level-label">Nivel base del equipo</span>
+                        <span id="quinteto-base-level-value" class="quinteto-base-level-value"></span>
+                    </div>
+                    <div id="quinteto-edit-actions" class="quinteto-edit-actions" hidden>
+                        <button id="quinteto-cancel-btn" class="quinteto-edit-cancel" type="button">Cancelar</button>
+                        <button id="quinteto-confirm-btn" class="quinteto-edit-confirm" type="button">Confirmar cambios</button>
+                    </div>
+                </section>
+
+                <section class="team-section">
                 <div class="team-section-header">
                     <h2>Equipamiento
                         <span class="info-icon" tabindex="0">ⓘ
-                            <span class="info-tooltip">Bonus plano aplicado a las stats de todos tus jugadores desbloqueados. El tope de nivel de cada objeto es el nivel base del equipo.</span>
+                            <span class="info-tooltip">Mejora las estadísticas de todos tus jugadores. Cada objeto tiene el nivel más bajo de tu Quinteto.</span>
                         </span>
                     </h2>
                 </div>
                 <div id="equipment-grid" class="equipment-grid"></div>
-            </section>
+                </section>
+            </div>
 
-            <section class="team-section">
-                <div class="team-filters">
-                    <div class="team-search-wrap">
-                        <svg class="team-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                        <input id="collection-search" type="text" placeholder="Buscar jugador..." class="team-search">
+            <div data-team-panel="entrenados" hidden>
+                <section class="team-section">
+                    <div class="team-section-header">
+                        <h2>Jugadores entrenados</h2>
+                        <span class="team-counter">0</span>
                     </div>
-                    <select id="collection-position-filter" class="team-select">
-                        <option value="all">Todos</option>
-                        <option value="POR">POR</option>
-                        <option value="DEF">DEF</option>
-                        <option value="MED">MED</option>
-                        <option value="DEL">DEL</option>
-                    </select>
-                    <select id="collection-team-filter" class="team-select">
-                        <option value="all">Todos</option>
-                        <option value="Z">Equipo Z</option>
-                        <option value="V">Equipo V</option>
-                        <option value="W">Equipo W</option>
-                        <option value="X">Equipo X</option>
-                        <option value="Y">Equipo Y</option>
-                    </select>
-                    <select id="collection-sort" class="team-select">
-                        <option value="name">Nombre</option>
-                        <option value="level">Nivel</option>
-                        <option value="rarity">Rareza</option>
-                    </select>
-                </div>
-
-                <div class="team-section-header">
-                    <h2>Colección</h2>
-                    <span id="collection-counter" class="team-counter"></span>
-                </div>
-
-                <div id="collection-grid" class="collection-grid"></div>
-            </section>
+                    <div class="trained-empty">
+                        <p>Todavía no tienes ninguno.</p>
+                        <p>Cada entrenamiento creará un jugador entrenado nuevo, que aparecerá aquí.</p>
+                    </div>
+                </section>
+            </div>
         </div>
     </div>
 
@@ -158,7 +190,7 @@
         </a>
     </nav>
 
-    <script src="team.js"></script>
+    <script src="team.js?v=3"></script>
 
 </body>
 </html>
