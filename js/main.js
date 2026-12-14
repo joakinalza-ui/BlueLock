@@ -1013,7 +1013,8 @@ function getSkillMultiplier(skill) {
 // Con qué habilidades empieza un jugador a entrenar: sus 2 blancas (la
 // multicolor va aparte).
 function getStartingSkills(character) {
-    return (character.passives || []).map((passive) => ({ id: passive.id, gold: false }));
+    const maxed = getCharacterLevel(character.id) >= LEVEL_MAX;
+    return (character.passives || []).map((passive) => ({ id: passive.id, gold: maxed && !!passive.situational }));
 }
 
 function findSkillByName(list, name) {
@@ -1023,23 +1024,32 @@ function findSkillByName(list, name) {
     });
 }
 
+// Premios por nivel: en el 65 hay un hueco más para aprender y en el 100
+// sus habilidades de jugada empiezan doradas (y la especial tiene un uso
+// más, ver match-engine.js).
+const LEVEL_REWARD_SLOT = 65;
+function getMaxLearnedSkills(characterId) {
+    return MAX_LEARNED_SKILLS + (getCharacterLevel(characterId) >= LEVEL_REWARD_SLOT ? 1 : 0);
+}
+
 // ¿Serviría de algo aprender esta pasiva? Repetir una la vuelve dorada;
 // una nueva necesita hueco.
-function canLearnSkill(list, passive) {
+function canLearnSkill(list, passive, max = MAX_LEARNED_SKILLS) {
     const existing = findSkillByName(list, getSkillName(passive));
     if (existing) return !existing.gold;
-    return list.filter((skill) => skill.learned).length < MAX_LEARNED_SKILLS;
+    return list.filter((skill) => skill.learned).length < max;
 }
 
 // Aprende la pasiva en la lista (la modifica). Devuelve qué ha pasado,
 // o null si no se podía.
-function learnSkill(list, passive, gold) {
-    if (!canLearnSkill(list, passive)) return null;
+function learnSkill(list, passive, gold, max = MAX_LEARNED_SKILLS) {
+    if (!canLearnSkill(list, passive, max)) return null;
     const name = getSkillName(passive);
     const existing = findSkillByName(list, name);
     if (existing) {
         const current = findPassiveById(existing.id);
-        if (passive.effects[0].baseAmount > current.effects[0].baseAmount) existing.id = passive.id;
+        const amount = (p) => (p.effects[0] ? p.effects[0].baseAmount : 0);
+        if (amount(passive) > amount(current)) existing.id = passive.id;
         existing.gold = true;
         delete existing.mult;
         return { name, gold: true, upgraded: true };
@@ -1074,9 +1084,10 @@ function getSupportCardType(character, stat) {
 
 // Lo que un apoyo suma al empezar, en su estadística principal.
 function getSupportStartBonus(character) {
+    const points = SUPPORT_BONUS_BY_RARITY[character.rarity] + SUPPORT_BONUS_PER_COPY * getCharacterCopies(character.id);
     return {
         stat: getTrainingProfile(character).main,
-        points: SUPPORT_BONUS_BY_RARITY[character.rarity] + SUPPORT_BONUS_PER_COPY * getCharacterCopies(character.id),
+        points: Math.round(points * (character.talent === "salida" ? 1.5 : 1)),
     };
 }
 
@@ -1097,6 +1108,25 @@ function migrateTrainedSkills() {
                 return today > WHITE_SKILL_MULTIPLIER ? Object.assign(skill, { mult: today }) : skill;
             }),
         };
+        changed = true;
+    });
+    if (changed) saveTrainedPlayers(list);
+}
+
+// Los entrenados anteriores a las habilidades de jugada las reciben en
+// blanca (una sola vez).
+function migrateSituationalSkills() {
+    const list = getTrainedPlayers();
+    let changed = false;
+    list.forEach((entry) => {
+        const character = CHARACTERS_DATA.find((c) => c.id === entry.characterId);
+        if (!character || !entry.skills || entry.skills.v === 2) return;
+        (character.passives || []).forEach((passive) => {
+            if (passive.situational && !findSkillByName(entry.skills.list, passive.name)) {
+                entry.skills.list.push({ id: passive.id, gold: false });
+            }
+        });
+        entry.skills.v = 2;
         changed = true;
     });
     if (changed) saveTrainedPlayers(list);
@@ -1126,13 +1156,17 @@ function buildSkillListMarkup(character, skills) {
         const description = unique.effects
             ? buildPassiveEffectDescription(unique.effects, getUniquePassiveMultiplier(skills.unique))
             : unique.description;
-        rows.push(`<div class="sk-row is-multi"><b>🌈 ${unique.name} · Nv. ${skills.unique}</b><span>${description}</span></div>`);
+        const maxed = getCharacterLevel(character.id) >= LEVEL_MAX;
+        rows.push(`<div class="sk-row is-multi"><b>🌈 ${character.special.name} · Nv. ${skills.unique}</b><span>${describeSpecial(character, skills.unique, maxed)}</span><span><i>${unique.name}</i> · ${description}</span></div>`);
     }
     const ordered = skills.list.slice().sort((a, b) => Number(b.gold) - Number(a.gold));
     ordered.forEach((skill) => {
         const passive = findPassiveById(skill.id);
         if (!passive) return;
-        rows.push(`<div class="sk-row${skill.gold ? " is-gold" : ""}"><b>${skill.gold ? "🟡" : "⚪"} ${getSkillName(passive)}${skill.learned ? " · aprendida" : ""}</b><span>${buildPassiveEffectDescription(passive.effects, getSkillMultiplier(skill))}</span></div>`);
+        const text = passive.situational
+            ? describeSituationalSkill(passive.situational, skill.gold)
+            : buildPassiveEffectDescription(passive.effects, getSkillMultiplier(skill));
+        rows.push(`<div class="sk-row${skill.gold ? " is-gold" : ""}"><b>${skill.gold ? "🟡" : "⚪"} ${passive.situational ? "⚡ " : ""}${getSkillName(passive)}${skill.learned ? " · aprendida" : ""}</b><span>${text}</span></div>`);
     });
     return `<div class="sk-list">${rows.join("")}</div>`;
 }
@@ -1145,6 +1179,7 @@ function migrateSave() {
     migrateToCopies();
     migrateToTrained();
     migrateTrainedSkills();
+    migrateSituationalSkills();
 }
 
 document.addEventListener("DOMContentLoaded", migrateSave);

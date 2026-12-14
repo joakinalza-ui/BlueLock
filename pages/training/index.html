@@ -12,13 +12,14 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Entrenamiento</title>
-    <link rel="stylesheet" href="training.css?v=5">
+    <link rel="stylesheet" href="training.css?v=6">
 </head>
 <body>
 
     <script>window.BL_ASSET_BASE = "../../";</script>
     <script src="../../js/main.js"></script>
     <script src="../../js/characters-data.js"></script>
+    <script src="../../js/skills-data.js?v=1"></script>
 
     <div id="tr-screen">
 
@@ -41,6 +42,7 @@
             <p class="tr-help">Paso 2 de 2. Para entrenar a <b id="tr-support-hero"></b>. Cuanto más nivel tengan, más ayudan.</p>
             <div class="tr-slots" id="tr-slots"></div>
             <p class="tr-bonus" id="tr-bonus"></p>
+            <div class="tr-team-info" id="tr-team-info"></div>
             <div class="tr-row">
                 <button class="tr-secondary" id="tr-auto" type="button">Elegir automáticamente</button>
                 <button class="tr-primary" id="tr-start" type="button">Comenzar</button>
@@ -65,15 +67,22 @@
                 </div>
                 <div class="tr-cond" id="tr-cond"></div>
                 <button class="tr-skills" id="tr-skills" type="button"></button>
+                <div class="tr-flow" id="tr-flow"></div>
                 <div class="tr-floaters" id="tr-floaters"></div>
             </div>
 
             <div class="tr-stats" id="tr-stats"></div>
             <div class="tr-cards" id="tr-cards"></div>
-            <button class="tr-rest" id="tr-rest" type="button">
-                <b>Descansar</b>
-                <span>Gasta un turno y recupera tu condición</span>
-            </button>
+            <div class="tr-actions">
+                <button class="tr-rest" id="tr-rest" type="button">
+                    <b>Descansar</b>
+                    <span>Gasta un turno y recupera tu condición</span>
+                </button>
+                <button class="tr-rest tr-redraw" id="tr-redraw" type="button">
+                    <b>🔄 Cambiar</b>
+                    <span></span>
+                </button>
+            </div>
         </section>
     </div>
 
@@ -81,7 +90,7 @@
         <div class="tr-modal" id="tr-modal-box"></div>
     </div>
 
-    <script src="training.js?v=5"></script>
+    <script src="training.js?v=6"></script>
 
 </body>
 </html>

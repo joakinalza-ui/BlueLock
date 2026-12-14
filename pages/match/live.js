@@ -29,6 +29,8 @@ let autoTimer = null;
 let fastMode = localStorage.getItem(FAST_KEY) === "1";
 let busy = false;
 let useDefenseTechnique = false;
+let useDefenseSpecial = false;
+let introShown = false;
 let matchInfo = { title: "", rivalName: "Rival" };
 let goalLog = [];
 
@@ -59,6 +61,8 @@ function startLiveMatch(newState, info) {
     autoMode = false;
     busy = false;
     useDefenseTechnique = false;
+    useDefenseSpecial = false;
+    introShown = false;
     clearTimeout(autoTimer);
 
     el("prematch-panel").hidden = true;
@@ -124,7 +128,7 @@ function paintPe() {
 
 // --- Cara a cara ---
 
-function paintCard(side, character, role, statKey, value, extra) {
+function paintCard(side, character, role, statKey, value) {
     const card = el(`lm-card-${side}`);
     card.className = `lm-card is-${side}`;
     card.querySelector(".lm-role").textContent = role;
@@ -134,31 +138,51 @@ function paintCard(side, character, role, statKey, value, extra) {
     card.querySelector(".lm-player").textContent = character ? character.name : "Equipo rival";
     card.querySelector(".lm-stat-name").textContent = STAT_NAMES[statKey];
     card.querySelector(".lm-stat-value").textContent = Math.round(value);
-    const badge = card.querySelector(".lm-badge");
-    badge.textContent = extra || "";
-    badge.hidden = !extra;
+}
+
+// Lo que se ha activado en ese lado del duelo: elemento, conexión,
+// habilidades de jugada y jugada especial.
+function paintChips(side, chips) {
+    const box = el(`lm-card-${side}`).querySelector(".lm-chips");
+    const html = chips.slice(-3).map((chip) => `<span class="lm-chip ${chip.kind || ""}">${chip.text}</span>`).join("");
+    if (box.innerHTML !== html) box.innerHTML = html;
+}
+
+function buildChips(skills, special, link, elementAdvantage) {
+    const chips = [];
+    if (elementAdvantage) chips.push({ kind: "is-element", text: "▲ Elemento" });
+    if (link) chips.push({ kind: "is-link", text: `🔗 ${link.name}` });
+    skills.forEach((skill) => {
+        const amount = skill.bonus ? ` +${Math.round(skill.bonus * 100)}%` : "";
+        chips.push({ kind: skill.gold ? "is-gold" : "is-skill", text: `⚡ ${skill.name}${amount}` });
+    });
+    if (special) chips.push({ kind: "is-special", text: `🌈 ${special.name}` });
+    return chips;
+}
+
+function paintBattleChips(battle) {
+    const advantage = doesElementBeat(battle.params.myElement, state.character.element);
+    paintChips("me", buildChips(battle.skills, battle.special, battle.link, advantage));
+    paintChips("rival", buildChips(battle.rivalSkills, battle.rivalSpecial, null, false));
 }
 
 function findByPosition(lineup, position) {
     return lineup.find((c) => c.position === position) || null;
 }
 
-function getElementBadge(myElement) {
-    return doesElementBeat(myElement, state.character.element) ? "▲ Ventaja de elemento" : "";
-}
-
 // Pinta los dos protagonistas de la acción que viene. "action" solo cambia
 // algo al atacar (Tiro usa otras estadísticas y puede defender el portero).
-function paintDuel(action, technique) {
+function paintDuel(action, technique, special) {
     if (state.currentOwner === "me") {
-        const battle = getAttackBattle(state, action, technique);
-        paintCard("me", state.activePlayer, "Atacas", battle.statKey, battle.params.myStat, getElementBadge(battle.params.myElement));
+        const battle = getAttackBattle(state, action, technique, special);
+        paintCard("me", state.activePlayer, "Atacas", battle.statKey, battle.params.myStat);
         paintCard("rival", findByPosition(state.rivalLineup, battle.defendingPosition), "Defiende", battle.defenseStatKey, battle.params.rivalStat);
+        paintBattleChips(battle);
     } else {
-        const battle = getDefenseBattle(state, technique);
-        const defender = findByPosition(state.lineup, battle.defendingPosition) || state.activePlayer;
-        paintCard("me", defender, "Defiendes", battle.defenseStatKey, battle.params.myStat, getElementBadge(battle.params.myElement));
+        const battle = getDefenseBattle(state, technique, { special });
+        paintCard("me", getMyDefender(state), "Defiendes", battle.defenseStatKey, battle.params.myStat);
         paintCard("rival", state.rivalActivePlayer, "Ataca", battle.statKey, battle.params.rivalStat);
+        paintBattleChips(battle);
     }
 }
 
@@ -192,6 +216,12 @@ function showTurn() {
     paintDuel(attacking && state.zone === FIELD_ZONE_RIVAL_GOAL ? "tiro" : "regate", null);
     el("live-match-panel").classList.toggle("is-defending", !attacking);
 
+    if (!introShown) {
+        introShown = true;
+        const links = state.connections.me.map((link) => link.name);
+        if (links.length) showToast(`🔗 Conexión activa: ${links.join(" · ")}`);
+    }
+
     if (attacking) {
         setComment(state.zone === FIELD_ZONE_RIVAL_GOAL
             ? `¡${getShortName(state.activePlayer)} está ante el portero! Es el momento de disparar.`
@@ -213,6 +243,15 @@ function setComment(text) {
     node.classList.remove("is-new");
     void node.offsetWidth;
     node.classList.add("is-new");
+}
+
+// Aviso breve sobre el campo (conexiones y energía recuperada).
+function showToast(text) {
+    const node = el("lm-toast");
+    node.textContent = text;
+    node.classList.remove("is-shown");
+    void node.offsetWidth;
+    node.classList.add("is-shown");
 }
 
 function buildButton(className, html, onClick) {
@@ -263,6 +302,16 @@ function renderAttackActions() {
         }
         box.appendChild(column);
     });
+
+    const special = getAttackSpecial(state);
+    if (special) {
+        const odds = getWinPercent(getAttackBattle(state, special.action, null, special).params);
+        box.appendChild(buildButton(
+            "lm-special",
+            `🌈 ${special.name} <small>${SPECIAL_ACTION_NAMES[special.action]} · ${odds}% · quedan ${special.left}</small>`,
+            () => playAttack(special.action, false, true)
+        ));
+    }
 }
 
 function renderDefenseActions() {
@@ -280,24 +329,39 @@ function renderDefenseActions() {
             `<span class="lm-action-icon">${info.icon}</span>
              <span class="lm-action-label">${info.label}</span>
              <span class="lm-hint">${info.hint}</span>`,
-            () => playDefense(choice, useDefenseTechnique)
+            () => playDefense(choice, useDefenseTechnique, useDefenseSpecial)
         );
         btn.dataset.action = choice;
         column.appendChild(btn);
         box.appendChild(column);
     });
 
+    const special = getDefenseSpecial(state);
+    if (!special) useDefenseSpecial = false;
+    const repaint = () => {
+        renderDefenseActions();
+        paintDuel("regate", useDefenseTechnique ? technique : null, useDefenseSpecial ? special : null);
+    };
+
     if (technique) {
-        const toggle = buildButton(
+        box.appendChild(buildButton(
             "lm-technique lm-technique-wide" + (useDefenseTechnique ? " is-on" : ""),
             `⚡ ${technique.name} <small>−${technique.cost}</small> ${useDefenseTechnique ? "· ACTIVADA" : ""}`,
             () => {
                 useDefenseTechnique = !useDefenseTechnique;
-                renderDefenseActions();
-                paintDuel("regate", useDefenseTechnique ? technique : null);
+                repaint();
             }
-        );
-        box.appendChild(toggle);
+        ));
+    }
+    if (special) {
+        box.appendChild(buildButton(
+            "lm-special" + (useDefenseSpecial ? " is-on" : ""),
+            `🌈 ${special.name} <small>${useDefenseSpecial ? "ACTIVADA" : "toca para usarla"} · quedan ${special.left}</small>`,
+            () => {
+                useDefenseSpecial = !useDefenseSpecial;
+                repaint();
+            }
+        ));
     }
 }
 
@@ -344,15 +408,17 @@ async function showResult(result, verdict, tone) {
     stamp.className = `lm-verdict is-shown is-${tone}`;
 }
 
-async function showTechnique(character, technique) {
+async function showTechnique(character, technique, isSpecial) {
     if (!technique || !character) return;
     const banner = el("lm-banner");
-    banner.style.setProperty("--tech", ELEMENT_COLORS[technique.element] || "#7fa8ff");
+    const element = technique.element || character.element;
+    banner.style.setProperty("--tech", ELEMENT_COLORS[element] || "#7fa8ff");
+    banner.classList.toggle("is-special", !!isSpecial);
     banner.querySelector("img").src = getPortrait(character);
     banner.querySelector(".lm-banner-name").textContent = technique.name;
-    banner.querySelector(".lm-banner-player").textContent = `${PLAYER_DETAIL_ELEMENT_ICONS[technique.element] || "⚡"} ${character.name}`;
+    banner.querySelector(".lm-banner-player").textContent = `${isSpecial ? "🌈" : PLAYER_DETAIL_ELEMENT_ICONS[element] || "⚡"} ${character.name}`;
     banner.classList.add("is-shown");
-    await wait(1000);
+    await wait(isSpecial ? 1200 : 1000);
     banner.classList.remove("is-shown");
 }
 
@@ -372,18 +438,23 @@ async function showGoal(scorer, mine) {
     overlay.classList.remove("is-shown");
 }
 
-async function playAttack(action, useTechnique) {
+async function playAttack(action, useTechnique, useSpecial) {
     if (busy) return;
-    lockActions(action);
+    const special = useSpecial ? getAttackSpecial(state) : null;
+    if (special) action = special.action;
+    lockActions(special ? "" : action);
     const attacker = state.activePlayer; // antes de resolver: después cambia
-    const technique = useTechnique ? getAvailableTechnique(state, action) : null;
+    const technique = useTechnique && !special ? getAvailableTechnique(state, action) : null;
     const shotOnTime = action === "tiro" && state.zone === FIELD_ZONE_RIVAL_GOAL;
 
-    paintDuel(action, technique);
+    paintDuel(action, technique, special);
     const defender = el("lm-card-rival").querySelector("img").alt.split(" ")[0] || "la defensa";
-    await showTechnique(attacker, technique);
-    const { outcome, result } = resolvePlayerChoice(state, action, useTechnique);
+    await showTechnique(attacker, special || technique, !!special);
+    const rivalMove = getAttackBattle(state, action, technique, special).rivalSpecial;
+    if (rivalMove) await showTechnique(rivalMove.member, rivalMove, true);
+    const { outcome, result, events } = resolvePlayerChoice(state, action, !!technique, !!special);
     paintPe();
+    if (events.length) showToast(events.join(" · "));
 
     const name = getShortName(attacker);
     const texts = {
@@ -405,19 +476,27 @@ async function playAttack(action, useTechnique) {
     showTurn();
 }
 
-async function playDefense(choice, useTechnique) {
+async function playDefense(choice, useTechnique, useSpecial) {
     if (busy) return;
     lockActions(choice);
     const attacker = state.rivalActivePlayer;
+    const defender = getMyDefender(state);
     const technique = useTechnique ? getDefenseTechnique(state) : null;
-    paintDuel("regate", technique);
-    const defenderName = el("lm-card-me").querySelector("img").alt;
-    const defender = state.lineup.find((c) => c.name === defenderName) || null;
+    const special = useSpecial ? getDefenseSpecial(state) : null;
+    paintDuel("regate", technique, special);
 
-    await showTechnique(defender, technique);
-    const { outcome, result, rivalAction, predictionCorrect } = resolveDefenseChoice(state, choice, useTechnique);
+    await showTechnique(defender, special || technique, !!special);
+    const rivalMove = getDefenseBattle(state, technique).rivalSpecial;
+    if (rivalMove) await showTechnique(rivalMove.member, rivalMove, true);
+    const { outcome, result, rivalAction, predictionCorrect, battle, events } = resolveDefenseChoice(state, choice, !!technique, !!special);
     useDefenseTechnique = false;
+    useDefenseSpecial = false;
     paintPe();
+    // Ya se sabe qué hizo el rival: se ven las habilidades activadas.
+    el("lm-card-me").querySelector(".lm-stat-value").textContent = Math.round(battle.params.myStat);
+    el("lm-card-rival").querySelector(".lm-stat-value").textContent = Math.round(battle.params.rivalStat);
+    paintBattleChips(battle);
+    if (events.length) showToast(events.join(" · "));
 
     const read = predictionCorrect ? "¡Lo adivinaste!" : "No lo esperabas.";
     const texts = {
@@ -460,7 +539,9 @@ function toggleFast() {
 function playAuto() {
     if (!autoMode || busy || isMatchOver(state)) return;
     if (state.currentOwner === "rival") {
-        playDefense(decideAutoDefenseChoice(), decideAutoUseDefenseTechnique(state));
+        playDefense(decideAutoDefenseChoice(), decideAutoUseDefenseTechnique(state), decideAutoDefenseSpecial(state));
+    } else if (decideAutoAttackSpecial(state)) {
+        playAttack(getAttackSpecial(state).action, false, true);
     } else {
         const action = decideAutoAttackAction(state);
         playAttack(action, decideAutoUseTechnique(state, action));

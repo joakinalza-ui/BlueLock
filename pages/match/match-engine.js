@@ -10,6 +10,7 @@ const EARLY_SHOT_PENALTY = 0.5;
 // Predicción defensiva: acertar la acción real del rival da +15% a mi
 // resultado defensivo, fallarla da -15%.
 const DEFENSE_BONUS_PERCENT = 0.15;
+const DUEL_VARIANCE = 0.22;
 // Entrada↔Regate, Interceptación↔Pase, Bloqueo↔Tiro.
 const DEFENSE_MATCH = { entrada: "regate", interceptacion: "pase", bloqueo: "tiro" };
 // Cada elemento gana al siguiente de la lista, cíclicamente
@@ -420,9 +421,11 @@ function resolveCommandBattle({ myStat, rivalStat, myElement, rivalElement, tech
     const reliabilityMultiplier = 1 + (reliabilityBonus || 0);
     let myResult = myStat * (1 + (techniqueBonus || 0)) * elementalMultiplier * reliabilityMultiplier;
     myResult *= penaltyMultiplier || 1;
-    myResult += smallVariance(myStat * 0.1);
+    // Cada lado puede rendir hasta un 22% más o menos: así una ventaja o
+    // una habilidad suben la probabilidad poco a poco, sin decidirlo todo.
+    myResult += smallVariance(myResult * DUEL_VARIANCE);
 
-    const rivalResult = rivalStat + smallVariance(rivalStat * 0.1);
+    const rivalResult = rivalStat + smallVariance(rivalStat * DUEL_VARIANCE);
 
     return { myResult: Math.round(myResult), rivalResult: Math.round(rivalResult), won: myResult > rivalResult };
 }
@@ -463,7 +466,7 @@ function createMatchState(character, matchNumber) {
     const rivalIndividualBonus = computeIndividualBonus(rivalLineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rivalLineup);
 
-    return {
+    return addMatchExtras({
         character,
         matchNumber,
         mode,
@@ -489,7 +492,7 @@ function createMatchState(character, matchNumber) {
         activePlayer,
         rivalActivePlayer,
         isOver: false,
-    };
+    });
 }
 
 // Partido de Desafíos: siempre 5v5, mi alineación es la restringida al
@@ -522,7 +525,7 @@ function createChallengeMatchState(mapKey, matchNumber) {
     const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rival.lineup);
 
-    return {
+    return addMatchExtras({
         mapKey,
         rivalTeam: rival.rivalTeam,
         rivalLineup: rival.lineup,
@@ -548,7 +551,7 @@ function createChallengeMatchState(mapKey, matchNumber) {
         activePlayer,
         rivalActivePlayer,
         isOver: false,
-    };
+    });
 }
 
 // Partido de Historia: mi alineación es la normal (Quinteto/Once, según
@@ -577,7 +580,7 @@ function createStoryMatchState(chapterKey, matchNumber) {
     const rivalIndividualBonus = computeIndividualBonus(rival.lineup, getRivalUniqueLevel);
     const rivalActivePlayer = getInitialActivePlayer(rival.lineup);
 
-    return {
+    return addMatchExtras({
         chapterKey,
         rivalLineup: rival.lineup,
         getRivalCharacterStats: (c) => getStatsAtRivalLevel(c, rival.level),
@@ -602,7 +605,7 @@ function createStoryMatchState(chapterKey, matchNumber) {
         activePlayer,
         rivalActivePlayer,
         isOver: false,
-    };
+    });
 }
 
 // Técnica del jugador activo que corresponde a una acción concreta
@@ -628,10 +631,146 @@ function getAvailableTechnique(state, actionType) {
 // la misma posesión — solo salta (ver advanceMatchMinute) cuando esta
 // termina (gol o pérdida de balón), justo antes de que empiece la
 // posesión del rival.
+// --- Habilidades de jugada, jugadas especiales y conexiones (datos en
+// skills-data.js). "side" es "me" o "rival". Las habilidades se activan
+// solas cuando se cumple su condición y les quedan usos.
+function addMatchExtras(state) {
+    state.skillUses = {};
+    state.scorers = {};
+    state.flags = { me: {}, rival: {} };
+    state.connections = {
+        me: getActiveConnections(state.lineup.map((c) => c.id)),
+        rival: getActiveConnections(state.rivalLineup.map((c) => c.id)),
+    };
+    return state;
+}
+
+function getSituationalSkills(member) {
+    if (!member) return [];
+    const list = member.trained && member.trained.skills
+        ? member.trained.skills.list
+        : (member.passives || []).map((passive) => ({ id: passive.id, gold: false }));
+    return list
+        .map((entry) => {
+            const key = String(entry.id).replace(/^sk-/, "");
+            return SITUATIONAL_SKILLS[key] && String(entry.id).startsWith("sk-")
+                ? { key, skill: SITUATIONAL_SKILLS[key], gold: !!entry.gold }
+                : null;
+        })
+        .filter(Boolean);
+}
+
+function getUsesKey(side, member, key) {
+    return `${side}:${member.id}:${key}`;
+}
+
+function getSkillContext(state, side, member, extra) {
+    const mine = side === "me";
+    const progress = state.currentMinute / state.matchMinuteLimit;
+    const flags = state.flags[side];
+    return Object.assign({
+        zone: mine ? state.zone : (FIELD_ZONE_MAX + FIELD_ZONE_MIN) - state.zone,
+        diff: mine ? state.score.me - state.score.rival : state.score.rival - state.score.me,
+        progress,
+        // El rival no gasta energía: se le va acabando con el partido.
+        energy: mine ? state.pe : Math.round(100 * (1 - progress)),
+        received: !!member && flags.received === member.id,
+        recovered: !!flags.recovered,
+        scored: !!member && !!state.scorers[`${side}:${member.id}`],
+    }, extra);
+}
+
+function getActiveSkills(state, side, member, phase, extra) {
+    if (!member) return [];
+    const context = getSkillContext(state, side, member, extra);
+    return getSituationalSkills(member)
+        .filter(({ key, skill, gold }) => skill.side === phase
+            && (state.skillUses[getUsesKey(side, member, key)] || 0) < skill.uses + (gold ? 1 : 0)
+            && skill.test(context))
+        .map(({ key, skill, gold }) => ({
+            key,
+            member,
+            side,
+            gold,
+            name: skill.name,
+            bonus: (skill.bonus || 0) * (gold ? SKILL_GOLD_FACTOR : 1),
+            relief: skill.relief ? (gold ? 0.9 : skill.relief) : 0,
+            energy: Math.round((skill.energy || 0) * (gold ? SKILL_GOLD_FACTOR : 1)),
+        }));
+}
+
+function spendSkills(state, skills) {
+    skills.forEach((skill) => {
+        const key = getUsesKey(skill.side, skill.member, skill.key);
+        state.skillUses[key] = (state.skillUses[key] || 0) + 1;
+    });
+}
+
+// La jugada especial (multicolor) de un jugador, si le quedan usos.
+function getSpecialMove(state, side, member) {
+    if (!member || !member.special) return null;
+    let max = SPECIAL_USES[member.rarity];
+    let unique = 1;
+    if (side === "me") {
+        unique = getMemberUniqueLevel(member, (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));
+        if (getCharacterLevel(member.id) >= LEVEL_MAX) max += 1;
+    } else if (state.getRivalUniqueLevel) {
+        unique = state.getRivalUniqueLevel(member);
+    }
+    const left = max - (state.skillUses[getUsesKey(side, member, "special")] || 0);
+    if (left <= 0) return null;
+    return {
+        member,
+        side,
+        key: "special",
+        name: member.special.name,
+        action: member.special.action,
+        bonus: SPECIAL_POWER[member.rarity] + 0.03 * (unique - 1),
+        left,
+    };
+}
+
+function getConnectionFor(state, side, member) {
+    if (!member) return null;
+    return state.connections[side].find((c) => c.members.includes(member.id)) || null;
+}
+
+function sumBonus(skills) {
+    return skills.reduce((total, skill) => total + skill.bonus, 0);
+}
+
+// El jugador de mi equipo que defiende ahora.
+function getMyDefender(state) {
+    const facingShot = state.zone === FIELD_ZONE_MINE_GOAL;
+    const position = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
+    return state.lineup.find((c) => c.position === position) || state.activePlayer;
+}
+
+// La jugada especial que puede usar ahora quien defiende: parada ante un
+// tiro, defensa en el resto.
+function getDefenseSpecial(state) {
+    const special = getSpecialMove(state, "me", getMyDefender(state));
+    const needed = state.zone === FIELD_ZONE_MINE_GOAL ? "parada" : "defensa";
+    return special && special.action === needed ? special : null;
+}
+
+// La jugada especial de ataque del jugador que lleva el balón.
+function getAttackSpecial(state) {
+    const special = getSpecialMove(state, "me", state.activePlayer);
+    return special && ["tiro", "regate", "pase"].includes(special.action) ? special : null;
+}
+
+// Resultado esperado de mi lado, sin el margen aleatorio.
+function getExpectedMargin(params) {
+    const elemental = doesElementBeat(params.myElement, params.rivalElement) ? 1.15 : 1;
+    return params.myStat * (1 + (params.techniqueBonus || 0)) * elemental * (1 + (params.reliabilityBonus || 0))
+        * (params.penaltyMultiplier || 1) / params.rivalStat;
+}
+
 // Los datos de un duelo de ataque, sin resolverlo: quién defiende y con
 // qué valores. Lo usan resolvePlayerChoice y la pantalla del partido
 // (para enseñar el cara a cara y la probabilidad).
-function getAttackBattle(state, action, technique) {
+function getAttackBattle(state, action, technique, special) {
     // Cada Técnica tiene su PROPIO elemento (characters-data.js), que no
     // tiene por qué coincidir con el del jugador que la lleva: si se usa,
     // manda el de la Técnica.
@@ -650,62 +789,123 @@ function getAttackBattle(state, action, technique) {
     const defenseStatKey = onTime ? "parada" : "defensa";
     const statKey = isShot ? "tiro" : "tecnica";
 
+    const attacker = state.activePlayer;
+    const skills = getActiveSkills(state, "me", attacker, "attack", { action });
+    const link = getConnectionFor(state, "me", attacker);
+    const myBoost = sumBonus(skills) + (link ? CONNECTION_MATCH_BONUS : 0) + (special ? special.bonus : 0);
+
+    // Quien me defiende también tiene sus habilidades.
+    const defender = state.rivalLineup.find((c) => c.position === defendingPosition) || null;
+    const rivalChoice = Object.keys(DEFENSE_MATCH).find((key) => DEFENSE_MATCH[key] === action);
+    const rivalSkills = getActiveSkills(state, "rival", defender, "defense", { choice: rivalChoice, correct: false, shot: onTime });
+    const rivalLink = getConnectionFor(state, "rival", defender);
+    let rivalSpecial = null;
+    // Los porteros rivales de 2★ o más guardan su parada especial para
+    // un tiro a puerta.
+    if (onTime && defender && defender.rarity >= 2) {
+        const move = getSpecialMove(state, "rival", defender);
+        if (move && move.action === "parada") rivalSpecial = move;
+    }
+    let rivalBoost = sumBonus(rivalSkills) + (rivalLink ? CONNECTION_MATCH_BONUS : 0) + (rivalSpecial ? rivalSpecial.bonus : 0);
+    if (special && special.action === "tiro") rivalBoost -= 0.1;
+
+    let penalty = isShot && !onTime ? EARLY_SHOT_PENALTY : 1;
+    if (penalty < 1) {
+        skills.forEach((skill) => { penalty = Math.max(penalty, skill.relief || 0); });
+        if (special && special.action === "tiro") penalty = 1;
+    }
+
+    const rivalStat = getPositionalDefenseStat(state.rivalLineup, defendingPosition, defenseStatKey, state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus);
+
     return {
         defendingPosition,
         statKey,
         defenseStatKey,
+        skills,
+        rivalSkills,
+        special: special || null,
+        rivalSpecial,
+        link,
         params: {
-            myStat: state.myStats[statKey] + (individualBonus[statKey] || 0) + (comebackBonus[statKey] || 0),
-            rivalStat: getPositionalDefenseStat(state.rivalLineup, defendingPosition, defenseStatKey, state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus),
+            myStat: (state.myStats[statKey] + (individualBonus[statKey] || 0) + (comebackBonus[statKey] || 0)) * (1 + myBoost),
+            rivalStat: rivalStat * (1 + rivalBoost),
             myElement: activeElement,
             rivalElement: state.character.element,
             techniqueBonus: technique ? TECHNIQUE_BONUS_PERCENT : 0,
-            penaltyMultiplier: isShot && !onTime ? EARLY_SHOT_PENALTY : 1,
+            penaltyMultiplier: penalty,
             reliabilityBonus: action === "pase" ? 0.05 : 0,
         },
     };
 }
 
-function resolvePlayerChoice(state, action, useTechnique) {
+// Tras un duelo: habilidades de energía y la voz de mando.
+function applyAfterSkills(state, player, won, goal, events) {
+    const used = [];
+    getActiveSkills(state, "me", player, "after", { won, goal: false }).forEach((skill) => used.push(skill));
+    if (goal) {
+        state.lineup.forEach((member) => {
+            getActiveSkills(state, "me", member, "after", { won: false, goal: true }).forEach((skill) => used.push(skill));
+        });
+    }
+    spendSkills(state, used);
+    used.forEach((skill) => {
+        state.pe = Math.min(state.peMax, state.pe + skill.energy);
+        events.push(`${skill.name}: +${skill.energy} de energía`);
+    });
+}
+
+function resolvePlayerChoice(state, action, useTechnique, useSpecial) {
+    const special = useSpecial ? getAttackSpecial(state) : null;
+    if (special) action = special.action;
     let technique = null;
-    if (useTechnique) {
+    if (useTechnique && !special) {
         technique = getAvailableTechnique(state, action === "tiro" ? "tiro" : action);
         if (technique) state.pe -= technique.cost;
     }
 
-    const result = resolveCommandBattle(getAttackBattle(state, action, technique).params);
+    const attacker = state.activePlayer;
+    const battle = getAttackBattle(state, action, technique, special);
+    spendSkills(state, battle.skills.concat(battle.rivalSkills));
+    if (special) spendSkills(state, [special]);
+    if (battle.rivalSpecial) spendSkills(state, [battle.rivalSpecial]);
+    state.flags.me = {};
+
+    const result = resolveCommandBattle(battle.params);
     let outcome; // "advance" | "goal" | "turnover" | "miss"
+    const events = [];
 
     if (action === "regate" || action === "pase") {
         if (result.won) {
             outcome = "advance";
             const direction = getAttackDirection(state.currentOwner); // "me" siempre aquí, pero se deja explícito
-            if (action === "regate") {
-                // Regate exitoso: 1 zona hacia la portería contraria,
-                // sin importar quién lleve el balón.
-                state.zone = clampZone(state.zone + direction);
-            } else if (state.activePlayer) {
+            // Con la jugada especial el balón avanza 2 zonas.
+            const steps = special ? 2 : 1;
+            if (action === "pase" && state.activePlayer) {
                 // Pase exitoso: el balón pasa a otro jugador (siempre
                 // hacia adelante o al mismo rango, ver
-                // pickNextActivePlayer) y SIEMPRE avanza 1 zona hacia la
-                // portería contraria, igual que el Regate.
+                // pickNextActivePlayer).
                 state.activePlayer = pickNextActivePlayer(state.lineup, state.activePlayer.id, state.zone);
-                state.zone = clampZone(state.zone + direction);
+                if (state.activePlayer) state.flags.me.received = state.activePlayer.id;
             }
+            state.zone = clampZone(state.zone + direction * steps);
         } else {
             outcome = "turnover";
         }
     } else if (result.won) {
         state.score.me += 1;
+        if (attacker) state.scorers[`me:${attacker.id}`] = true;
         outcome = "goal";
     } else {
         outcome = "miss";
     }
 
+    applyAfterSkills(state, attacker, result.won, outcome === "goal", events);
+
     const possessionEnded = outcome !== "advance";
     if (possessionEnded) {
         advanceMatchMinute(state);
         state.currentOwner = "rival";
+        state.flags.rival = { recovered: outcome !== "goal" };
         // Al perder la posesión (turnover/miss) el balón se queda en la
         // misma zona — el rival ataca en dirección contraria desde ahí.
         // Tras un gol, kickoff: el balón vuelve al centro.
@@ -720,7 +920,7 @@ function resolvePlayerChoice(state, action, useTechnique) {
         state.rivalActivePlayer = pickPressingPlayer(state.rivalLineup);
     }
 
-    return { action, technique, outcome, result, possessionEnded };
+    return { action, technique, outcome, result, possessionEnded, battle, events };
 }
 
 // defenseChoice: "entrada" | "interceptacion" | "bloqueo", elegido SIN
@@ -741,7 +941,9 @@ function resolvePlayerChoice(state, action, useTechnique) {
 // Los datos de un duelo defensivo, sin la predicción: quién defiende de
 // mi equipo y con qué valores. El rival solo tira desde la zona 1, así
 // que se sabe de antemano si es un tiro a puerta.
-function getDefenseBattle(state, technique) {
+// options: { choice, rivalAction, special } — sin ellas es la vista
+// previa (todavía no se sabe qué hará el rival).
+function getDefenseBattle(state, technique, options = {}) {
     const facingShot = state.zone === FIELD_ZONE_MINE_GOAL;
     const defendingPosition = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
     const defenseStatKey = facingShot ? "parada" : "defensa";
@@ -754,14 +956,38 @@ function getDefenseBattle(state, technique) {
         ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
         : {};
 
+    const special = options.special || null;
+    const defender = getMyDefender(state);
+    const correct = !!options.rivalAction && DEFENSE_MATCH[options.choice] === options.rivalAction;
+    const skills = getActiveSkills(state, "me", defender, "defense", { choice: options.choice, correct, shot: facingShot });
+    const link = getConnectionFor(state, "me", defender);
+    const myBoost = sumBonus(skills) + (link ? CONNECTION_MATCH_BONUS : 0) + (special ? special.bonus : 0);
+
+    const attacker = state.rivalActivePlayer;
+    const rivalAction = facingShot ? "tiro" : options.rivalAction;
+    const rivalSkills = getActiveSkills(state, "rival", attacker, "attack", { action: rivalAction });
+    const rivalLink = getConnectionFor(state, "rival", attacker);
+    let rivalSpecial = null;
+    // Los rivales de 3★ guardan su tiro especial para cuando disparan.
+    if (facingShot && attacker && attacker.rarity >= 3) {
+        const move = getSpecialMove(state, "rival", attacker);
+        if (move && move.action === "tiro") rivalSpecial = move;
+    }
+    const rivalBoost = sumBonus(rivalSkills) + (rivalLink ? CONNECTION_MATCH_BONUS : 0) + (rivalSpecial ? rivalSpecial.bonus : 0);
+
     return {
         facingShot,
         defendingPosition,
         statKey,
         defenseStatKey,
+        skills,
+        rivalSkills,
+        special,
+        rivalSpecial,
+        link,
         params: {
-            myStat: getPositionalDefenseStat(state.lineup, defendingPosition, defenseStatKey, getCharacterStatsAtLevel, state.myStats, state.myPassiveBonus, state.individualBonus),
-            rivalStat: state.rivalStats[statKey] + (individual[statKey] || 0) + (comeback[statKey] || 0),
+            myStat: getPositionalDefenseStat(state.lineup, defendingPosition, defenseStatKey, getCharacterStatsAtLevel, state.myStats, state.myPassiveBonus, state.individualBonus) * (1 + myBoost),
+            rivalStat: (state.rivalStats[statKey] + (individual[statKey] || 0) + (comeback[statKey] || 0)) * (1 + rivalBoost),
             myElement: state.activePlayer ? state.activePlayer.element : null,
             rivalElement: state.character.element,
             techniqueBonus: technique ? TECHNIQUE_BONUS_PERCENT : 0,
@@ -775,7 +1001,7 @@ function getDefenseTechnique(state) {
     return getPositionalDefenseTechnique(state.lineup, position, facingShot ? "parada" : "bloqueo", state.pe);
 }
 
-function resolveDefenseChoice(state, defenseChoice, useTechnique) {
+function resolveDefenseChoice(state, defenseChoice, useTechnique, useSpecial) {
     const rivalAction = decideRivalAction(state);
     const predictionCorrect = DEFENSE_MATCH[defenseChoice] === rivalAction;
 
@@ -785,19 +1011,30 @@ function resolveDefenseChoice(state, defenseChoice, useTechnique) {
         if (technique) state.pe -= technique.cost;
     }
 
+    const special = useSpecial ? getDefenseSpecial(state) : null;
+    const defender = getMyDefender(state);
+    const attacker = state.rivalActivePlayer;
+    const battle = getDefenseBattle(state, technique, { choice: defenseChoice, rivalAction, special });
+    spendSkills(state, battle.skills.concat(battle.rivalSkills));
+    if (special) spendSkills(state, [special]);
+    if (battle.rivalSpecial) spendSkills(state, [battle.rivalSpecial]);
+    state.flags.rival = {};
+
     const result = resolveCommandBattle({
-        ...getDefenseBattle(state, technique).params,
+        ...battle.params,
         penaltyMultiplier: predictionCorrect ? 1 + DEFENSE_BONUS_PERCENT : 1 - DEFENSE_BONUS_PERCENT,
     });
 
     const defended = result.won;
     let outcome; // "intercepted" | "rivalAdvance" | "blocked" | "rivalGoal"
+    const events = [];
 
     if (rivalAction === "tiro") {
         if (defended) {
             outcome = "blocked";
         } else {
             state.score.rival += 1;
+            if (attacker) state.scorers[`rival:${attacker.id}`] = true;
             outcome = "rivalGoal";
         }
     } else {
@@ -814,10 +1051,18 @@ function resolveDefenseChoice(state, defenseChoice, useTechnique) {
         }
     }
 
+    // Robar o parar con la jugada especial recupera energía.
+    if (special && defended) {
+        state.pe = Math.min(state.peMax, state.pe + 20);
+        events.push(`${special.name}: +20 de energía`);
+    }
+    applyAfterSkills(state, defender, defended, false, events);
+
     const possessionEnded = outcome !== "rivalAdvance";
     if (possessionEnded) {
         advanceMatchMinute(state);
         state.currentOwner = "me";
+        state.flags.me = { recovered: outcome !== "rivalGoal" };
         if (outcome === "rivalGoal") state.zone = FIELD_ZONE_START;
         // En bloqueo/interceptado, el balón se queda en la misma zona
         // — ahora ataco yo en dirección contraria desde ahí.
@@ -826,7 +1071,7 @@ function resolveDefenseChoice(state, defenseChoice, useTechnique) {
         state.activePlayer = pickPressingPlayer(state.lineup);
     }
 
-    return { defenseChoice, rivalAction, predictionCorrect, technique, outcome, result, possessionEnded };
+    return { defenseChoice, rivalAction, predictionCorrect, technique, outcome, result, possessionEnded, battle, events };
 }
 
 // --- Modo AUTO: decide por el jugador con la misma lógica de zonas
@@ -859,25 +1104,19 @@ function decideAutoAttackAction(state) {
     return Math.random() < 0.5 ? "regate" : "pase";
 }
 
-// Resultado ESPERADO (sin el margen aleatorio de resolveCommandBattle,
-// que promedia 0) de mi lado si NO se usa técnica, para decidir si
-// hace falta gastar PE — no es una trampa porque no mira el resultado
-// real (con su aleatoriedad) de la Command Battle, solo la comparación
-// de stats base que el jugador también podría estimar a ojo (incluida
-// qué puesto rival defiende esta zona, información ya visible en
-// pantalla).
+// Si mi lado gana el duelo "sobre el papel" sin gastar nada — no es una
+// trampa porque no mira el azar, solo las cifras que se ven en pantalla.
 function wouldWinWithoutTechnique(state, action) {
-    const onTime = state.zone === FIELD_ZONE_RIVAL_GOAL;
-    const myStat = action === "tiro" ? state.myStats.tiro : state.myStats.tecnica;
-    const defendingPosition = (action === "tiro" && onTime) ? "POR" : getDefendingPositionForZone(state.zone, "rival");
-    const defenseStatKey = (action === "tiro" && onTime) ? "parada" : "defensa";
-    const rivalStat = getPositionalDefenseStat(state.rivalLineup, defendingPosition, defenseStatKey, state.getRivalCharacterStats, state.rivalStats, state.rivalPassiveBonus, state.rivalIndividualBonus);
-    const myElement = state.activePlayer ? state.activePlayer.element : null;
-    const elementalMultiplier = doesElementBeat(myElement, state.character.element) ? 1.15 : 1;
-    const reliabilityMultiplier = action === "pase" ? 1.05 : 1;
-    const penaltyMultiplier = (action === "tiro" && !onTime) ? EARLY_SHOT_PENALTY : 1;
-    const expectedMyResult = myStat * elementalMultiplier * reliabilityMultiplier * penaltyMultiplier;
-    return expectedMyResult >= rivalStat;
+    return getExpectedMargin(getAttackBattle(state, action, null).params) >= 1;
+}
+
+// La jugada especial: al rematar en el área, o cuando el regate o el
+// pase normal se quedarían cortos.
+function decideAutoAttackSpecial(state) {
+    const special = getAttackSpecial(state);
+    if (!special) return false;
+    if (special.action === "tiro") return state.zone === FIELD_ZONE_RIVAL_GOAL;
+    return state.zone < FIELD_ZONE_RIVAL_GOAL && getExpectedMargin(getAttackBattle(state, special.action, null).params) < 1.05;
 }
 
 // Solo gasta PE en técnica si sin ella se perdería el duelo (y hay
@@ -897,30 +1136,13 @@ function decideAutoDefenseChoice() {
     return options[Math.floor(Math.random() * options.length)];
 }
 
-// Igual que wouldWinWithoutTechnique pero para mi lado defensivo: si mi
-// stat (con la ventaja elemental que le toque) ya gana sin gastar PE,
-// no hace falta usar la Técnica defensiva. facingShot se puede saber de
-// antemano (decideRivalAction siempre da "tiro" con el balón en la
-// Zona 1, nunca al azar en ese caso), igual que ya sabe la UI manual.
+// Igual que wouldWinWithoutTechnique pero para mi lado defensivo.
 function wouldDefendWithoutTechnique(state) {
-    const facingShot = state.zone === FIELD_ZONE_MINE_GOAL;
-    const myDefendingPosition = facingShot ? "POR" : getDefendingPositionForZone(state.zone, "me");
-    const myDefenseStatKey = facingShot ? "parada" : "defensa";
-    const defenseStat = getPositionalDefenseStat(state.lineup, myDefendingPosition, myDefenseStatKey, getCharacterStatsAtLevel, state.myStats, state.myPassiveBonus, state.individualBonus);
-    // Mismos bonus individuales del rival que ya aplica la resolución
-    // real (ver resolveDefenseChoice) -- si no, el modo AUTO a veces no
-    // gastaría Técnica defensiva creyendo que gana sin ella, cuando en
-    // realidad el rival activo lleva un bonus que no se está mirando.
-    const rivalIndividualBonus = (state.rivalIndividualBonus && state.rivalActivePlayer && state.rivalIndividualBonus[state.rivalActivePlayer.id]) || {};
-    const rivalComebackBonus = state.getRivalUniqueLevel
-        ? getComebackBonus(state.rivalActivePlayer, state.score.rival, state.score.me, state.getRivalUniqueLevel)
-        : {};
-    const rivalStatKey = facingShot ? "tiro" : "tecnica";
-    const attackStat = (facingShot ? state.rivalStats.tiro : state.rivalStats.tecnica)
-        + (rivalIndividualBonus[rivalStatKey] || 0) + (rivalComebackBonus[rivalStatKey] || 0);
-    const myElement = state.activePlayer ? state.activePlayer.element : null;
-    const elementalMultiplier = doesElementBeat(myElement, state.character.element) ? 1.15 : 1;
-    return defenseStat * elementalMultiplier >= attackStat;
+    return getExpectedMargin(getDefenseBattle(state, null).params) >= 1;
+}
+
+function decideAutoDefenseSpecial(state) {
+    return !!getDefenseSpecial(state) && !wouldDefendWithoutTechnique(state);
 }
 
 // Solo gasta PE en Técnica defensiva si sin ella se perdería el duelo

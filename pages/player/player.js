@@ -68,7 +68,19 @@ function renderTrainingInfo() {
     document.getElementById("player-profile").innerHTML =
         row("", `🛡 ${label(profile.main)}`, "Estadística principal: la que más rápido sube")
         + row("", label(profile.second), "Estadística secundaria")
-        + row("", `De apoyo: +${bonus.points} ${label(bonus.stat)}`, "Lo suma al jugador que entrenas, al empezar");
+        + row("", `De apoyo: +${bonus.points} ${label(bonus.stat)}`, "Lo suma al jugador que entrenas, al empezar")
+        + row("", `${SUPPORT_TALENTS[character.talent].icon} ${SUPPORT_TALENTS[character.talent].name}`, `Talento de apoyo: ${SUPPORT_TALENTS[character.talent].text}`)
+        + CONNECTIONS.filter((link) => link.members.includes(character.id)).map((link) => {
+            const others = link.members.filter((id) => id !== character.id)
+                .map((id) => CHARACTERS_DATA.find((c) => c.id === id).name).join(" y ");
+            return row("", `🔗 ${link.name}`, `Con ${others}: +${Math.round(CONNECTION_MATCH_BONUS * 100)}% en partido; al entrenar, +${CONNECTION_START_POINTS} ${label(link.stat)} y +${Math.round(CONNECTION_GAIN_BONUS * 100)}% en sus prácticas`);
+        }).join("");
+
+    const level = getCharacterLevel(character.id);
+    const reward = (need, text) => row(level >= need ? "is-gold" : "is-locked", `${level >= need ? "✅" : "🔒"} Nivel ${need}`, text);
+    document.getElementById("player-rewards").innerHTML =
+        reward(LEVEL_REWARD_SLOT, "Un hueco más para aprender habilidades al entrenar")
+        + reward(LEVEL_MAX, "Sus habilidades de jugada empiezan doradas y su jugada especial tiene 1 uso más");
 }
 
 // Todo lo que cambia al subir de nivel.
@@ -76,6 +88,7 @@ function refreshPlayer() {
     renderHero();
     renderStats();
     renderPassives();
+    renderTrainingInfo();
     renderTechniques();
     renderLevelUpSection();
 }

@@ -19,6 +19,7 @@
     <script>window.BL_ASSET_BASE = "../../";</script>
     <script src="../../js/main.js"></script>
     <script src="../../js/characters-data.js"></script>
+    <script src="../../js/skills-data.js?v=1"></script>
 
     <div id="player-screen">
         <div class="pf-hero" id="player-hero">
@@ -69,7 +70,7 @@
                 <div class="player-section">
                     <div class="pd-section-title">Habilidades</div>
                     <div id="player-passives"></div>
-                    <div class="pd-note">Empieza a entrenar con estas. Puede aprender hasta 3 más de sus apoyos.</div>
+                    <div class="pd-note">🌈 Jugada especial: la activas tú en el partido. ⚡ Habilidades de jugada: se activan solas. Empieza a entrenar con estas y puede aprender 3 más de sus apoyos (4 desde el nivel 65).</div>
                 </div>
                 <div class="player-section">
                     <div class="pd-section-title">Supertécnicas</div>
@@ -84,6 +85,10 @@
                     <div class="pd-note">Actúan cuando va de apoyo. Azul: la práctica mejora más. Dorada: a veces brilla y mejora mucho más. Con ellas se aprenden sus habilidades.</div>
                 </div>
                 <div class="player-section">
+                    <div class="pd-section-title">Premios por nivel</div>
+                    <div class="pd-card-list" id="player-rewards"></div>
+                </div>
+                <div class="player-section">
                     <div class="pd-section-title">Al entrenar</div>
                     <div class="pd-card-list" id="player-profile"></div>
                 </div>
@@ -94,7 +99,7 @@
         <div class="player-action-slot" id="player-action-slot"></div>
     </div>
 
-    <script src="player.js?v=7"></script>
+    <script src="player.js?v=8"></script>
 
 </body>
 </html>

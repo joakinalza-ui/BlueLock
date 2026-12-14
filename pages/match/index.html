@@ -13,14 +13,15 @@
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Partido</title>
     <link rel="stylesheet" href="match.css?v=5">
-    <link rel="stylesheet" href="live.css?v=4">
+    <link rel="stylesheet" href="live.css?v=5">
 </head>
 <body class="prematch-active">
 
     <script>window.BL_ASSET_BASE = "../../";</script>
     <script src="../../js/main.js"></script>
     <script src="../../js/characters-data.js"></script>
-    <script src="match-engine.js?v=5"></script>
+    <script src="../../js/skills-data.js?v=1"></script>
+    <script src="match-engine.js?v=6"></script>
 
     <div id="match-screen">
         <div id="prematch-panel">
@@ -114,18 +115,19 @@
             <div class="lm-duel">
                 <div class="lm-card is-me" id="lm-card-me">
                     <span class="lm-role"></span>
-                    <div class="lm-portrait"><img alt=""><span class="lm-badge" hidden></span></div>
+                    <div class="lm-portrait"><img alt=""><div class="lm-chips"></div></div>
                     <span class="lm-player"></span>
                     <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
                 </div>
                 <span class="lm-vs">VS</span>
                 <div class="lm-card is-rival" id="lm-card-rival">
                     <span class="lm-role"></span>
-                    <div class="lm-portrait"><img alt=""><span class="lm-badge" hidden></span></div>
+                    <div class="lm-portrait"><img alt=""><div class="lm-chips"></div></div>
                     <span class="lm-player"></span>
                     <div class="lm-stat"><span class="lm-stat-name"></span><span class="lm-stat-value">0</span></div>
                 </div>
                 <span class="lm-verdict" id="lm-verdict"></span>
+                <span class="lm-toast" id="lm-toast"></span>
             </div>
 
             <p class="lm-comment" id="lm-comment"></p>
@@ -161,7 +163,7 @@
     </div>
 
     <script src="match.js?v=5"></script>
-    <script src="live.js?v=3"></script>
+    <script src="live.js?v=4"></script>
 
 </body>
 </html>

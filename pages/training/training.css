@@ -219,3 +219,55 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 @media (max-height:700px){
     .tr-stage{ flex-basis:120px; min-height:110px; }
 }
+
+/* ---- Qué aporta cada apoyo ---- */
+.tr-pick-more{
+    position:absolute; left:2px; top:2px;
+    width:18px; height:18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(3,6,13,0.9); border:1px solid #3f9bff;
+    font-size:11px; font-weight:900; font-style:italic;
+}
+.tr-pick-link{ position:absolute; right:3px; top:20px; font-size:11px; text-shadow:0 0 4px #000; }
+.tr-team-info{ display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+.tr-team-info:empty{ display:none; }
+.tr-team-info span{ font-size:11px; color:#cfe0ff; background:#0a1224; border:1px solid #1d3763; border-radius:8px; padding:5px 8px; line-height:1.35; }
+.tr-detail-img{ width:80px; height:80px; object-fit:cover; border-radius:14px; background:#050b18; margin:8px auto 0; display:block; }
+.tr-detail{ text-align:left; }
+.tr-detail h3{ font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#8fa3c7; margin:8px 0 3px; }
+.tr-detail ul{ list-style:none; display:flex; flex-direction:column; gap:3px; }
+.tr-detail li{ font-size:12px; line-height:1.35; background:#050b18; border:1px solid #1d3763; border-radius:8px; padding:5px 8px; }
+.tr-detail li.gold{ border-color:#6b5314; }
+.tr-detail li.locked{ opacity:0.45; }
+.tr-detail li.active{ border-color:#35d07f; }
+.tr-detail li small{ color:#8fa3c7; }
+
+/* ---- FLOW, Unión, Reto y cambio de cartas ---- */
+.tr-flow{
+    position:absolute; right:8px; bottom:8px;
+    width:92px; padding:4px 8px 6px; border-radius:9px;
+    background:rgba(3,6,13,0.85); border:1px solid #3b445c;
+    font-size:10px; font-weight:900; text-align:center;
+}
+.tr-flow i{ display:block; height:5px; margin-top:3px; border-radius:3px; background:#1c2745; overflow:hidden; }
+.tr-flow em{ display:block; height:100%; background:linear-gradient(90deg,#3f9bff,#b37bff); transition:width 0.4s; }
+.tr-flow.lv1{ border-color:#3f9bff; }
+.tr-flow.lv2{ border-color:#b37bff; box-shadow:0 0 10px rgba(179,123,255,0.6); }
+.tr-flow.lv3{ border-color:#ffd66b; box-shadow:0 0 14px rgba(245,197,66,0.8); color:#ffe9a8; }
+.tr-flow-title{ font-size:30px !important; background:linear-gradient(90deg,#3f9bff,#b37bff,#ff5d73); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.tr-card{ position:relative; }
+.tr-card-tag{
+    position:absolute; top:-7px; left:50%; transform:translateX(-50%);
+    padding:1px 5px; border-radius:6px; white-space:nowrap;
+    font-size:8.5px; font-weight:900; background:#7c3aed; border:1px solid #d7c4ff;
+}
+.tr-card.is-challenge .tr-card-tag{ background:#b91c1c; border-color:#ffb3bf; }
+.tr-card.is-union{ border-color:#b37bff; box-shadow:0 0 12px rgba(179,123,255,0.8); }
+.tr-card.is-challenge{ border-color:#ff5d73; }
+.tr-card.is-union.is-challenge .tr-card-tag{ background:#7c3aed; }
+.tr-card-level{ font-size:8.5px; font-weight:800; color:#9fd0ff; }
+.tr-cards{ margin-top:3px; }
+.tr-actions{ display:grid; grid-template-columns:1fr 104px; gap:6px; }
+.tr-redraw{ border-color:#7c5cff; background:#1a1440; }
+.tr-redraw span{ color:#c4b5fd; }
+.tr-redraw:disabled{ opacity:0.4; }
