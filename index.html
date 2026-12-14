@@ -59,6 +59,34 @@
         </nav>
     </div>
 
+    <!-- Pantalla de inicio (una vez por sesión), con el arte de portada y el
+         logo oficial. El toque sirve además para desbloquear el audio. -->
+    <div id="title-screen" hidden>
+        <div id="title-bg"></div>
+        <img id="title-logo" src="assets/pwc/title-logo.png" alt="Blue Lock Project World Champion">
+        <img id="title-frame" src="assets/pwc/tap-frame.png" alt="">
+        <img id="title-tap" src="assets/pwc/tap-start.png" alt="Toca para empezar">
+        <img id="title-copyright" src="assets/pwc/copyright.png" alt="">
+    </div>
+    <script>
+        (function () {
+            const screen = document.getElementById("title-screen");
+            const params = new URLSearchParams(location.search);
+            let seen = false;
+            try { seen = sessionStorage.getItem("bl_title_seen") === "1"; } catch (e) {}
+            if (seen || params.has("notitle")) { screen.remove(); return; }
+            screen.hidden = false;
+            screen.addEventListener("click", function () {
+                try { sessionStorage.setItem("bl_title_seen", "1"); } catch (e) {}
+                unlockAudio();
+                playSfx("keyShine");
+                startHomeMusic();
+                screen.classList.add("is-leaving");
+                setTimeout(function () { screen.remove(); }, 700);
+            }, { once: true });
+        })();
+    </script>
+
 </body>
 
 </html>

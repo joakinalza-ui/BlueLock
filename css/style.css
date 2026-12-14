@@ -498,3 +498,44 @@ body{
 .menu-zone-3{ left:41.08%;  width:17.51%; }
 .menu-zone-4{ left:58.59%;  width:15.75%; }
 .menu-zone-5{ left:74.34%;  width:18.37%; }
+
+/* Pantalla de inicio (ver #title-screen en index.html) */
+#title-screen{
+    position:fixed;
+    top:0; bottom:0; left:50%;
+    width:100%; max-width:480px;
+    transform:translateX(-50%);
+    z-index:9999;
+    background:#070b14;
+    cursor:pointer;
+    overflow:hidden;
+    transition:opacity 0.6s ease;
+}
+#title-screen[hidden]{ display:none; }
+#title-screen.is-leaving{ opacity:0; pointer-events:none; }
+#title-bg{
+    position:absolute; inset:0;
+    background:url("../assets/pwc/title-bg.webp") center top / cover no-repeat;
+}
+#title-logo{
+    position:absolute; top:6%; left:50%;
+    width:72%; transform:translateX(-50%);
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));
+}
+#title-frame{
+    position:absolute; bottom:calc(11% - 4px); left:0;
+    width:100%; height:12%; object-fit:fill;
+}
+#title-tap{
+    position:absolute; bottom:11%; left:50%;
+    width:52%; transform:translateX(-50%);
+    animation:title-blink 1.6s ease-in-out infinite;
+}
+#title-copyright{
+    position:absolute; bottom:2.5%; left:50%;
+    width:88%; transform:translateX(-50%);
+}
+@keyframes title-blink{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.25; }
+}

@@ -3290,3 +3290,100 @@ window.addEventListener("pageshow", updateHomeMissionsIndicator);
     window.addEventListener("focus", checkForUpdate);
     setInterval(checkForUpdate, 60000);
 })();
+
+
+// --- Sonido (efectos de la interfaz, recursos de assets/pwc/sfx) ---
+// Web Audio en vez de <audio>: en iOS tiene mucha menos latencia al
+// tocar y permite solapar varios sonidos. El navegador no deja
+// arrancar audio hasta el primer toque del usuario, así que el
+// contexto se crea/reanuda en ese primer gesto (ver unlockAudio) --
+// cualquier playSfx anterior simplemente no suena, sin error.
+const SFX_ENABLED_KEY = "bl_sfx_enabled";
+const SFX_FILES = {
+    tap: "se_common_tap",
+    click: "se_common_click",
+    footer: "se_common_footer_tap",
+    open: "se_common_window_open",
+    close: "se_common_window_close",
+    cancel: "se_common_cancel",
+    error: "se_common_error",
+    item: "se_common_get_item",
+    missionClear: "se_ui_misssion_clear_beginner",
+    keyOpen: "se_ui_key_open",
+    keyShine: "se_ui_key_shine",
+    select: "se_common_koumoku_select",
+};
+let sfxContext = null;
+const sfxBuffers = {};
+
+function isSfxEnabled() {
+    return localStorage.getItem(SFX_ENABLED_KEY) !== "0";
+}
+
+function setSfxEnabled(enabled) {
+    localStorage.setItem(SFX_ENABLED_KEY, enabled ? "1" : "0");
+}
+
+function unlockAudio() {
+    if (!sfxContext) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        sfxContext = new Ctx();
+    }
+    if (sfxContext.state === "suspended") sfxContext.resume();
+    return sfxContext;
+}
+
+function loadSfx(name) {
+    if (sfxBuffers[name] || !sfxContext) return;
+    sfxBuffers[name] = fetch(resolveAssetPath(`assets/pwc/sfx/${SFX_FILES[name]}.wav`))
+        .then((r) => r.arrayBuffer())
+        .then((data) => new Promise((resolve, reject) => sfxContext.decodeAudioData(data, resolve, reject)))
+        .catch(() => null);
+}
+
+function playSfx(name, volume) {
+    if (!isSfxEnabled() || !SFX_FILES[name] || !sfxContext) return;
+    loadSfx(name);
+    sfxBuffers[name].then((buffer) => {
+        if (!buffer) return;
+        const source = sfxContext.createBufferSource();
+        const gain = sfxContext.createGain();
+        gain.gain.value = volume === undefined ? 0.6 : volume;
+        source.buffer = buffer;
+        source.connect(gain).connect(sfxContext.destination);
+        source.start();
+    });
+}
+
+(function initGlobalSfx() {
+    // Primer toque: crea el contexto y precarga los sonidos de uso
+    // inmediato para que el segundo toque ya suene sin retraso.
+    document.addEventListener("pointerdown", () => {
+        if (!unlockAudio()) return;
+        ["tap", "footer", "error"].forEach(loadSfx);
+    }, { once: true, capture: true });
+
+    // Un sonido por cada botón/enlace tocado (delegado, así cubre también
+    // los botones que se crean dinámicamente). El pie de navegación y
+    // "Reclamar" misión llevan su propio sonido.
+    document.addEventListener("click", (event) => {
+        const target = event.target.closest("a, button, [role='button']");
+        if (!target || target.disabled || target.dataset.noSfx !== undefined) return;
+        if (target.closest("#bottom-menu")) playSfx("footer");
+        else if (target.classList.contains("mission-claim-btn")) playSfx("missionClear");
+        else playSfx("tap");
+    }, true);
+})();
+
+
+// Música de la Home (solo tras el toque de la pantalla de inicio, que es
+// el gesto que el navegador exige para poder reproducir audio).
+let homeMusic = null;
+function startHomeMusic() {
+    if (!isSfxEnabled()) return;
+    homeMusic = new Audio(resolveAssetPath("assets/pwc/bgm-title.wav"));
+    homeMusic.loop = true;
+    homeMusic.volume = 0.3;
+    homeMusic.play().catch(() => {});
+}
