@@ -96,6 +96,43 @@ function renderCollectionGrid() {
     });
 }
 
+// Pestaña Entrenados: del más fuerte al más flojo.
+function renderTrainedGrid() {
+    const grid = document.getElementById("trained-grid");
+    const members = getAllTrainedMembers();
+    document.getElementById("trained-counter").textContent = members.length;
+    document.getElementById("trained-empty").hidden = members.length > 0;
+    grid.innerHTML = "";
+
+    const f5 = getQuinteto();
+    const f11 = getOnce();
+    members.forEach((member) => {
+        const uid = member.trained.uid;
+        const spritePath = member.sprite ? getCharacterThumbSprite(member) : PLACEHOLDER_PORTRAIT;
+        const tags = [f5.includes(uid) ? "F5" : "", f11.includes(uid) ? "F11" : ""].filter(Boolean).join(" · ");
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "player-card";
+        card.innerHTML = `
+            <span class="player-card-thumb">
+                <img src="${resolveAssetPath(spritePath)}" alt="${member.name}" data-real-sprite="${!!member.sprite}" draggable="false">
+                <span class="player-card-position" data-position="${member.position}">${member.position}</span>
+            </span>
+            <span class="player-card-stars">${buildStars(member.rarity)}</span>
+            <span class="player-card-name">${member.name}</span>
+            <span class="player-card-level">${getMemberSubtitle(member)}</span>
+            ${tags ? `<span class="quinteto-tag">${tags}</span>` : ""}
+        `;
+        card.addEventListener("click", () => openTrainedPreview(uid, {
+            onDelete: () => {
+                renderTrainedGrid();
+                renderCollectionGrid();
+            },
+        }));
+        grid.appendChild(card);
+    });
+}
+
 // Pestañas Colección / Entrenados. Se recuerda la elegida
 // mientras dure la sesión, para volver a ella desde la ficha.
 const TEAM_TAB_KEY = "bl_team_tab";
@@ -159,6 +196,11 @@ document.addEventListener("DOMContentLoaded", () => {
     initFilters();
     initTeamTabs();
     renderCollectionGrid();
+    renderTrainedGrid();
 });
 
 window.addEventListener("pageshow", restorePlayerDetailReturnContext);
+// Al volver de entrenar, aparece el nuevo.
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) renderTrainedGrid();
+});

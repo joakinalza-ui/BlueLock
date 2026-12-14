@@ -1,475 +1,532 @@
 // ===================================================================
-// Modo Entrenamiento: 18 turnos para subir 5 estadísticas (máx. 9.999).
-// Cada turno eliges entrenar una estadística, descansar o motivarte.
-// Las cartas de apoyo suben de amistad al coincidir contigo, la energía
-// condiciona el riesgo de fallo y el estado mental multiplica los puntos.
+// Sala de Entrenamiento: eliges a un jugador y hasta 5 apoyos de tu
+// colección, y tienes 24 turnos para subir sus 6 estadísticas. Hay un
+// partido tras los turnos 6, 12 y 18 y tres finales al terminar. Si
+// pierdes, el entrenamiento acaba ahí y el jugador se guarda tal como
+// está. Cada entrenamiento crea un jugador entrenado NUEVO.
 // ===================================================================
 
-const TOTAL_TURNS = 18;
-const MAX_STAT = 9999;
-const EVENT_EVERY = 3;
+const TOTAL_TURNS = 24;
+const INTERIM_TURNS = [6, 12, 18];
+const FINAL_MATCHES = 3;
+const MAX_SUPPORTS = 5;
+const RUN_KEY = "bl_training_run";
+const SUPPORTS_KEY = "bl_training_supports";
 
-const ICONS = {
-    tiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
-    regate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c5 0 3-12 8-12s3 12 8 12"/><circle cx="12" cy="20" r="1.5" fill="currentColor"/></svg>',
-    pase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14"/><path d="M13 6l6 6-6 6"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/></svg>',
-    velocidad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>',
-    fisico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>',
+const PRACTICES = {
+    tiro: { name: "Tiro a puerta", icon: "⚽", second: "fisico" },
+    tecnica: { name: "Conducción", icon: "👟", second: "velocidad" },
+    resistencia: { name: "Ida y vuelta", icon: "🔁", second: "velocidad" },
+    velocidad: { name: "Sprints", icon: "⚡", second: "resistencia" },
+    fisico: { name: "Gimnasio", icon: "💪", second: "resistencia" },
+    inteligencia: { name: "Visualiza­ción", icon: "🧠", second: "tecnica" },
 };
 
-const STATS = [
-    { key: "tiro", name: "Tiro", cost: 16 },
-    { key: "regate", name: "Regate", cost: 15 },
-    { key: "pase", name: "Pase", cost: 14 },
-    { key: "velocidad", name: "Velocidad", cost: 17 },
-    { key: "fisico", name: "Físico", cost: 20 },
+const CONDITIONS = [
+    { name: "Extrema", gain: 1.3, match: 1.06 },
+    { name: "Genial", gain: 1.15, match: 1.03 },
+    { name: "Buena", gain: 1, match: 1 },
+    { name: "Regular", gain: 0.75, match: 0.95 },
+    { name: "Mala", gain: 0.25, match: 0.9 },
 ];
 
-const RANKS = [
-    ["G", 0], ["F", 1000], ["E", 2000], ["D", 3000], ["C", 4000],
-    ["B", 5000], ["A", 6000], ["S", 7000], ["SS", 8000], ["SSS", 9000],
-];
+// Fuerza de cada rival (3 intermedios y 3 finales), antes de ajustarla
+// al nivel del jugador que entrenas.
+const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
+const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 
-const MOODS = [
-    { name: "Bajo", mult: 0.8 },
-    { name: "Normal", mult: 1.0 },
-    { name: "Motivado", mult: 1.2 },
-    { name: "FLOW", mult: 1.5 },
-];
+let run = null;
+let busy = false;
+let pickedHeroId = null;
+let pickedSupports = [];
 
-const EVENTS = [
-    { title: "El capitán te observa", text: "Isagi se queda mirando tus remates desde la banda.", a: { label: "Pedirle consejo", sub: "+500 Tiro", stat: "tiro", pts: 500 }, b: { label: "Ignorarlo y seguir", sub: "Etiqueta «Instinto Egoísta»", tag: "Instinto Egoísta" } },
-    { title: "Duelo uno contra uno", text: "Un compañero te reta a superarlo en el regate.", a: { label: "Aceptar el duelo", sub: "+500 Regate", stat: "regate", pts: 500 }, b: { label: "Estudiar sus movimientos", sub: "Etiqueta «Duelista»", tag: "Duelista" } },
-    { title: "Sesión de vídeo", text: "El entrenador pone las jugadas del último partido.", a: { label: "Analizar los pases", sub: "+450 Pase", stat: "pase", pts: 450 }, b: { label: "Analizar el campo entero", sub: "Etiqueta «Visión de Juego»", tag: "Visión de Juego" } },
-    { title: "Carrera de resistencia", text: "Toca dar vueltas al campo hasta no poder más.", a: { label: "Apretar el ritmo", sub: "+500 Velocidad", stat: "velocidad", pts: 500 }, b: { label: "Controlar la respiración", sub: "Etiqueta «Pulmones de Acero»", tag: "Pulmones de Acero" } },
-    { title: "Gimnasio nocturno", text: "La sala de pesas sigue abierta a estas horas.", a: { label: "Subir la carga", sub: "+500 Físico", stat: "fisico", pts: 500 }, b: { label: "Trabajar el equilibrio", sub: "Etiqueta «Cuerpo de Hierro»", tag: "Cuerpo de Hierro" } },
-    { title: "Charla con el entrenador", text: "Te cuenta lo que espera de un delantero de verdad.", a: { label: "Escuchar con atención", sub: "+350 Tiro y +350 Pase", multi: [["tiro", 350], ["pase", 350]] }, b: { label: "Responder con ambición", sub: "Etiqueta «Mentalidad Ganadora»", tag: "Mentalidad Ganadora" } },
-    { title: "Partidillo callejero", text: "Un grupo de chavales te invita a jugar en la plaza.", a: { label: "Jugar de regateador", sub: "+400 Regate", stat: "regate", pts: 400 }, b: { label: "Jugar de pura intuición", sub: "Etiqueta «Ritmo Callejero»", tag: "Ritmo Callejero" } },
-    { title: "Tarde de presión", text: "Todo el equipo mira tu próximo entrenamiento.", a: { label: "Responder con velocidad", sub: "+400 Velocidad", stat: "velocidad", pts: 400 }, b: { label: "Mantener la calma", sub: "Etiqueta «Sangre Fría»", tag: "Sangre Fría" } },
-];
+const $ = (id) => document.getElementById(id);
+const statLabel = (key) => TRAINED_STATS.find((s) => s.key === key).label;
+const rand = (min, max) => min + Math.random() * (max - min);
+const chance = (p) => Math.random() < p;
 
-const TAG_BONUS = 0.03;
-
-// ---------------------------------------------------------------
-// Utilidades
-// ---------------------------------------------------------------
-function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-function chance(p) { return Math.random() < p; }
-function shuffle(arr) {
-    const a = arr.slice();
+function shuffle(list) {
+    const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) {
-        const j = rand(0, i);
+        const j = Math.floor(Math.random() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
 }
-function rankOf(value) {
-    let letter = RANKS[0][0];
-    for (const [l, min] of RANKS) if (value >= min) letter = l;
-    return letter;
+
+function getCharacter(id) {
+    return CHARACTERS_DATA.find((c) => c.id === id) || null;
 }
-function rankIndex(value) { return RANKS.findIndex(([l]) => l === rankOf(value)); }
-function fmt(n) { return Math.round(n).toLocaleString("es-ES"); }
-function clampStat(v) { return Math.max(0, Math.min(MAX_STAT, Math.round(v))); }
+
+function thumbOf(character) {
+    return resolveAssetPath(character.sprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER);
+}
+
+// El nivel del jugador acelera su mejora (el doble en el nivel 100).
+function getLevelFactor(characterId) {
+    return 1 + getCharacterLevel(characterId) / LEVEL_MAX;
+}
+
+function getOwnedCharacters() {
+    return CHARACTERS_DATA.filter(isCharacterUnlocked).sort((a, b) =>
+        getCharacterLevel(b.id) - getCharacterLevel(a.id) || b.rarity - a.rarity || a.name.localeCompare(b.name));
+}
 
 // ---------------------------------------------------------------
-// Estado
+// Selección de jugador y apoyos
 // ---------------------------------------------------------------
-let state = null;
-
-function pickSupportCards(hero) {
-    const pool = (typeof CHARACTER_ROSTER !== "undefined" ? CHARACTER_ROSTER : [])
-        .filter((c) => c.sprite && (!hero || c.id !== hero.id));
-    const statsByPosition = {
-        DEL: ["tiro", "regate"], MED: ["pase", "regate"], DEF: ["fisico", "velocidad"], POR: ["fisico", "pase"],
-    };
-    return shuffle(pool).slice(0, 5).map((c) => {
-        const options = statsByPosition[c.position] || STATS.map((s) => s.key);
-        return { char: c, stat: options[rand(0, options.length - 1)], friend: 0 };
+function showScreen(id) {
+    ["tr-pick-hero", "tr-pick-support", "tr-run"].forEach((screen) => {
+        $(screen).hidden = screen !== id;
     });
+    window.scrollTo(0, 0);
 }
 
-function newGame() {
-    const hero = typeof getHomeCharacter === "function" ? getHomeCharacter() : null;
-    const stats = {};
-    STATS.forEach((s) => { stats[s.key] = rand(700, 1300); });
-    state = {
-        hero,
-        turn: 1,
-        energy: 100,
-        mood: 1,
-        stats,
-        tags: [],
-        cards: pickSupportCards(hero),
-        eventsLeft: shuffle(EVENTS).slice(0, 5),
-        offer: null,
-        busy: false,
-        lastRating: 0,
-    };
-    state.lastRating = rating();
-    rollOffer();
+function buildPickCard(character) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "tr-pick";
+    card.dataset.id = character.id;
+    card.innerHTML = `
+        <img src="${thumbOf(character)}" alt="" draggable="false">
+        <span class="tr-pick-stars">${"★".repeat(character.rarity)}</span>
+        <span class="tr-pick-name">${character.name}</span>
+        <span class="tr-pick-info">Nv. ${getCharacterLevel(character.id)} · ${statLabel(getTrainingProfile(character).main).slice(0, 3)}</span>
+    `;
+    return card;
 }
 
-function rating() {
-    const total = STATS.reduce((sum, s) => sum + state.stats[s.key], 0);
-    return Math.min(MAX_STAT, Math.floor(total / STATS.length));
-}
-
-// Prepara lo que se ve en los botones este turno: puntos base, coste,
-// sinergia (1 o 2 estadísticas) y qué cartas de apoyo coinciden dónde.
-function rollOffer() {
-    const synergyCount = chance(0.4) ? 2 : 1;
-    const synergyKeys = shuffle(STATS.map((s) => s.key)).slice(0, synergyCount);
-    const offer = {};
-    STATS.forEach((s) => {
-        offer[s.key] = {
-            base: rand(1100, 1550),
-            cost: Math.max(8, s.cost + rand(-2, 2)),
-            synergy: synergyKeys.includes(s.key),
-            mates: [],
-        };
+function showHeroPicker() {
+    const grid = $("tr-hero-grid");
+    const owned = getOwnedCharacters();
+    grid.innerHTML = owned.length ? "" : '<p class="tr-empty">Todavía no tienes jugadores. Consigue alguno en el Gacha.</p>';
+    owned.forEach((character) => {
+        const card = buildPickCard(character);
+        card.addEventListener("click", () => {
+            pickedHeroId = character.id;
+            showSupportPicker();
+        });
+        grid.appendChild(card);
     });
-    state.cards.forEach((card, i) => {
-        const key = chance(0.55) ? card.stat : STATS[rand(0, STATS.length - 1)].key;
-        offer[key].mates.push(i);
-    });
-    state.offer = offer;
+    showScreen("tr-pick-hero");
 }
 
-function supportBonus(key) {
-    return state.offer[key].mates.reduce((sum, i) => sum + 0.04 + 0.08 * (state.cards[i].friend / 100), 0);
+function getSupportOptions() {
+    return getOwnedCharacters().filter((c) => c.id !== pickedHeroId);
 }
 
-function pointsFor(key) {
-    const o = state.offer[key];
-    const current = state.stats[key];
-    const diminishing = Math.max(0.25, 1 - current / 12000);
-    const raw = o.base
-        * MOODS[state.mood].mult
-        * (o.synergy ? 1.5 : 1)
-        * (1 + supportBonus(key))
-        * (1 + TAG_BONUS * state.tags.length)
-        * diminishing;
-    return Math.max(0, Math.min(MAX_STAT - current, Math.round(raw)));
-}
-
-function riskFor(key) {
-    const low = Math.max(0, 45 - state.energy);
-    return Math.min(60, Math.round(4 + low * 0.9));
-}
-
-// ---------------------------------------------------------------
-// Pintado
-// ---------------------------------------------------------------
-const $ = (id) => document.getElementById(id);
-
-function renderHeader() {
-    $("tr-turn").textContent = Math.min(state.turn, TOTAL_TURNS);
-
-    const r = rating();
-    const letter = rankOf(r);
-    const medal = $("tr-medal");
-    medal.textContent = letter;
-    medal.className = `tr-medal r-${letter}`;
-    $("tr-rating").textContent = fmt(r);
-
-    const fill = $("tr-energy-fill");
-    fill.style.width = `${state.energy}%`;
-    fill.classList.toggle("is-mid", state.energy < 60 && state.energy >= 30);
-    fill.classList.toggle("is-low", state.energy < 30);
-    $("tr-energy-val").textContent = `${Math.round(state.energy)}%`;
-
-    const mood = MOODS[state.mood];
-    const chip = $("tr-mood-chip");
-    chip.textContent = `${mood.name} x${mood.mult.toFixed(1)}`;
-    chip.className = `tr-mood-chip m${state.mood}`;
-
-    // Aura del delantero: más intensa y más dorada según el rango global.
-    const idx = RANKS.findIndex(([l]) => l === letter);
-    const aura = $("tr-aura");
-    const gold = idx >= 7;
-    aura.style.setProperty("--aura", gold ? "rgba(255,205,70,0.85)" : idx >= 5 ? "rgba(70,230,190,0.6)" : "rgba(47,139,255,0.55)");
-    aura.style.setProperty("--aura-o", String(0.35 + idx * 0.07));
-    $("tr-hero-img").style.setProperty("--aura", gold ? "rgba(255,205,70,0.9)" : "rgba(47,139,255,0.7)");
-}
-
-function renderStats() {
-    $("tr-stats").innerHTML = STATS.map((s) => {
-        const v = state.stats[s.key];
-        const letter = rankOf(v);
-        return `<div class="tr-stat" id="tr-stat-${s.key}">
-            <span class="tr-stat-name">${ICONS[s.key]}${s.name}</span>
-            <div class="tr-stat-bar"><i class="${v >= 7000 ? "hi" : ""}" style="width:${(v / MAX_STAT) * 100}%"></i></div>
-            <span class="tr-stat-val">${fmt(v)}</span>
-            <span class="tr-medal r-${letter}">${letter}</span>
-        </div>`;
-    }).join("");
-}
-
-function renderCards() {
-    $("tr-cards").innerHTML = state.cards.map((c) => {
-        const thumb = resolveAssetPath(getCharacterThumbSprite(c.char));
-        const statName = STATS.find((s) => s.key === c.stat).name;
-        return `<div class="tr-card${c.friend >= 100 ? " is-max" : ""}" title="${c.char.name}">
-            <img class="tr-card-img" src="${thumb}" alt="${c.char.name}">
-            <span class="tr-card-stat">${statName.slice(0, 3).toUpperCase()}</span>
-            <div class="tr-card-bar"><i style="width:${c.friend}%"></i></div>
-            <div class="tr-card-pct">${Math.round(c.friend)}%</div>
-        </div>`;
-    }).join("");
-}
-
-function renderTags() {
-    $("tr-tags").innerHTML = state.tags.map((t) => `<span class="tr-tag" title="+3% a los puntos">★ ${t}</span>`).join("");
-}
-
-function renderActions() {
-    const grid = $("tr-train-grid");
-    grid.innerHTML = STATS.map((s) => {
-        const o = state.offer[s.key];
-        const pts = pointsFor(s.key);
-        const risk = riskFor(s.key);
-        const mates = o.mates.map((i) => `<img src="${resolveAssetPath(getCharacterThumbSprite(state.cards[i].char))}" alt="">`).join("");
-        return `<button class="tr-train${o.synergy ? " has-synergy" : ""}" type="button" data-stat="${s.key}" ${state.energy <= 0 || state.busy ? "disabled" : ""}>
-            ${o.synergy ? '<span class="tr-spark">¡Sinergia!</span>' : ""}
-            <span class="tr-train-mates">${mates}</span>
-            ${ICONS[s.key]}
-            <span class="tr-train-name">${s.name}</span>
-            <span class="tr-train-pts">+${fmt(pts)}</span>
-            <span class="tr-train-meta">⚡ −${o.cost}%<br><span class="risk${risk >= 25 ? " hot" : ""}">⚠ ${risk}%</span></span>
-        </button>`;
-    }).join("");
-    $("tr-rest").disabled = state.busy;
-    $("tr-motiv").disabled = state.busy;
-}
-
-function renderAll() {
-    renderHeader();
-    renderStats();
-    renderCards();
-    renderTags();
-    renderActions();
-}
-
-// ---------------------------------------------------------------
-// Efectos
-// ---------------------------------------------------------------
-function floatText(text, kind) {
-    const el = document.createElement("span");
-    el.className = `tr-float${kind ? " is-" + kind : ""}`;
-    el.textContent = text;
-    el.style.marginLeft = `${rand(-40, 40)}px`;
-    $("tr-floaters").appendChild(el);
-    setTimeout(() => el.remove(), 1250);
-}
-
-function shake() {
-    const s = $("tr-screen");
-    s.classList.remove("is-shaking");
-    void s.offsetWidth;
-    s.classList.add("is-shaking");
-}
-
-function goldFlash() {
-    const h = $("tr-hero");
-    h.classList.remove("is-gold-flash");
-    void h.offsetWidth;
-    h.classList.add("is-gold-flash");
-}
-
-function toast(text) {
-    const t = $("training-toast");
-    t.textContent = text;
-    t.hidden = false;
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.hidden = true; }, 1800);
-}
-
-// ---------------------------------------------------------------
-// Acciones
-// ---------------------------------------------------------------
-function checkRankUps(before) {
-    let gold = false;
-    STATS.forEach((s) => {
-        if (rankIndex(state.stats[s.key]) > rankIndex(before.stats[s.key])) {
-            toast(`${s.name}: rango ${rankOf(state.stats[s.key])}`);
-            if (rankIndex(state.stats[s.key]) >= 7) gold = true;
-        }
-    });
-    const nowR = rating();
-    if (rankIndex(nowR) > rankIndex(before.rating)) {
-        toast(`¡Valoración global ${rankOf(nowR)}!`);
-        if (rankIndex(nowR) >= 7) gold = true;
+function showSupportPicker() {
+    const options = getSupportOptions();
+    let last = [];
+    try {
+        last = JSON.parse(localStorage.getItem(SUPPORTS_KEY)) || [];
+    } catch (e) {
+        last = [];
     }
-    if (gold) goldFlash();
+    pickedSupports = last.filter((id) => options.some((c) => c.id === id)).slice(0, MAX_SUPPORTS);
+    $("tr-support-hero").textContent = getCharacter(pickedHeroId).name;
+    showScreen("tr-pick-support");
+    renderSupportPicker();
 }
 
-function snapshot() {
-    return { stats: { ...state.stats }, rating: rating() };
+function toggleSupport(id) {
+    if (pickedSupports.includes(id)) pickedSupports = pickedSupports.filter((x) => x !== id);
+    else if (pickedSupports.length < MAX_SUPPORTS) pickedSupports.push(id);
+    renderSupportPicker();
 }
 
-function doTrain(key) {
-    if (state.busy || state.energy <= 0) return;
-    state.busy = true;
-    const before = snapshot();
-    const o = state.offer[key];
-    const def = STATS.find((s) => s.key === key);
-    const risk = riskFor(key);
-    const pts = pointsFor(key);
-    const failed = chance(risk / 100);
+function renderSupportPicker() {
+    const options = getSupportOptions();
+    const needed = Math.min(MAX_SUPPORTS, options.length);
 
-    if (failed) {
-        const small = Math.round(pts * 0.2);
-        state.stats[key] = clampStat(state.stats[key] + small);
-        state.energy = Math.max(0, state.energy - o.cost - 6);
-        state.mood = Math.max(0, state.mood - 1);
-        shake();
-        floatText("¡Fallo!", "bad");
-        if (small > 0) setTimeout(() => floatText(`+${fmt(small)} ${def.name}`, "info"), 220);
-    } else {
-        state.stats[key] = clampStat(state.stats[key] + pts);
-        state.energy = Math.max(0, state.energy - o.cost);
-        o.mates.forEach((i) => { state.cards[i].friend = Math.min(100, state.cards[i].friend + rand(9, 15)); });
-        floatText(`+${fmt(pts)} ${def.name}`);
-        if (o.synergy) setTimeout(() => floatText("¡Sinergia!", "info"), 200);
-        if (state.mood >= 2 && chance(0.25)) {
-            state.mood -= 1;
-            setTimeout(() => floatText("Estado mental ▼", "info"), 420);
-        }
+    const slots = $("tr-slots");
+    slots.innerHTML = "";
+    for (let i = 0; i < MAX_SUPPORTS; i++) {
+        const id = pickedSupports[i];
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "tr-slot" + (id ? " is-full" : "");
+        slot.innerHTML = id ? `<img src="${thumbOf(getCharacter(id))}" alt="">` : "+";
+        if (id) slot.addEventListener("click", () => toggleSupport(id));
+        slots.appendChild(slot);
     }
 
-    renderAll();
-    const row = $(`tr-stat-${key}`);
-    if (row) row.classList.add("is-up");
-    checkRankUps(before);
-    setTimeout(endTurn, 850);
-}
-
-function doRest() {
-    if (state.busy) return;
-    state.busy = true;
-    const gain = rand(35, 55);
-    state.energy = Math.min(100, state.energy + gain);
-    floatText(`+${gain}% energía`, "info");
-    if (state.mood < 3 && chance(0.35)) {
-        state.mood += 1;
-        setTimeout(() => floatText("Estado mental ▲", "info"), 300);
-    }
-    renderAll();
-    setTimeout(endTurn, 800);
-}
-
-function doMotivate() {
-    if (state.busy) return;
-    state.busy = true;
-    if (state.mood < 3) state.mood += 1;
-    state.energy = Math.min(100, state.energy + 15);
-    floatText(state.mood === 3 ? "¡FLOW!" : "Estado mental ▲", "info");
-    setTimeout(() => floatText("+15% energía", "info"), 250);
-    renderAll();
-    setTimeout(endTurn, 800);
-}
-
-function endTurn() {
-    const completed = state.turn;
-    if (completed >= TOTAL_TURNS) {
-        showFinal();
-        return;
-    }
-    state.turn += 1;
-    state.busy = false;
-    rollOffer();
-    renderAll();
-    if (completed % EVENT_EVERY === 0 && state.eventsLeft.length) openEvent();
-}
-
-// ---------------------------------------------------------------
-// Eventos y final
-// ---------------------------------------------------------------
-function openEvent() {
-    const ev = state.eventsLeft.shift();
-    state.busy = true;
-    renderActions();
-    $("tr-event-title").textContent = ev.title;
-    $("tr-event-text").textContent = ev.text;
-    const box = $("tr-event-choices");
-    box.innerHTML = "";
-    [ev.a, ev.b].forEach((opt) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "tr-choice";
-        btn.innerHTML = `<b>${opt.label}</b><span>${opt.sub}</span>`;
-        btn.addEventListener("click", () => applyEventChoice(opt));
-        box.appendChild(btn);
+    const grid = $("tr-support-grid");
+    grid.innerHTML = options.length ? "" : '<p class="tr-empty">No tienes más jugadores: entrenarás sin apoyos.</p>';
+    options.forEach((character) => {
+        const card = buildPickCard(character);
+        if (pickedSupports.includes(character.id)) card.classList.add("is-selected");
+        card.addEventListener("click", () => toggleSupport(character.id));
+        grid.appendChild(card);
     });
-    $("tr-event").hidden = false;
-}
 
-function applyEventChoice(opt) {
-    const before = snapshot();
-    $("tr-event").hidden = true;
-    if (opt.tag) {
-        if (!state.tags.includes(opt.tag)) state.tags.push(opt.tag);
-        floatText(`★ ${opt.tag}`, "info");
-    } else {
-        const list = opt.multi || [[opt.stat, opt.pts]];
-        list.forEach(([k, p]) => { state.stats[k] = clampStat(state.stats[k] + p); });
-        list.forEach(([k, p], i) => setTimeout(() => floatText(`+${p} ${STATS.find((s) => s.key === k).name}`), i * 200));
-    }
-    state.busy = false;
-    renderAll();
-    checkRankUps(before);
-}
-
-function showFinal() {
-    const r = rating();
-    const letter = rankOf(r);
-    const medal = $("tr-final-medal");
-    medal.textContent = letter;
-    medal.className = `tr-final-medal r-${letter}`;
-    $("tr-final-rating").textContent = fmt(r);
-    $("tr-final-stats").innerHTML = STATS.map((s) => {
-        const v = state.stats[s.key];
-        const l = rankOf(v);
-        return `<div class="tr-final-row"><span>${s.name}</span><span class="v">${fmt(v)}</span><span class="tr-medal r-${l}">${l}</span></div>`;
-    }).join("");
-    $("tr-final-tags").innerHTML = state.tags.map((t) => `<span class="tr-tag">★ ${t}</span>`).join("");
-    $("tr-final").hidden = false;
-    if (rankIndex(r) >= 7) goldFlash();
+    const start = $("tr-start");
+    start.disabled = pickedSupports.length < needed;
+    start.textContent = start.disabled ? `Faltan ${needed - pickedSupports.length}` : "Comenzar";
 }
 
 // ---------------------------------------------------------------
-// Arranque
+// La partida
 // ---------------------------------------------------------------
-function setHeroImage() {
-    const hero = $("tr-hero");
-    const img = $("tr-hero-img");
-    hero.classList.remove("no-img");
-    $("tr-hero-name").textContent = state.hero ? state.hero.name : "Delantero";
-    if (state.hero && state.hero.sprite) {
-        img.onerror = () => hero.classList.add("no-img");
-        img.src = resolveAssetPath(state.hero.sprite);
-    } else {
-        hero.classList.add("no-img");
+function saveRun() {
+    localStorage.setItem(RUN_KEY, JSON.stringify(run));
+}
+
+function loadRun() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(RUN_KEY));
+        return saved && getCharacter(saved.heroId) && saved.offer ? saved : null;
+    } catch (e) {
+        return null;
     }
 }
 
 function startRun() {
-    $("tr-final").hidden = true;
-    $("tr-event").hidden = true;
-    newGame();
-    setHeroImage();
-    renderAll();
+    localStorage.setItem(SUPPORTS_KEY, JSON.stringify(pickedSupports));
+    const hero = getCharacter(pickedHeroId);
+    const profile = getTrainingProfile(hero);
+    const base = (120 + 1.6 * getCharacterLevel(hero.id)) * RARITY_GROWTH[hero.rarity];
+    const six = {};
+    TRAINED_STATS.forEach((s) => {
+        six[s.key] = Math.round(base * profile.weights[s.key] * rand(0.95, 1.05));
+    });
+    run = { heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 2, six, pendingMatch: null, offer: null };
+    run.offer = rollOffer();
+    saveRun();
+    showRun();
+}
+
+// Lo que ganaría cada una de las 5 prácticas de este turno.
+function rollOffer() {
+    const hero = getCharacter(run.heroId);
+    const profile = getTrainingProfile(hero);
+    const keys = shuffle(TRAINED_STATS.map((s) => s.key)).slice(0, 5);
+    const cards = TRAINED_STATS.map((s) => s.key)
+        .filter((key) => keys.includes(key))
+        .map((key) => ({ stat: key, mates: [], gold: false, gains: {} }));
+
+    // Cada apoyo suele aparecer en una práctica, más a menudo en la suya.
+    run.supports.forEach((id) => {
+        const support = getCharacter(id);
+        if (!support || !chance(0.8)) return;
+        const own = cards.find((c) => c.stat === getTrainingProfile(support).main);
+        const card = own && chance(0.45) ? own : cards[Math.floor(Math.random() * cards.length)];
+        card.mates.push(id);
+    });
+
+    if (chance(0.12)) cards[Math.floor(Math.random() * cards.length)].gold = true;
+
+    const speed = getLevelFactor(hero.id) * RARITY_GROWTH[hero.rarity] * CONDITIONS[run.condition].gain;
+    cards.forEach((card) => {
+        const help = card.mates.reduce((sum, id) => {
+            const support = getCharacter(id);
+            const own = getTrainingProfile(support).main === card.stat;
+            return sum + 0.08 + 0.17 * (getCharacterLevel(id) / LEVEL_MAX) + 0.015 * support.rarity + (own ? 0.1 : 0);
+        }, 0);
+
+        const second = PRACTICES[card.stat].second;
+        const points = { [card.stat]: card.gold ? 64 : 40, [second]: 15 };
+        if (card.gold) {
+            const extra = shuffle(TRAINED_STATS.map((s) => s.key).filter((k) => k !== card.stat && k !== second))[0];
+            points[extra] = 15;
+        }
+        const luck = rand(0.9, 1.1);
+        Object.keys(points).forEach((key) => {
+            const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
+            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck);
+        });
+        card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
+    });
+    return cards;
+}
+
+function showRun() {
+    const hero = getCharacter(run.heroId);
+    $("tr-hero-img").src = resolveAssetPath(hero.sprite || PLAYER_DETAIL_PLACEHOLDER);
+    $("tr-hero-name").textContent = hero.name;
+    showScreen("tr-run");
+    renderRun();
+    if (run.pendingMatch !== null) openMatch();
+}
+
+function renderRun() {
+    const hero = getCharacter(run.heroId);
+    const profile = getTrainingProfile(hero);
+    $("tr-turn").textContent = Math.min(run.turn, TOTAL_TURNS);
+
+    const nextMatch = INTERIM_TURNS.find((t) => t >= run.turn) || TOTAL_TURNS;
+    const left = nextMatch - run.turn + 1;
+    const what = nextMatch === TOTAL_TURNS ? "Finales" : "Partido";
+    $("tr-next").textContent = run.turn > TOTAL_TURNS ? "Finales" : `${what} en ${left} ${left === 1 ? "turno" : "turnos"}`;
+
+    const cond = $("tr-cond");
+    cond.textContent = `Condición ${CONDITIONS[run.condition].name}`;
+    cond.className = `tr-cond c${run.condition}`;
+
+    const rank = getTrainedRank(getTrainedAverage(run.six));
+    const medal = $("tr-medal");
+    medal.textContent = rank;
+    medal.className = `tr-medal r-${rank}`;
+
+    $("tr-stats").innerHTML = TRAINED_STATS.map((s) => `
+        <div class="tr-stat${s.key === profile.main ? " is-main" : ""}" data-stat="${s.key}">
+            <span>${s.key === profile.main ? "🛡 " : ""}${s.label}</span>
+            <b>${run.six[s.key]}</b><i>${getTrainedRank(run.six[s.key])}</i>
+        </div>`).join("");
+
+    const cards = $("tr-cards");
+    cards.innerHTML = "";
+    run.offer.forEach((card, index) => {
+        const practice = PRACTICES[card.stat];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tr-card" + (card.gold ? " is-gold" : card.mates.length ? " has-mates" : "");
+        button.disabled = busy;
+        const mates = card.mates.slice(0, 4).map((id) => `<img src="${thumbOf(getCharacter(id))}" alt="">`).join("");
+        button.innerHTML = `
+            <span class="tr-card-mates">${mates}</span>
+            <span class="tr-card-icon">${practice.icon}</span>
+            <span class="tr-card-name">${practice.name}</span>
+            <span class="tr-card-gain">+${card.gains[card.stat]}</span>
+            <span class="tr-card-stat">${statLabel(card.stat)}</span>
+            <span class="tr-card-great">★ ${Math.round(card.great * 100)}%</span>
+        `;
+        button.addEventListener("click", () => train(index));
+        cards.appendChild(button);
+    });
+    $("tr-rest").disabled = busy;
+}
+
+function floatText(text, kind, delay = 0) {
+    setTimeout(() => {
+        const el = document.createElement("span");
+        el.className = "tr-float" + (kind ? ` is-${kind}` : "");
+        el.textContent = text;
+        $("tr-floaters").appendChild(el);
+        setTimeout(() => el.remove(), 1250);
+    }, delay);
+}
+
+function addPoints(gains) {
+    Object.keys(gains).forEach((key) => {
+        run.six[key] += gains[key];
+    });
+}
+
+function addToAll(points) {
+    addPoints(Object.fromEntries(TRAINED_STATS.map((s) => [s.key, points])));
+}
+
+function markUp(keys) {
+    keys.forEach((key) => {
+        const box = document.querySelector(`.tr-stat[data-stat="${key}"]`);
+        if (box) box.classList.add("is-up");
+    });
+}
+
+function train(index) {
+    if (busy || run.pendingMatch !== null) return;
+    busy = true;
+    const card = run.offer[index];
+    const great = chance(card.great);
+    const gains = {};
+    Object.keys(card.gains).forEach((key) => {
+        gains[key] = Math.round(card.gains[key] * (great ? 1.5 : 1));
+    });
+    addPoints(gains);
+
+    // Entrenar cansa; con un gran éxito no.
+    const worse = !great && run.condition < CONDITIONS.length - 1 && chance(0.4);
+    if (worse) run.condition += 1;
+
+    if (great) floatText("¡Gran éxito!", "great");
+    Object.keys(gains).forEach((key, i) => floatText(`+${gains[key]} ${statLabel(key)}`, "", (great ? 200 : 0) + i * 170));
+    if (worse) floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info", 620);
+    finishTurn(Object.keys(gains));
+}
+
+function rest() {
+    if (busy || run.pendingMatch !== null) return;
+    busy = true;
+    run.condition = chance(0.3) ? 0 : 1;
+    floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info");
+    let raised = [];
+    if (chance(0.25)) {
+        const bonus = Math.round(8 * getLevelFactor(run.heroId));
+        raised = TRAINED_STATS.map((s) => s.key);
+        addToAll(bonus);
+        floatText(`+${bonus} a todo`, "great", 250);
+    }
+    finishTurn(raised);
+}
+
+// El turno se guarda en cuanto se juega (cerrar la app no lo repite) y
+// la pantalla se actualiza tras la animación.
+function finishTurn(raised) {
+    const played = run.turn;
+    run.turn += 1;
+    if (INTERIM_TURNS.includes(played)) run.pendingMatch = INTERIM_TURNS.indexOf(played);
+    else if (played === TOTAL_TURNS) run.pendingMatch = INTERIM_TURNS.length;
+    run.offer = rollOffer();
+    saveRun();
+
+    renderRun();
+    markUp(raised);
+    setTimeout(() => {
+        busy = false;
+        renderRun();
+        if (run.pendingMatch !== null) openMatch();
+    }, 900);
+}
+
+// ---------------------------------------------------------------
+// Partidos
+// ---------------------------------------------------------------
+function getMyStrength() {
+    const levels = run.supports.map((id) => getCharacterLevel(id));
+    const help = levels.reduce((sum, level) => sum + level, 0) / (MAX_SUPPORTS * LEVEL_MAX);
+    return Math.round(getTrainedAverage(run.six) * CONDITIONS[run.condition].match * (1 + 0.1 * help));
+}
+
+function getRivalStrength(index) {
+    return Math.round(RIVAL_STRENGTH[index] * (0.55 + 0.45 * getLevelFactor(run.heroId)));
+}
+
+function getWinChance(mine, rival) {
+    return Math.max(0.05, Math.min(0.95, 0.5 + (mine / rival - 1) * 2));
+}
+
+function openModal(html) {
+    $("tr-modal-box").innerHTML = html;
+    $("tr-modal").hidden = false;
+}
+
+function closeModal() {
+    $("tr-modal").hidden = true;
+}
+
+function getMatchName(index) {
+    return index < INTERIM_TURNS.length
+        ? `Partido ${index + 1} de ${INTERIM_TURNS.length}`
+        : `Final ${index - INTERIM_TURNS.length + 1} de ${FINAL_MATCHES}`;
+}
+
+function openMatch() {
+    const index = run.pendingMatch;
+    const mine = getMyStrength();
+    const rival = getRivalStrength(index);
+    openModal(`
+        <p class="tr-kicker">${getMatchName(index)}</p>
+        <h2>¡Hora de jugar!</h2>
+        <div class="tr-versus">
+            <div><span>Tu fuerza</span><b>${mine}</b></div>
+            <strong>VS</strong>
+            <div><span>Rival</span><b>${rival}</b></div>
+        </div>
+        <p>Probabilidad de ganar: <b>${Math.round(getWinChance(mine, rival) * 100)}%</b><br>Si pierdes, el entrenamiento termina aquí.</p>
+        <button class="tr-primary" type="button" id="tr-play">Jugar</button>
+    `);
+    $("tr-play").addEventListener("click", playMatch);
+}
+
+function playMatch() {
+    if (!run || run.pendingMatch === null) return;
+    const index = run.pendingMatch;
+    const won = chance(getWinChance(getMyStrength(), getRivalStrength(index)));
+    const high = 1 + Math.floor(Math.random() * 3);
+    const low = Math.floor(Math.random() * high);
+    const score = won ? `${high} - ${low}` : `${low} - ${high}`;
+
+    if (!won) {
+        finishRun(false, `Derrota ${score} · ${getMatchName(index)}`);
+        return;
+    }
+
+    // Ganar un partido sube todas las estadísticas.
+    const isFinal = index >= INTERIM_TURNS.length;
+    const bonus = Math.round((isFinal ? 30 + 8 * (index - INTERIM_TURNS.length) : 14 + 4 * index) * getLevelFactor(run.heroId));
+    addToAll(bonus);
+
+    if (index === INTERIM_TURNS.length + FINAL_MATCHES - 1) {
+        finishRun(true, `Victoria ${score} en la última final`);
+        return;
+    }
+    run.pendingMatch = isFinal ? index + 1 : null;
+    saveRun();
+    renderRun();
+    openModal(`
+        <p class="tr-kicker">${getMatchName(index)}</p>
+        <h2>¡Victoria!</h2>
+        <div class="tr-score">${score}</div>
+        <p>+${bonus} a todas las estadísticas</p>
+        <button class="tr-primary" type="button" id="tr-continue">Continuar</button>
+    `);
+    $("tr-continue").addEventListener("click", () => {
+        closeModal();
+        if (run.pendingMatch !== null) openMatch();
+    });
+}
+
+function finishRun(champion, message) {
+    const hero = getCharacter(run.heroId);
+    if (champion) addToAll(Math.round(40 * getLevelFactor(run.heroId)));
+    const entry = addTrainedPlayer(hero, run.six);
+    localStorage.removeItem(RUN_KEY);
+    run = null;
+
+    const rank = getTrainedRank(getTrainedAverage(entry.six));
+    const power = Object.values(entry.match).reduce((sum, v) => sum + v, 0);
+    openModal(`
+        <p class="tr-kicker">${champion ? "¡Campeón! Entrenamiento completado" : "Fin del entrenamiento"}</p>
+        <p>${message}</p>
+        <div class="tr-medal tr-final-medal r-${rank}">${rank}</div>
+        <h2>${hero.name}</h2>
+        <p>Poder en partido: <b>${power}</b></p>
+        <div class="tr-final-grid">
+            ${TRAINED_STATS.map((s) => `<div class="tr-final-row"><span>${s.label}</span><b>${entry.six[s.key]}</b><i>${getTrainedRank(entry.six[s.key])}</i></div>`).join("")}
+        </div>
+        <p>Guardado en Jugadores → Entrenados.</p>
+        <a class="tr-primary" id="tr-see" href="../team/index.html">Ver mis entrenados</a>
+        <button class="tr-secondary" type="button" id="tr-again">Entrenar otro</button>
+    `);
+    $("tr-see").addEventListener("click", () => sessionStorage.setItem("bl_team_tab", "entrenados"));
+    $("tr-again").addEventListener("click", () => {
+        closeModal();
+        showHeroPicker();
+    });
+}
+
+function confirmQuit() {
+    if (busy || !run) return;
+    openModal(`
+        <h2>¿Abandonar?</h2>
+        <p>Se pierde este entrenamiento y no se guarda ningún jugador.</p>
+        <button class="tr-secondary" type="button" id="tr-quit-yes">Abandonar</button>
+        <button class="tr-primary" type="button" id="tr-quit-no">Seguir entrenando</button>
+    `);
+    $("tr-quit-yes").addEventListener("click", () => {
+        localStorage.removeItem(RUN_KEY);
+        run = null;
+        closeModal();
+        showHeroPicker();
+    });
+    $("tr-quit-no").addEventListener("click", () => {
+        closeModal();
+        if (run.pendingMatch !== null) openMatch();
+    });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    $("tr-train-grid").addEventListener("click", (e) => {
-        const btn = e.target.closest(".tr-train");
-        if (btn && !btn.disabled) { doTrain(btn.dataset.stat); }
+    $("tr-support-back").addEventListener("click", showHeroPicker);
+    $("tr-auto").addEventListener("click", () => {
+        pickedSupports = getSupportOptions().slice(0, MAX_SUPPORTS).map((c) => c.id);
+        renderSupportPicker();
     });
-    $("tr-rest").addEventListener("click", doRest);
-    $("tr-motiv").addEventListener("click", doMotivate);
-    $("tr-again").addEventListener("click", startRun);
+    $("tr-start").addEventListener("click", startRun);
+    $("tr-rest").addEventListener("click", rest);
+    $("tr-quit").addEventListener("click", confirmQuit);
 
-    startRun();
+    run = loadRun();
+    if (run) showRun();
+    else showHeroPicker();
 });

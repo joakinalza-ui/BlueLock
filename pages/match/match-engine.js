@@ -159,10 +159,7 @@ function advanceMatchMinute(state) {
 // formaciones 11v11) para 11v11. Los huecos vacíos se descartan.
 function getMyLineupCharacters(mode) {
     const ids = mode === "5v5" ? getQuinteto() : getOnce();
-    return ids
-        .filter((id) => id)
-        .map((id) => CHARACTERS_DATA.find((c) => c.id === id))
-        .filter(Boolean);
+    return getLineupMembers(ids);
 }
 
 // El jugador "activo" (empieza siendo el primero de la alineación)
@@ -497,8 +494,7 @@ function createMatchState(character, matchNumber) {
 // de simplificado que en el Mapa de Fichajes (el rival no rota de
 // elemento a media Command Battle, es fijo todo el partido).
 function createChallengeMatchState(mapKey, matchNumber) {
-    const lineupIds = getChallengeLineup(mapKey).filter(Boolean);
-    const lineup = lineupIds.map((id) => CHARACTERS_DATA.find((c) => c.id === id)).filter(Boolean);
+    const lineup = getLineupMembers(getChallengeLineup(mapKey));
     const myStats = getMyAverageStats(lineup);
     const myBaseStats = { ...myStats };
     applyMatchStartPassiveEffects(myStats, lineup, (c) => getCharacterLevel(c.id), (c) => getUniquePassiveLevel(getCharacterCopies(c.id)));

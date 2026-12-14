@@ -1,13 +1,13 @@
 function buildMapCardMarkup(mapConfig) {
     const wins = getChallengeProgress(mapConfig.key);
-    const eligible = getChallengeEligibleCharacters(mapConfig.key).length;
+    const eligible = getChallengeEligibleCount(mapConfig.key);
     const completed = wins >= CHALLENGE_MATCHES_PER_MAP;
 
     return `
         <a class="challenge-map-card${completed ? " is-completed" : ""}" href="map.html?map=${mapConfig.key}">
             <span class="challenge-map-name">${mapConfig.label}</span>
             <span class="challenge-map-progress">${wins} / ${CHALLENGE_MATCHES_PER_MAP} partidos</span>
-            <span class="challenge-map-roster">${eligible} / ${CHALLENGE_LINEUP_SIZE} desbloqueados</span>
+            <span class="challenge-map-roster">${eligible} / ${CHALLENGE_LINEUP_SIZE} entrenados</span>
             ${completed ? '<span class="challenge-map-check">✓ Completado</span>' : ""}
         </a>
     `;

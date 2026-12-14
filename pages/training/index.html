@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Entrenamiento</title>
-    <link rel="stylesheet" href="training.css?v=3">
+    <link rel="stylesheet" href="training.css?v=4">
 </head>
 <body>
 
@@ -22,86 +22,64 @@
 
     <div id="tr-screen">
 
-        <header class="tr-top">
-            <a class="tr-back" href="../../index.html" aria-label="Volver"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
-            <div class="tr-turn">Turno <b id="tr-turn">1</b> / 18</div>
-        </header>
-
-        <section class="tr-status">
-            <div class="tr-rating">
-                <span class="tr-label">Valoración</span>
-                <span class="tr-rating-row">
-                    <span class="tr-medal" id="tr-medal">G</span>
-                    <span class="tr-rating-val" id="tr-rating">0</span>
-                </span>
-            </div>
-            <div class="tr-energy">
-                <span class="tr-label">Energía <b id="tr-energy-val">100%</b></span>
-                <div class="tr-bar"><div class="tr-bar-fill" id="tr-energy-fill"></div></div>
-            </div>
-            <div class="tr-mood" id="tr-mood">
-                <span class="tr-label">Estado mental</span>
-                <span class="tr-mood-chip" id="tr-mood-chip">Normal x1.0</span>
-            </div>
+        <!-- Paso 1: a quién entrenar -->
+        <section id="tr-pick-hero" hidden>
+            <header class="tr-top">
+                <a class="tr-back" href="../../index.html" aria-label="Volver">←</a>
+                <div class="tr-title">¿A quién entrenas?</div>
+            </header>
+            <p class="tr-help">Paso 1 de 2. Cuanto más nivel tenga, más mejorará.</p>
+            <div class="tr-grid" id="tr-hero-grid"></div>
         </section>
 
-        <section class="tr-stage">
-            <div class="tr-hero" id="tr-hero">
-                <div class="tr-aura" id="tr-aura"></div>
+        <!-- Paso 2: jugadores de apoyo -->
+        <section id="tr-pick-support" hidden>
+            <header class="tr-top">
+                <button class="tr-back" id="tr-support-back" type="button" aria-label="Volver">←</button>
+                <div class="tr-title">Jugadores de apoyo</div>
+            </header>
+            <p class="tr-help">Paso 2 de 2. Para entrenar a <b id="tr-support-hero"></b>. Cuanto más nivel tengan, más ayudan.</p>
+            <div class="tr-slots" id="tr-slots"></div>
+            <div class="tr-row">
+                <button class="tr-secondary" id="tr-auto" type="button">Elegir automáticamente</button>
+                <button class="tr-primary" id="tr-start" type="button">Comenzar</button>
+            </div>
+            <div class="tr-grid" id="tr-support-grid"></div>
+        </section>
+
+        <!-- Entrenamiento -->
+        <section id="tr-run" hidden>
+            <header class="tr-top">
+                <a class="tr-back" href="../../index.html" aria-label="Volver">←</a>
+                <div class="tr-title">Turno <b id="tr-turn">1</b> / 24</div>
+                <span class="tr-next" id="tr-next"></span>
+                <button class="tr-back" id="tr-quit" type="button" aria-label="Abandonar">✕</button>
+            </header>
+
+            <div class="tr-stage">
                 <img class="tr-hero-img" id="tr-hero-img" alt="">
-                <svg class="tr-hero-fallback" id="tr-hero-fallback" viewBox="0 0 100 120" aria-hidden="true">
-                    <circle cx="50" cy="34" r="20" fill="#16224a" stroke="#7fa8ff" stroke-width="2"/>
-                    <path d="M12 118c0-28 16-46 38-46s38 18 38 46z" fill="#16224a" stroke="#7fa8ff" stroke-width="2"/>
-                </svg>
-                <div class="tr-hero-name" id="tr-hero-name"></div>
+                <div class="tr-badge">
+                    <span class="tr-medal" id="tr-medal">G</span>
+                    <span id="tr-hero-name"></span>
+                </div>
+                <div class="tr-cond" id="tr-cond"></div>
                 <div class="tr-floaters" id="tr-floaters"></div>
             </div>
+
+            <div class="tr-stats" id="tr-stats"></div>
             <div class="tr-cards" id="tr-cards"></div>
-            <div class="tr-tags" id="tr-tags"></div>
-        </section>
-
-        <section class="tr-stats" id="tr-stats"></section>
-
-        <section class="tr-actions">
-            <div class="tr-train-grid" id="tr-train-grid"></div>
-            <div class="tr-side-row">
-                <button class="tr-side-btn tr-rest" id="tr-rest" type="button">
-                    <span class="tr-side-title">Descansar</span>
-                    <span class="tr-side-sub">+35–55% energía</span>
-                </button>
-                <button class="tr-side-btn tr-motiv" id="tr-motiv" type="button">
-                    <span class="tr-side-title">Motivación</span>
-                    <span class="tr-side-sub">Estado mental ▲ · +15% energía</span>
-                </button>
-            </div>
+            <button class="tr-rest" id="tr-rest" type="button">
+                <b>Descansar</b>
+                <span>Gasta un turno y recupera tu condición</span>
+            </button>
         </section>
     </div>
 
-    <!-- Evento rápido (cada 3 turnos) -->
-    <div class="tr-overlay" id="tr-event" hidden>
-        <div class="tr-modal">
-            <p class="tr-modal-kicker">Evento rápido</p>
-            <h2 id="tr-event-title"></h2>
-            <p class="tr-modal-text" id="tr-event-text"></p>
-            <div class="tr-choices" id="tr-event-choices"></div>
-        </div>
+    <div class="tr-overlay" id="tr-modal" hidden>
+        <div class="tr-modal" id="tr-modal-box"></div>
     </div>
 
-    <!-- Resumen final -->
-    <div class="tr-overlay" id="tr-final" hidden>
-        <div class="tr-modal tr-modal-final">
-            <p class="tr-modal-kicker">Entrenamiento completado</p>
-            <div class="tr-final-medal" id="tr-final-medal">G</div>
-            <p class="tr-final-rating">Valoración final <b id="tr-final-rating">0</b></p>
-            <div class="tr-final-stats" id="tr-final-stats"></div>
-            <div class="tr-final-tags" id="tr-final-tags"></div>
-            <button class="tr-primary" id="tr-again" type="button">Entrenar de nuevo</button>
-        </div>
-    </div>
-
-    <div id="training-toast" class="tr-toast" hidden></div>
-
-    <script src="training.js?v=3"></script>
+    <script src="training.js?v=4"></script>
 
 </body>
 </html>

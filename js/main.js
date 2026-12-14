@@ -538,8 +538,9 @@ function setQuintetoSlot(slotIndex, characterId) {
     localStorage.setItem(QUINTETO_KEY, JSON.stringify(quinteto));
 }
 
+// ¿Hay algún entrenado de este personaje en el Quinteto?
 function isInQuinteto(characterId) {
-    return getQuinteto().includes(characterId);
+    return getLineupMembers(getQuinteto()).some((c) => c.id === characterId);
 }
 
 // Cada jugador tiene su PROPIO nivel (como en Blue Lock PWC): sube con
@@ -681,12 +682,292 @@ function migrateToCopies() {
     localStorage.setItem(COLLECTION_V3_KEY, "1");
 }
 
+// ===================================================================
+// JUGADORES ENTRENADOS
+// Solo los entrenados juegan en F5 y F11. Cada entrenamiento crea uno
+// NUEVO (foto fija con sus 6 estadísticas), así que puede haber varios
+// del mismo personaje, pero solo uno de ellos en cada alineación. Las
+// alineaciones guardan el "uid" del entrenado, no el id del personaje.
+// ===================================================================
+const TRAINED_KEY = "bl_trained";
+const TRAINED_MIGRATION_KEY = "bl_trained_v1";
+
+const TRAINED_STATS = [
+    { key: "resistencia", label: "Resistencia" },
+    { key: "velocidad", label: "Velocidad" },
+    { key: "fisico", label: "Físico" },
+    { key: "tecnica", label: "Técnica" },
+    { key: "inteligencia", label: "Inteligencia" },
+    { key: "tiro", label: "Tiro" },
+];
+
+const TRAINED_RANKS = [["G", 0], ["F", 200], ["E", 350], ["D", 500], ["C", 650], ["B", 800], ["A", 1000], ["S", 1200], ["SS", 1500]];
+
+function getTrainedRank(value) {
+    let letter = TRAINED_RANKS[0][0];
+    TRAINED_RANKS.forEach(([l, min]) => {
+        if (value >= min) letter = l;
+    });
+    return letter;
+}
+
+function getTrainedAverage(six) {
+    return Math.round(TRAINED_STATS.reduce((sum, s) => sum + (six[s.key] || 0), 0) / TRAINED_STATS.length);
+}
+
+// Estadística principal y secundaria de cada personaje (la principal es
+// la del "escudo"): sale de su punto más fuerte y de su puesto.
+function getTrainingProfile(character) {
+    const source = { tiro: "tiro", tecnica: "tecnica", defensa: "fisico", parada: "inteligencia" };
+    const top = Object.keys(character.statsLevel100).sort((a, b) => character.statsLevel100[b] - character.statsLevel100[a])[0];
+    const main = source[top];
+    const byPosition = { DEL: "velocidad", MED: "inteligencia", DEF: "resistencia", POR: "fisico" };
+    let second = byPosition[character.position] || "tecnica";
+    if (second === main) second = "tecnica";
+    const weights = {};
+    TRAINED_STATS.forEach((s) => {
+        weights[s.key] = s.key === main ? 1.25 : s.key === second ? 1.12 : 0.92;
+    });
+    return { main, second, weights };
+}
+
+// Los partidos siguen usando 4 estadísticas: cada una sale sobre todo de
+// estas de las 6 (y en parte de la media, para que ninguna sea inútil),
+// repartida según cómo es el personaje.
+const MATCH_STAT_SOURCES = {
+    tiro: { tiro: 0.7, fisico: 0.3 },
+    tecnica: { tecnica: 0.6, inteligencia: 0.25, velocidad: 0.15 },
+    defensa: { fisico: 0.35, resistencia: 0.35, velocidad: 0.3 },
+    parada: { inteligencia: 0.4, fisico: 0.3, velocidad: 0.3 },
+};
+const MATCH_POWER_EXPONENT = 1.75;
+const MATCH_AVERAGE_WEIGHT = 0.3;
+// Una media de 450 en las 6 equivale a unos 450 de poder en partido (y
+// una de 1.400, a unos 3.300).
+const MATCH_POWER_FACTOR = 450 / Math.pow(450, MATCH_POWER_EXPONENT);
+
+function computeMatchStats(character, six) {
+    const total = Object.values(character.statsLevel100).reduce((sum, v) => sum + v, 0);
+    const stats = {};
+    Object.keys(MATCH_STAT_SOURCES).forEach((key) => {
+        const sources = MATCH_STAT_SOURCES[key];
+        const own = Object.keys(sources).reduce((sum, k) => sum + (six[k] || 0) * sources[k], 0);
+        const value = own * (1 - MATCH_AVERAGE_WEIGHT) + getTrainedAverage(six) * MATCH_AVERAGE_WEIGHT;
+        const share = character.statsLevel100[key] / total;
+        stats[key] = Math.round(share * MATCH_POWER_FACTOR * Math.pow(value, MATCH_POWER_EXPONENT));
+    });
+    return stats;
+}
+
+// Las 6 estadísticas que corresponden a un jugador que ya tenía fuerza
+// en partido (solo para convertir el equipo que había antes).
+function estimateSixStats(character, match) {
+    const power = Object.values(match).reduce((sum, v) => sum + v, 0);
+    const average = Math.pow(power / MATCH_POWER_FACTOR, 1 / MATCH_POWER_EXPONENT);
+    const profile = getTrainingProfile(character);
+    const six = {};
+    TRAINED_STATS.forEach((s) => {
+        six[s.key] = Math.round(average * profile.weights[s.key]);
+    });
+    return six;
+}
+
+function getTrainedPlayers() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(TRAINED_KEY));
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveTrainedPlayers(list) {
+    localStorage.setItem(TRAINED_KEY, JSON.stringify(list));
+}
+
+function createTrainedEntry(character, six, match) {
+    return {
+        uid: `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+        characterId: character.id,
+        six,
+        match: match || computeMatchStats(character, six),
+        date: Date.now(),
+    };
+}
+
+function addTrainedPlayer(character, six) {
+    const list = getTrainedPlayers();
+    const entry = createTrainedEntry(character, six);
+    list.push(entry);
+    saveTrainedPlayers(list);
+    return entry;
+}
+
+// Un entrenado "listo para jugar": el personaje de siempre más su foto
+// en .trained, que getCharacterStatsAtLevel usa en lugar del nivel.
+function toTrainedMember(entry) {
+    const character = CHARACTERS_DATA.find((c) => c.id === entry.characterId);
+    return character ? Object.assign({}, character, { trained: entry }) : null;
+}
+
+function getTrainedMember(uid) {
+    if (!uid) return null;
+    const entry = getTrainedPlayers().find((e) => e.uid === uid);
+    return entry ? toTrainedMember(entry) : null;
+}
+
+// Todos los entrenados, del más fuerte al más flojo.
+function getAllTrainedMembers() {
+    return getTrainedPlayers()
+        .map(toTrainedMember)
+        .filter(Boolean)
+        .sort((a, b) => getCharacterPower(b) - getCharacterPower(a));
+}
+
+function getLineupMembers(ids) {
+    return ids.map(getTrainedMember).filter(Boolean);
+}
+
+// Línea bajo el nombre en las cartas: rango y poder si es un entrenado,
+// nivel si no.
+function getMemberSubtitle(character) {
+    if (!character.trained) return `Nv. ${getCharacterLevel(character.id)}`;
+    return `${getTrainedRank(getTrainedAverage(character.trained.six))} · ${getCharacterPower(character)}`;
+}
+
+function deleteTrainedPlayer(uid) {
+    getQuinteto().forEach((id, i) => {
+        if (id === uid) setQuintetoSlot(i, null);
+    });
+    getOnce().forEach((id, i) => {
+        if (id === uid) setOnceSlot(i, null);
+    });
+    const challenges = getAllChallengeLineups();
+    Object.keys(challenges).forEach((mapKey) => {
+        getChallengeLineup(mapKey).forEach((id, i) => {
+            if (id === uid) setChallengeLineupSlot(mapKey, i, null);
+        });
+    });
+    saveTrainedPlayers(getTrainedPlayers().filter((e) => e.uid !== uid));
+}
+
+// Los jugadores que ya estaban en F5 y F11 pasan a ser entrenados con
+// la fuerza que tenían, para no perder el equipo (una sola vez).
+function migrateToTrained() {
+    if (localStorage.getItem(TRAINED_MIGRATION_KEY)) return;
+
+    const list = getTrainedPlayers();
+    const uidByCharacter = {};
+    const convert = (characterId) => {
+        const character = CHARACTERS_DATA.find((c) => c.id === characterId);
+        if (!character) return null;
+        if (!uidByCharacter[characterId]) {
+            const match = getStatsAtRivalLevel(character, getCharacterLevel(characterId));
+            const entry = createTrainedEntry(character, estimateSixStats(character, match), match);
+            list.push(entry);
+            uidByCharacter[characterId] = entry.uid;
+        }
+        return uidByCharacter[characterId];
+    };
+
+    const quinteto = getQuinteto().map(convert);
+    const once = getOnce().map(convert);
+    saveTrainedPlayers(list);
+    quinteto.forEach((uid, i) => setQuintetoSlot(i, uid));
+    once.forEach((uid, i) => setOnceSlot(i, uid));
+
+    Object.keys(getAllChallengeLineups()).forEach((mapKey) => {
+        getChallengeLineup(mapKey).forEach((id, i) => {
+            setChallengeLineupSlot(mapKey, i, uidByCharacter[id] || null);
+        });
+    });
+
+    localStorage.setItem(TRAINED_MIGRATION_KEY, "1");
+}
+
+// Ficha emergente de un entrenado (tocar en Entrenados, o mantener
+// pulsada su carta en una alineación). Lleva su propio CSS para no
+// repetirlo en cada página.
+function openTrainedPreview(uid, options = {}) {
+    const member = getTrainedMember(uid);
+    if (!member) return;
+
+    if (!document.getElementById("tp-styles")) {
+        const style = document.createElement("style");
+        style.id = "tp-styles";
+        style.textContent = `
+            .tp-overlay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,5,12,0.82);}
+            .tp-box{width:100%;max-width:340px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#0f1b36,#080f20);border:1px solid #2f8bff;border-radius:16px;padding:14px;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;text-align:center;}
+            .tp-head{display:flex;align-items:center;gap:12px;text-align:left;}
+            .tp-head img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:#050b18;}
+            .tp-name{font-size:17px;font-weight:800;}
+            .tp-sub{font-size:12px;color:#9fb4d9;margin-top:2px;}
+            .tp-rank{margin-left:auto;font-size:30px;font-weight:900;color:#ffd66b;}
+            .tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;}
+            .tp-stat{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#050b18;border:1px solid #1d3763;border-radius:9px;padding:6px 8px;font-size:12px;}
+            .tp-stat b{margin-left:auto;font-size:14px;}
+            .tp-stat i{font-style:normal;font-weight:900;color:#ffd66b;min-width:18px;text-align:right;}
+            .tp-match{margin-top:10px;font-size:11.5px;color:#9fb4d9;line-height:1.6;}
+            .tp-btn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:11px;border:1px solid #2f8bff;background:#12294d;color:#fff;font-weight:800;font-size:14px;cursor:pointer;}
+            .tp-btn.is-danger{border-color:#a14455;background:#3a1b24;color:#ffc2cc;}
+        `;
+        document.head.appendChild(style);
+    }
+
+    const { six, match, date } = member.trained;
+    const sprite = member.sprite ? getCharacterThumbSprite(member) : PLAYER_DETAIL_PLACEHOLDER;
+    const overlay = document.createElement("div");
+    overlay.className = "tp-overlay";
+    overlay.innerHTML = `
+        <div class="tp-box">
+            <div class="tp-head">
+                <img src="${resolveAssetPath(sprite)}" alt="">
+                <div>
+                    <div class="tp-name">${member.name}</div>
+                    <div class="tp-sub">${member.position} · ${"★".repeat(member.rarity)} · ${new Date(date).toLocaleDateString("es-ES")}</div>
+                    <div class="tp-sub">Poder <b>${getCharacterPower(member)}</b></div>
+                </div>
+                <span class="tp-rank">${getTrainedRank(getTrainedAverage(six))}</span>
+            </div>
+            <div class="tp-grid">
+                ${TRAINED_STATS.map((s) => `<div class="tp-stat"><span>${s.label}</span><b>${six[s.key]}</b><i>${getTrainedRank(six[s.key])}</i></div>`).join("")}
+            </div>
+            <div class="tp-match">En partido: ${Object.keys(PLAYER_DETAIL_STAT_LABELS).map((k) => `${PLAYER_DETAIL_STAT_LABELS[k]} ${match[k]}`).join(" · ")}</div>
+            ${options.onDelete ? '<button type="button" class="tp-btn is-danger" data-tp="delete">Eliminar</button>' : ""}
+            <button type="button" class="tp-btn" data-tp="close">Cerrar</button>
+        </div>
+    `;
+
+    // El toque que abre la ficha (pulsación larga) no debe accionar nada
+    // de lo que aparece debajo del dedo.
+    const openedAt = Date.now();
+    let confirmingDelete = false;
+    overlay.addEventListener("click", (event) => {
+        if (Date.now() - openedAt < 400) return;
+        const action = event.target.dataset.tp;
+        if (action === "delete") {
+            if (!confirmingDelete) {
+                confirmingDelete = true;
+                event.target.textContent = "Toca otra vez para eliminarlo";
+                return;
+            }
+            deleteTrainedPlayer(uid);
+            overlay.remove();
+            options.onDelete();
+            return;
+        }
+        if (action === "close" || event.target === overlay) overlay.remove();
+    });
+    document.body.appendChild(overlay);
+}
+
 function migrateSave() {
     // Sin los datos de personajes (p. ej. la Home) se deja para la
     // siguiente página que sí los tenga.
     if (typeof CHARACTERS_DATA === "undefined") return;
     migrateToCharacterLevels();
     migrateToCopies();
+    migrateToTrained();
 }
 
 document.addEventListener("DOMContentLoaded", migrateSave);
@@ -1214,21 +1495,27 @@ function setChallengeFormationKey(mapKey, formationKey) {
     localStorage.setItem(CHALLENGE_FORMATION_KEY, JSON.stringify(all));
 }
 
-// Personajes que el jugador puede usar en su alineación de un mapa de
-// Desafíos concreto: los suyos ya desbloqueados que cumplen la
+// Entrenados que el jugador puede usar en su alineación de un mapa de
+// Desafíos concreto: los que cumplen la
 // restricción de ESE mapa (equipoOriginal en los de equipo, rareza en
 // los de rareza). Si hay menos de 5, el mapa avisa y no se puede jugar.
 function getChallengeEligibleCharacters(mapKey) {
     const config = getChallengeMapConfig(mapKey);
     if (!config) return [];
     if (config.kind === "team") {
-        return CHARACTERS_DATA.filter((c) => c.equipoOriginal === mapKey && isCharacterUnlocked(c));
+        return getAllTrainedMembers().filter((c) => c.equipoOriginal === mapKey);
     }
-    return CHARACTERS_DATA.filter((c) => c.rarity === config.rarity && isCharacterUnlocked(c));
+    return getAllTrainedMembers().filter((c) => c.rarity === config.rarity);
+}
+
+// Personajes DISTINTOS disponibles (dos entrenados del mismo no cuentan
+// doble, porque solo uno puede estar en la alineación).
+function getChallengeEligibleCount(mapKey) {
+    return new Set(getChallengeEligibleCharacters(mapKey).map((c) => c.id)).size;
 }
 
 function hasEnoughChallengeCharacters(mapKey) {
-    return getChallengeEligibleCharacters(mapKey).length >= CHALLENGE_LINEUP_SIZE;
+    return getChallengeEligibleCount(mapKey) >= CHALLENGE_LINEUP_SIZE;
 }
 
 // Progreso (victorias 0-20) de cada mapa de Desafíos.
@@ -1552,6 +1839,8 @@ function getCharacterPower(character) {
 // Igual que getCharacterPower pero devuelve las 4 stats por separado
 // (para la ficha de jugador), no solo su suma.
 function getCharacterStatsAtLevel(character) {
+    // Un entrenado juega con las estadísticas de su entrenamiento.
+    if (character.trained) return Object.assign({}, character.trained.match);
     return getStatsAtRivalLevel(character, getCharacterLevel(character.id));
 }
 
@@ -1965,7 +2254,8 @@ function attachLongPressPreview(element, character) {
         timer = setTimeout(() => {
             timer = null;
             firedLongPress = true;
-            navigateToPlayerDetail(character.id, null);
+            if (character.trained) openTrainedPreview(character.trained.uid);
+            else navigateToPlayerDetail(character.id, null);
         }, LONG_PRESS_DURATION_MS);
     }
 

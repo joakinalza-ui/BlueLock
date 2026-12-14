@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Jugadores</title>
-    <link rel="stylesheet" href="team.css?v=3">
+    <link rel="stylesheet" href="team.css?v=4">
 </head>
 <body>
 
@@ -91,12 +91,15 @@
                 <section class="team-section">
                     <div class="team-section-header">
                         <h2>Jugadores entrenados</h2>
-                        <span class="team-counter">0</span>
+                        <span id="trained-counter" class="team-counter"></span>
                     </div>
-                    <div class="trained-empty">
+                    <a class="trained-cta" href="../training/index.html">💪 Entrenar un jugador</a>
+                    <p class="trained-hint">Solo los jugadores entrenados juegan en F5 y F11. Toca uno para ver sus estadísticas.</p>
+                    <div id="trained-empty" class="trained-empty" hidden>
                         <p>Todavía no tienes ninguno.</p>
-                        <p>Cada entrenamiento creará un jugador entrenado nuevo, que aparecerá aquí.</p>
+                        <p>Cada entrenamiento crea un jugador entrenado nuevo, que aparecerá aquí.</p>
                     </div>
+                    <div id="trained-grid" class="collection-grid"></div>
                 </section>
             </div>
         </div>
@@ -135,7 +138,7 @@
         </a>
     </nav>
 
-    <script src="team.js?v=4"></script>
+    <script src="team.js?v=5"></script>
 
 </body>
 </html>

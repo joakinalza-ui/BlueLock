@@ -16,7 +16,6 @@ function buildStars(rarity) {
 // ver renderFormation) — sin ella se muestra siempre la posición real,
 // que es lo correcto en el selector de sustitución.
 function buildPlayerCardMarkup(character, slotPosition) {
-    const level = getCharacterLevel(character.id);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
     const position = slotPosition || character.position;
@@ -28,7 +27,7 @@ function buildPlayerCardMarkup(character, slotPosition) {
         </span>
         <span class="player-card-stars">${buildStars(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
-        <span class="player-card-level">Nv. ${level}</span>
+        <span class="player-card-level">${getMemberSubtitle(character)}</span>
     `;
 }
 
@@ -74,7 +73,7 @@ function buildFormationLayout(quinteto, formation) {
     function findMatchingIndex(position) {
         for (let i = 0; i < quinteto.length; i++) {
             if (consumed[i] || !quinteto[i]) continue;
-            const character = CHARACTERS_DATA.find((c) => c.id === quinteto[i]);
+            const character = getTrainedMember(quinteto[i]);
             if (character && character.position === position) return i;
         }
         return -1;
@@ -126,7 +125,7 @@ function renderFormation() {
         row.innerHTML = "";
         formationLayout[position].forEach((index) => {
             const characterId = quinteto[index];
-            const character = characterId ? CHARACTERS_DATA.find((c) => c.id === characterId) : null;
+            const character = getTrainedMember(characterId);
 
             if (!character) {
                 const empty = document.createElement("button");
@@ -148,7 +147,7 @@ function renderFormation() {
         });
     });
 
-    const titulares = quinteto.filter((id) => id).map((id) => CHARACTERS_DATA.find((c) => c.id === id)).filter(Boolean);
+    const titulares = getLineupMembers(quinteto);
     const powerEl = document.getElementById("power-value");
     if (!titulares.length) {
         powerEl.textContent = "—";
@@ -195,10 +194,11 @@ function renderSlotPickerList(slotIndex) {
     if (!listContainer) return;
 
     const quinteto = getQuinteto();
-    const takenElsewhere = quinteto.filter((id, i) => id && i !== slotIndex);
+    // Solo un entrenado de cada personaje por alineación.
+    const takenElsewhere = getLineupMembers(quinteto.filter((id, i) => i !== slotIndex)).map((c) => c.id);
     const positionFilter = filterSelect.value;
 
-    const options = CHARACTERS_DATA.filter(isCharacterUnlocked)
+    const options = getAllTrainedMembers()
         .filter((c) => !takenElsewhere.includes(c.id))
         .filter((c) => positionFilter === "all" || c.position === positionFilter);
 
@@ -223,7 +223,7 @@ function renderSlotPickerList(slotIndex) {
     if (!options.length) {
         const empty = document.createElement("p");
         empty.className = "picker-empty-message";
-        empty.textContent = "Ningún jugador desbloqueado coincide con este filtro.";
+        empty.textContent = "No tienes jugadores entrenados que coincidan. Entrena uno en la Sala de Entrenamiento (💪).";
         listContainer.appendChild(empty);
     }
 
@@ -234,7 +234,7 @@ function renderSlotPickerList(slotIndex) {
         card.innerHTML = buildPlayerCardMarkup(character);
         attachLongPressPreview(card, character);
         card.addEventListener("click", () => {
-            setQuintetoSlot(slotIndex, character.id);
+            setQuintetoSlot(slotIndex, character.trained.uid);
             overlay.hidden = true;
             renderFormation();
         });

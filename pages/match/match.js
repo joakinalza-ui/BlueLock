@@ -715,7 +715,7 @@ function getMyPrematchPower(lineup) {
 // ids (con huecos null) -> personajes reales, descartando huecos vacíos
 // y cualquier id que ya no exista en el roster.
 function resolveLineupFromIds(ids) {
-    return ids.filter(Boolean).map((id) => CHARACTERS_DATA.find((c) => c.id === id)).filter(Boolean);
+    return getLineupMembers(ids);
 }
 
 // Mis ids (con huecos) para el modo de este partido: el Quinteto
@@ -808,14 +808,19 @@ function updatePrematchStartAvailability() {
     if (!btn) return;
 
     const editConfig = myTeam && myTeam.options.editConfig;
-    const minSize = editConfig && editConfig.minSize;
+    // Sin mínimo propio (Fichajes/Historia) basta con un entrenado.
+    const minSize = (editConfig && editConfig.minSize) || 0;
+    const filled = editConfig ? getLineupMembers(editConfig.getIds()).length : 0;
     if (!minSize) {
-        btn.disabled = false;
-        if (warningEl) warningEl.hidden = true;
+        const empty = !!editConfig && filled === 0;
+        btn.disabled = empty;
+        if (warningEl) {
+            warningEl.hidden = !empty;
+            warningEl.textContent = "Pon al menos un jugador entrenado en tu alineación para poder jugar.";
+        }
         return;
     }
 
-    const filled = editConfig.getIds().filter(Boolean).length;
     const complete = filled >= minSize;
     btn.disabled = !complete;
     if (warningEl) {
@@ -913,7 +918,7 @@ function buildMyLineupEditConfig(mode) {
             if (is5v5) setQuintetoSlot(slotIndex, characterId);
             else setOnceSlot(slotIndex, characterId);
         },
-        getEligible: () => CHARACTERS_DATA.filter(isCharacterUnlocked),
+        getEligible: () => getAllTrainedMembers(),
         getFormation: () => is5v5 ? getFormation5v5Key() : getFormation11v11Key(),
         setFormation: (formationKey) => {
             if (is5v5) setFormation5v5Key(formationKey);
@@ -1013,7 +1018,7 @@ function renderStoryPreMatch(chapterKey) {
 // tenga guardado para ese personaje si también lo tiene en su propio
 // roster. Sin ella (undefined, "Tu equipo") se usan las copias reales.
 function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPosition) {
-    const level = fixedLevel !== undefined ? fixedLevel : getCharacterLevel(character.id);
+    const subtitle = fixedLevel !== undefined ? `Nv. ${fixedLevel}` : getMemberSubtitle(character);
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER;
     const position = slotPosition || character.position;
@@ -1025,7 +1030,7 @@ function buildPrematchCardMarkup(character, fixedLevel, fixedCopies, slotPositio
         </span>
         <span class="player-card-stars">${"★".repeat(character.rarity)}</span>
         <span class="player-card-name">${character.name}</span>
-        <span class="player-card-level">Nv. ${level}</span>
+        <span class="player-card-level">${subtitle}</span>
     `;
 }
 
@@ -1094,7 +1099,7 @@ function buildPrematchFormationLayout(ids, formation) {
     const findMatchingIndex = (position) => {
         for (let i = 0; i < ids.length; i++) {
             if (consumed[i] || !ids[i]) continue;
-            const character = CHARACTERS_DATA.find((c) => c.id === ids[i]);
+            const character = getTrainedMember(ids[i]);
             if (character && character.position === position) return i;
         }
         return -1;
@@ -1146,7 +1151,7 @@ function renderPrematchPitchWithFormation(ids, editConfig) {
         const row = document.getElementById(`prematch-row-${position}`);
         prematchFormationLayout[position].forEach((index) => {
             const characterId = ids[index];
-            const character = characterId ? CHARACTERS_DATA.find((c) => c.id === characterId) : null;
+            const character = getTrainedMember(characterId);
             row.appendChild(character
                 ? buildEditablePlayerCard(character, index, position, editConfig)
                 : buildEditableEmptySlot(index, position, editConfig));
@@ -1212,7 +1217,8 @@ function renderPrematchSlotPickerList() {
     const editConfig = prematchSlotPickerEditConfig;
     const slotIndex = prematchSlotPickerActiveIndex;
     const ids = editConfig.getIds();
-    const takenElsewhere = ids.filter((id, i) => id && i !== slotIndex);
+    // Solo un entrenado de cada personaje por alineación.
+    const takenElsewhere = getLineupMembers(ids.filter((id, i) => i !== slotIndex)).map((c) => c.id);
     const positionFilter = filterSelect.value;
 
     const options = editConfig.getEligible()
@@ -1240,7 +1246,7 @@ function renderPrematchSlotPickerList() {
     if (!options.length) {
         const empty = document.createElement("p");
         empty.className = "picker-empty-message";
-        empty.textContent = "Ningún jugador desbloqueado coincide con este filtro.";
+        empty.textContent = "No tienes jugadores entrenados que coincidan. Entrena uno en la Sala de Entrenamiento (💪).";
         listContainer.appendChild(empty);
     }
 
@@ -1251,7 +1257,7 @@ function renderPrematchSlotPickerList() {
         card.innerHTML = buildPrematchCardMarkup(character);
         attachLongPressPreview(card, character);
         card.addEventListener("click", () => {
-            editConfig.setSlot(slotIndex, character.id);
+            editConfig.setSlot(slotIndex, character.trained.uid);
             overlay.hidden = true;
             renderPrematchSquadViewer();
         });

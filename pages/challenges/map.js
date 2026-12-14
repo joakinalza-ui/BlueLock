@@ -71,19 +71,19 @@ function renderMatches() {
     });
 }
 
-// Aviso informativo si faltan personajes desbloqueados que cumplan la
+// Aviso informativo si faltan jugadores entrenados que cumplan la
 // restricción de este mapa (equipo o rareza) — ya no bloquea nada
 // (eso ya se ve, partido a partido, en la pantalla previa), solo
 // avisa de por qué la alineación puede no llegar a completarse.
 function renderWarning() {
     const warning = document.getElementById("challenge-warning");
     const config = getChallengeMapConfig(MAP_KEY);
-    const eligible = getChallengeEligibleCharacters(MAP_KEY).length;
+    const eligible = getChallengeEligibleCount(MAP_KEY);
     const restrictionLabel = config.kind === "team" ? `del ${config.label}` : `de ${config.label} (rareza ★${config.rarity})`;
 
     if (eligible < CHALLENGE_LINEUP_SIZE) {
         warning.hidden = false;
-        warning.textContent = `Necesitas ${CHALLENGE_LINEUP_SIZE} personajes desbloqueados ${restrictionLabel} para completar tu alineación (tienes ${eligible} / ${CHALLENGE_LINEUP_SIZE}).`;
+        warning.textContent = `Necesitas ${CHALLENGE_LINEUP_SIZE} jugadores entrenados distintos ${restrictionLabel} para completar tu alineación (tienes ${eligible} / ${CHALLENGE_LINEUP_SIZE}).`;
     } else {
         warning.hidden = true;
     }
