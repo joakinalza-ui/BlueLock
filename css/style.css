@@ -430,7 +430,7 @@ body{
 
     position:absolute;
     right:16px;
-    bottom:95px;
+    bottom:84px;
 
     width:52px;
     height:52px;
@@ -451,53 +451,96 @@ body{
 
 }
 
-/* Menú inferior: contenedor pegado abajo (misma posición/tamaño que
-   tenía la imagen sola) + la imagen dentro a tamaño completo + 5
-   zonas clicables invisibles, una por icono (Inicio/Equipo/Jugar/
-   Gacha/Menú), repartidas a partes iguales. */
+/* Menú inferior: 5 botones de pie de Blue Lock PWC (sprites 188x78,
+   icono a la izquierda y hueco a la derecha donde va la etiqueta en
+   texto). Cada botón apila el sprite "off" y el "on"; el activo (o al
+   pulsar) muestra el "on". */
 
 #bottom-menu{
 
     position:absolute;
-    bottom:-120px;
-    left:49%;
-    transform:translateX(-50%);
+    left:0;
+    right:0;
+    bottom:0;
 
-    width:116%;
+    display:flex;
+    gap:4px;
+    padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+
+    background:linear-gradient(180deg, rgba(7,11,20,0) 0%, rgba(7,11,20,0.85) 45%);
 
     z-index:10;
 
 }
 
-#bottom-menu-logo{
+.nav-btn{
+
+    position:relative;
+    flex:1 1 0;
+    min-width:0;
+    aspect-ratio:2 / 1;
 
     display:block;
-    width:100%;
-    height:auto;
+    text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
 
 }
 
-/* Medido por píxeles sobre menuinferior-logo.png: el contenido visible
-   (barra + iconos) solo ocupa del 36.13% al 61.33% de la altura del
-   archivo — el resto es transparente. Antes las zonas usaban
-   top:0;height:100%, así que cubrían también esa franja transparente
-   de arriba (por eso se podía hacer click "por encima" del icono). */
-.menu-zone{
+.nav-btn img{
 
     position:absolute;
-    top:36.13%;
-    height:25.2%;
+    inset:0;
+    width:100%;
+    height:100%;
 
 }
 
-/* Reparto horizontal también ajustado al ancho real visible
-   (8.72%-92.71%, medido por píxeles) en vez de sobre el 0-100% del
-   lienzo completo. */
-.menu-zone-1{ left:8.72%;   width:16.63%; }
-.menu-zone-2{ left:25.35%;  width:15.73%; }
-.menu-zone-3{ left:41.08%;  width:17.51%; }
-.menu-zone-4{ left:58.59%;  width:15.75%; }
-.menu-zone-5{ left:74.34%;  width:18.37%; }
+.nav-btn-on{ opacity:0; }
+.nav-btn.is-active .nav-btn-on,
+.nav-btn:active .nav-btn-on{ opacity:1; }
+.nav-btn.is-active .nav-btn-off,
+.nav-btn:active .nav-btn-off{ opacity:0; }
+
+.nav-btn-label{
+
+    position:absolute;
+    left:39%;
+    right:2%;
+    top:0;
+    bottom:6%;
+
+    display:flex;
+    align-items:center;
+
+    font-size:12px;
+    font-weight:800;
+    color:#25608f;
+    white-space:nowrap;
+
+}
+
+.nav-btn.is-active .nav-btn-label,
+.nav-btn:active .nav-btn-label{ color:#fff; }
+
+/* Icono de hamburguesa del botón Menú (la base viene sin icono). */
+.nav-btn-burger{
+
+    position:absolute;
+    left:15%;
+    top:34%;
+    width:17%;
+    height:26%;
+
+    background:
+        linear-gradient(#25608f,#25608f) 0 0 / 100% 2px no-repeat,
+        linear-gradient(#25608f,#25608f) 0 50% / 100% 2px no-repeat,
+        linear-gradient(#25608f,#25608f) 0 100% / 100% 2px no-repeat;
+
+}
+
+.nav-btn:active .nav-btn-burger{
+    filter:brightness(0) invert(1);
+}
 
 /* Pantalla de inicio (ver #title-screen en index.html) */
 #title-screen{
