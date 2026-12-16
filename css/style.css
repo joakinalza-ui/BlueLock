@@ -23,6 +23,9 @@ body{
     width:100%;
     max-width:480px;
     height:100vh;
+    /* Altura visible real: en Safari del iPhone 100vh no descuenta las
+       barras del navegador y la barra de abajo quedaba cortada. */
+    height:100dvh;
     margin:0 auto;
 
     background-image:url("../assets/backgrounds/home-background.webp");
@@ -347,6 +350,7 @@ body{
 
     width:100%;
     height:78vh;
+    height:78dvh;
     object-fit:cover;
     object-position:top center;
 
@@ -360,7 +364,8 @@ body{
     width:136vw;
     max-width:680px;
     height:136vw;
-    max-height:min(680px, 82vh);
+    max-height:min(680px, calc(100vh - 190px));
+    max-height:min(680px, calc(100dvh - 190px));
     object-fit:contain;
     object-position:bottom center;
     /* Los pies quedan justo sobre la barra, que crece con el ancho de la
