@@ -17,7 +17,7 @@
 
     <link rel="icon" type="image/png" href="assets/icons/favicon.png">
 
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 
 <body>
@@ -29,12 +29,18 @@
     <div id="home">
         <header id="home-topbar">
             <div id="brand-badge">
-                <img src="assets/ui/blue-logo.png" alt="">
                 <span id="player-name-display"></span>
             </div>
             <div class="home-wallet">
-                <span class="home-coin"><img src="assets/icons/diamond.svg" alt="Diamantes"><b id="diamond-count-display">0</b></span>
-                <span class="home-coin"><img src="assets/icons/coin.svg" alt="Monedas"><b id="coin-count-display">0</b></span>
+                <a class="home-coin is-gem" href="pages/gacha/index.html" aria-label="Diamantes: ir al Gacha">
+                    <img class="home-coin-icon" src="assets/ui/pwc/gem.png" alt="Diamantes">
+                    <b id="diamond-count-display">0</b>
+                    <img class="home-add" src="assets/ui/pwc/btn-add.png" alt="">
+                </a>
+                <span class="home-coin">
+                    <img class="home-coin-icon is-coin" src="assets/icons/coin.svg" alt="Monedas">
+                    <b id="coin-count-display">0</b>
+                </span>
             </div>
         </header>
         <div id="missions-wrap">
@@ -49,7 +55,7 @@
              de Entrenamiento esté diseñado. Flota POR ENCIMA del menú
              inferior (z-index mayor, posición propia), no es una zona más
              de esa barra. -->
-        <a id="training-fab" href="pages/training/index.html" aria-label="Sala de Entrenamiento">💪</a>
+        <a id="training-fab" href="pages/training/index.html" aria-label="Sala de Entrenamiento"><span>ENTRENAR</span></a>
 
         <nav id="bottom-menu">
             <img id="bottom-menu-logo" src="assets/ui/menuinferior-logo.webp" alt="Menú inferior">

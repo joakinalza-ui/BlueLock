@@ -2700,7 +2700,7 @@ function buildMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/diamond.svg")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${DAILY_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${DAILY_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>
@@ -2727,7 +2727,7 @@ function buildNormalMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/diamond.svg")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${NORMAL_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${NORMAL_MISSION_COINS}</span>
                 ${actionHtml}
             </div>
         </div>
