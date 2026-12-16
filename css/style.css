@@ -55,10 +55,11 @@ body{
     display:flex;
     align-items:center;
     height:38px;
-    border-radius:19px;
-    background:rgba(8,13,28,0.82);
-    border:1px solid rgba(96,165,250,0.45);
-    box-shadow:0 4px 14px rgba(0,0,0,0.4);
+    border-radius:11px;
+    /* Placa azul estilo PWC, igual que la barra de abajo */
+    background:linear-gradient(180deg, #3a79b8 0%, #245485 100%);
+    border:2px solid #fff;
+    box-shadow:0 3px 8px rgba(0,0,0,0.5);
 }
 #brand-badge{ gap:8px; padding:0 14px 0 6px; min-width:0; }
 #brand-badge img{ width:28px; height:28px; object-fit:contain; flex-shrink:0; }
