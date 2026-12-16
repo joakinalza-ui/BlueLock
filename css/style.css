@@ -30,10 +30,8 @@ body{
 
     background-image:url("../assets/backgrounds/home-background.webp");
 
-    /* Un poco más grande y pegado abajo: así el techo oscuro de la
-       imagen queda fuera y arriba no se ve una sombra. */
-    background-size:auto 124%;
-    background-position:center bottom;
+    background-size:cover;
+    background-position:center;
     background-repeat:no-repeat;
 
 }
