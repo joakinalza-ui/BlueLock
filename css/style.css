@@ -48,36 +48,29 @@ body{
     font-family:system-ui, -apple-system, "Segoe UI", sans-serif;
     color:#fff;
 }
-/* Barra de arriba con las piezas azules de PWC. */
 #brand-badge, .home-coin{
     display:flex;
     align-items:center;
-    height:36px;
-    background:url("../assets/ui/pwc/plate-bar.png") 0 0/100% 100% no-repeat;
-    filter:drop-shadow(0 3px 5px rgba(0,0,0,0.55));
-    color:#fff;
-    text-decoration:none;
+    height:38px;
+    border-radius:19px;
+    background:rgba(8,13,28,0.82);
+    border:1px solid rgba(96,165,250,0.45);
+    box-shadow:0 4px 14px rgba(0,0,0,0.4);
 }
-#brand-badge{
-    flex:0 1 150px; min-width:0; height:42px; padding:0 20px 0 32px;
-    background-image:url("../assets/ui/pwc/plate-name.png");
-}
+#brand-badge{ gap:8px; padding:0 14px 0 6px; min-width:0; }
+#brand-badge img{ width:28px; height:28px; object-fit:contain; flex-shrink:0; }
 #player-name-display{
-    font-size:13.5px;
-    font-weight:900;
-    font-style:italic;
+    font-size:14px;
+    font-weight:800;
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
-    text-shadow:0 1px 2px rgba(0,0,0,0.6);
 }
-.home-wallet{ display:flex; gap:8px; flex-shrink:0; }
-.home-coin{ position:relative; gap:6px; padding:0 8px 0 36px; min-width:78px; justify-content:flex-end; }
-.home-coin-icon{ position:absolute; left:-4px; top:50%; transform:translateY(-50%); width:38px; height:38px; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
-.home-coin-icon.is-coin{ width:28px; height:28px; left:2px; }
-.home-coin b{ font-size:15px; font-weight:900; font-variant-numeric:tabular-nums; text-shadow:0 1px 2px rgba(0,0,0,0.6); }
-.home-add{ width:24px; height:24px; flex-shrink:0; }
-.home-coin.is-gem{ min-width:104px; }
+.home-wallet{ display:flex; gap:6px; flex-shrink:0; }
+.home-coin{ gap:6px; padding:0 12px 0 8px; }
+.home-coin img{ width:20px; height:20px; }
+.home-coin img.home-gem{ width:24px; height:24px; }
+.home-coin b{ font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 
 /* Icono de misiones, debajo del contador de diamantes. #missions-wrap
    ocupa el mismo sitio/tamaño que tenía antes la imagen sola; dentro,
@@ -131,11 +124,12 @@ body{
     position:absolute;
     top:16%;
     left:65%;
-    width:16px;
-    height:18px;
-    background:url("../assets/ui/pwc/badge.png") center/contain no-repeat;
-    border:none;
-    box-shadow:none;
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:#ef4444;
+    border:2px solid #1a1200;
+    box-shadow:0 0 4px rgba(239,68,68,0.8);
     pointer-events:none;
 
 }
@@ -292,8 +286,8 @@ body{
 
 .mission-reward-amount .diamond-icon{
     display:inline-flex;
-    width:18px;
-    height:18px;
+    width:16px;
+    height:16px;
     flex-shrink:0;
 }
 
@@ -393,31 +387,26 @@ body{
 #training-fab{
 
     position:absolute;
-    right:14px;
+    right:16px;
     bottom:calc(95px + env(safe-area-inset-bottom));
 
-    width:128px;
-    height:48px;
+    width:52px;
+    height:52px;
+    border-radius:50%;
 
     display:flex;
     align-items:center;
-    padding-left:14px;
+    justify-content:center;
 
-    background:url("../assets/ui/pwc/btn-blue.png") 0 0/100% 100% no-repeat;
-    filter:drop-shadow(0 4px 6px rgba(0,0,0,0.55));
-    color:#fff;
-    font-size:13px;
-    font-weight:900;
-    font-style:italic;
+    background:linear-gradient(180deg, #2c4a8f 0%, #16224a 100%);
+    border:1px solid #7fa8ff;
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+
+    font-size:24px;
     text-decoration:none;
-    text-shadow:0 1px 2px rgba(0,0,0,0.6);
 
     z-index:20;
 
-}
-#training-fab::after{
-    content:"›"; position:absolute; right:10px; top:50%; transform:translateY(-52%);
-    font-size:26px; font-style:normal; color:#2a5f8f; text-shadow:none;
 }
 
 /* Menú inferior: contenedor pegado abajo (misma posición/tamaño que
