@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
-    <link rel="stylesheet" href="player.css?v=7">
+    <link rel="stylesheet" href="player.css?v=8">
 </head>
 <body>
 
@@ -48,6 +48,10 @@
             <span>Tienes <b id="player-levelup-fuel"></b></span>
         </div>
 
+        <div class="pf-levelup" id="player-starup-section" hidden>
+            <button class="player-levelup-btn player-starup-btn" id="player-starup-btn" type="button"></button>
+        </div>
+
         <div class="player-tabs">
             <button class="player-tab is-active" type="button" data-tab="resumen">Resumen</button>
             <button class="player-tab" type="button" data-tab="entrenamiento">Cartas</button>
@@ -79,7 +83,7 @@
         <div class="player-action-slot" id="player-action-slot"></div>
     </div>
 
-    <script src="player.js?v=10"></script>
+    <script src="player.js?v=11"></script>
 
 </body>
 </html>

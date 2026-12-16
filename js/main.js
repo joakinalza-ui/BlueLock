@@ -964,14 +964,48 @@ function addCharacterCopy(characterId) {
 }
 
 // Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
-// extra que gana con las copias repetidas (+1 por copia), hasta 5 en
-// total. Las extra se pintan de otro color que las iniciales.
+// extra, hasta 5 en total. Cada copia repetida da UNA mejora de estrella
+// disponible, pero la estrella solo sube cuando el jugador la APLICA
+// (botón en la ficha). Las copias no se gastan: siguen dando su bono de
+// apoyo. Las estrellas extra se pintan de otro color que las iniciales.
 const STARS_MAX = 5;
+const STAR_UPGRADES_KEY = "bl_star_upgrades";
+
+function getAllStarUpgrades() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(STAR_UPGRADES_KEY));
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+// Cuántas estrellas extra puede llegar a tener (hasta 5 en total).
+function getStarRoom(character) {
+    return Math.max(0, STARS_MAX - character.rarity);
+}
 
 function getCharacterStars(character) {
     const base = character.rarity;
-    const extra = Math.max(0, Math.min(getCharacterCopies(character.id), STARS_MAX - base));
+    const extra = Math.min(getAllStarUpgrades()[character.id] || 0, getStarRoom(character));
     return { base, extra, max: STARS_MAX };
+}
+
+// Mejoras de estrella listas para aplicar: las que dan las copias
+// menos las ya aplicadas, sin pasar del tope de 5 estrellas.
+function getStarUpgradesAvailable(character) {
+    if (!isCharacterUnlocked(character)) return 0;
+    const earned = Math.min(getCharacterCopies(character.id), getStarRoom(character));
+    return Math.max(0, earned - getCharacterStars(character).extra);
+}
+
+// Aplica una mejora. Devuelve false si no había ninguna disponible.
+function applyStarUpgrade(character) {
+    if (getStarUpgradesAvailable(character) < 1) return false;
+    const all = getAllStarUpgrades();
+    all[character.id] = getCharacterStars(character).extra + 1;
+    localStorage.setItem(STAR_UPGRADES_KEY, JSON.stringify(all));
+    return true;
 }
 
 // HTML de las 5 casillas: iniciales (clase "on"), extra ("extra") y vacías.

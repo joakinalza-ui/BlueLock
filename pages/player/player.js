@@ -61,16 +61,41 @@ function renderTrainingInfo() {
 // Todo lo que cambia al subir de nivel.
 function refreshPlayer() {
     renderHero();
+    renderStarUpSection();
     renderStats();
     renderTrainingInfo();
     renderLevelUpSection();
+}
+
+// Mejora de estrella: cada copia repetida da una, pero hay que aplicarla.
+function renderStarUpSection() {
+    const section = document.getElementById("player-starup-section");
+    section.hidden = !isCharacterUnlocked(character);
+    if (section.hidden) return;
+    const btn = document.getElementById("player-starup-btn");
+    const available = getStarUpgradesAvailable(character);
+    const stars = getCharacterStars(character);
+    btn.onclick = null;
+    if (available > 0) {
+        btn.disabled = false;
+        btn.textContent = `★ Mejorar estrella (${available} ${available === 1 ? "disponible" : "disponibles"})`;
+        btn.onclick = () => {
+            if (applyStarUpgrade(character)) refreshPlayer();
+        };
+    } else if (stars.base + stars.extra >= STARS_MAX) {
+        btn.disabled = true;
+        btn.textContent = "Estrellas al máximo (5 ★)";
+    } else {
+        btn.disabled = true;
+        btn.textContent = "Sin copias para mejorar estrella";
+    }
 }
 
 // Copias repetidas: no suben el nivel; mejoran su ayuda como apoyo.
 function renderCopiesNote() {
     const note = document.getElementById("player-copies-note");
     note.hidden = !isCharacterUnlocked(character);
-    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una le da +1 estrella extra (hasta 5 ★) y mejora su bono como apoyo; la primera le da su 3ª carta.`;
+    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★) que aplicas tú desde el botón de arriba, y mejora su bono como apoyo; la primera le da su 3ª carta.`;
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
@@ -194,6 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStats();
     renderTrainingInfo();
     renderCopiesNote();
+    renderStarUpSection();
     renderLevelUpSection();
     renderLockedSection();
     initTabs();

@@ -167,6 +167,7 @@ body{
     cursor:pointer;
 }
 .player-levelup-btn:active:not(:disabled){ transform:translateY(2px); border-bottom-width:2px; }
+.player-levelup-btn.player-starup-btn{ background:linear-gradient(180deg, #38bdf8, #0284c7); border-bottom-color:#075985; }
 .player-levelup-btn.player-levelup-max{ background:linear-gradient(180deg, #f59e0b, #d97706); border-bottom-color:#92400e; }
 .player-levelup-btn:disabled{ background:#1a2440; border-bottom-color:#111a30; color:#8fa3cf; cursor:default; }
 .player-levelup-btn[hidden]{ display:none; }

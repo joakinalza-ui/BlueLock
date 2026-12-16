@@ -30,7 +30,8 @@ function buildPlayerCardMarkup(character) {
 
 // Casilla estilo PWC: solo la cara, un borde claro y una barra de
 // 5 estrellas abajo: doradas las iniciales, azules las extra que
-// gana con copias repetidas y grises las que le faltan.
+// ha mejorado y grises las que le faltan. El punto dorado avisa de que
+// hay una mejora (de nivel o de estrella) por aplicar.
 function buildTileStars(character) {
     return `<span class="tile-stars">${buildStarSlotsHtml(character)}</span>`;
 }
@@ -110,7 +111,7 @@ function renderCollectionGrid() {
         card.innerHTML = buildPlayerTileMarkup(
             character,
             character.sprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT,
-            { locked: !owned, upgrade: owned && hasCharacterUpgradeAvailable(character), tag: inF5 ? "F5" : "" }
+            { locked: !owned, upgrade: owned && (hasCharacterUpgradeAvailable(character) || getStarUpgradesAvailable(character) > 0), tag: inF5 ? "F5" : "" }
         );
         if (owned) attachLongPressPreview(card, character);
         card.addEventListener("click", () => navigateToPlayerDetail(character.id, null, {}));
