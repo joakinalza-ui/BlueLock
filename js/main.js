@@ -963,6 +963,28 @@ function addCharacterCopy(characterId) {
     return true;
 }
 
+// Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
+// extra que gana con las copias repetidas (+1 por copia), hasta 5 en
+// total. Las extra se pintan de otro color que las iniciales.
+const STARS_MAX = 5;
+
+function getCharacterStars(character) {
+    const base = character.rarity;
+    const extra = Math.max(0, Math.min(getCharacterCopies(character.id), STARS_MAX - base));
+    return { base, extra, max: STARS_MAX };
+}
+
+// HTML de las 5 casillas: iniciales (clase "on"), extra ("extra") y vacías.
+function buildStarSlotsHtml(character) {
+    const { base, extra, max } = getCharacterStars(character);
+    let html = "";
+    for (let i = 1; i <= max; i++) {
+        const cls = i <= base ? ' class="on"' : (i <= base + extra ? ' class="extra"' : "");
+        html += `<i${cls}>★</i>`;
+    }
+    return html;
+}
+
 function getWildcards() {
     return parseInt(localStorage.getItem(WILDCARDS_KEY), 10) || 0;
 }

@@ -120,7 +120,10 @@ body{
     text-align:center;
     padding:0 14px;
 }
-.player-stars{ color:#facc15; font-size:15px; letter-spacing:3px; }
+.player-stars{ font-size:15px; letter-spacing:3px; }
+.player-stars i{ font-style:normal; color:#4a5568; }
+.player-stars i.on{ color:#facc15; }
+.player-stars i.extra{ color:#38bdf8; }
 .player-name{ font-size:27px; font-weight:900; font-style:italic; line-height:1.1; text-shadow:0 3px 8px #000; }
 .player-meta-row{ display:flex; justify-content:center; gap:6px; margin-top:6px; }
 .pd-pill{

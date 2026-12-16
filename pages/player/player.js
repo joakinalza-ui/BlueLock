@@ -17,7 +17,7 @@ function renderHero() {
     document.getElementById("player-mark").textContent = character.equipoOriginal || "";
 
     document.getElementById("player-name").textContent = character.name;
-    document.getElementById("player-stars").textContent = "★".repeat(character.rarity);
+    document.getElementById("player-stars").innerHTML = buildStarSlotsHtml(character);
 
     document.getElementById("player-level").textContent = isCharacterUnlocked(character)
         ? getCharacterLevel(character.id)
@@ -70,7 +70,7 @@ function refreshPlayer() {
 function renderCopiesNote() {
     const note = document.getElementById("player-copies-note");
     note.hidden = !isCharacterUnlocked(character);
-    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una mejora su bono como apoyo; la primera le da su 3ª carta.`;
+    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una le da +1 estrella extra (hasta 5 ★) y mejora su bono como apoyo; la primera le da su 3ª carta.`;
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.

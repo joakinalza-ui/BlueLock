@@ -29,11 +29,10 @@ function buildPlayerCardMarkup(character) {
 }
 
 // Casilla estilo PWC: solo la cara, un borde claro y una barra de
-// estrellas abajo (doradas las que tiene, grises las que le faltan).
-function buildTileStars(rarity) {
-    let html = "";
-    for (let i = 1; i <= 3; i++) html += `<i${i <= rarity ? ' class="on"' : ""}>★</i>`;
-    return `<span class="tile-stars">${html}</span>`;
+// 5 estrellas abajo: doradas las iniciales, azules las extra que
+// gana con copias repetidas y grises las que le faltan.
+function buildTileStars(character) {
+    return `<span class="tile-stars">${buildStarSlotsHtml(character)}</span>`;
 }
 
 function buildPlayerTileMarkup(character, spritePath, options) {
@@ -43,7 +42,7 @@ function buildPlayerTileMarkup(character, spritePath, options) {
             <img src="${resolveAssetPath(spritePath)}" alt="" data-real-sprite="${!!character.sprite}" draggable="false">
             ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
         </span>
-        ${buildTileStars(character.rarity)}
+        ${buildTileStars(character)}
         ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
         ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
         ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}
