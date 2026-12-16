@@ -75,66 +75,49 @@ body{
 .home-coin img.home-gem{ width:24px; height:24px; }
 .home-coin b{ font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 
-/* Icono de misiones, debajo del contador de diamantes. #missions-wrap
-   ocupa el mismo sitio/tamaño que tenía antes la imagen sola; dentro,
-   la imagen llena el hueco (puede tener relleno transparente) y
-   .missions-hit es la zona clicable real, medida por píxeles: el
-   icono visible solo ocupa el 27.6%-72.33% horizontal y el
-   21.29%-75% vertical del archivo. */
-
+/* Misiones: placa azul estilo PWC (portapapeles + texto), debajo de la
+   barra de arriba. El punto rojo de aviso va en la esquina de arriba a
+   la izquierda, como en PWC, y solo sale si hay misiones reclamables. */
 #missions-wrap{
-
     position:absolute;
-    top:calc(max(12px, env(safe-area-inset-top)) + 48px);
-    right:5px;
-
-    width:70px;
-    height:auto;
-
+    top:calc(max(12px, env(safe-area-inset-top)) + 50px);
+    right:12px;
+    width:56px;
+    height:56px;
     z-index:10;
-
 }
-
-#missions-badge{
-
-    display:block;
-    width:100%;
-    height:auto;
-
-}
-
-.missions-hit{
-
-    position:absolute;
-    left:27.6%;
-    top:21.29%;
-    width:44.73%;
-    height:53.71%;
-
-    background:transparent;
-    border:none;
+.missions-btn{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    width:56px;
+    height:56px;
     padding:0;
+    border-radius:12px;
+    background:linear-gradient(180deg, #3a79b8 0%, #245485 100%);
+    border:2px solid #fff;
+    box-shadow:0 3px 8px rgba(0,0,0,0.5);
+    color:#fff;
+    font-family:system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:9.5px;
+    font-weight:800;
     cursor:pointer;
-
+    -webkit-tap-highlight-color:transparent;
 }
-
-/* Punto de notificación: superpuesto en la esquina superior derecha
-   del icono visible (no del wrapper entero), solo aparece cuando hay
-   alguna misión reclamable. El icono en sí SIEMPRE se ve, con o sin
-   este punto encima. */
+.missions-btn svg{ width:26px; height:26px; }
 #missions-notification-dot{
-
     position:absolute;
-    top:16%;
-    left:65%;
-    width:9px;
-    height:9px;
+    top:-5px;
+    left:-5px;
+    width:13px;
+    height:13px;
     border-radius:50%;
     background:#ef4444;
-    border:2px solid #1a1200;
+    border:2px solid #fff;
     box-shadow:0 0 4px rgba(239,68,68,0.8);
     pointer-events:none;
-
 }
 
 #missions-notification-dot[hidden]{
