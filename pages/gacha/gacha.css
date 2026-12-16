@@ -214,12 +214,17 @@ body{
     right:0;
     bottom:0;
     z-index:2;
-    overflow:hidden;
-    padding:5px 20px 6px;
+    /* Se desplaza por dentro: la barra inferior tapa el final y las
+       tiendas de abajo se alcanzan con el dedo. */
+    overflow-x:hidden;
+    overflow-y:auto;
+    scrollbar-width:none;
+    padding:5px 20px calc(var(--nav-ph) + 26px);
     display:flex;
     flex-direction:column;
     gap:4px;
 }
+.gacha-content::-webkit-scrollbar{ display:none; }
 
 /* Banner único de reclutamiento */
 
