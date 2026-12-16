@@ -404,12 +404,13 @@ function claimRewards(winner) {
     addLifetimeGoalsScored(state.score.me);
 
     const rewards = [];
+    const gems = (n) => `<img class="lm-coin" src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""> +${n.toLocaleString("es-ES")} diamantes`;
     const coins = (n) => `<img class="lm-coin" src="${resolveAssetPath("assets/icons/coin.svg")}" alt=""> +${n.toLocaleString("es-ES")} monedas`;
 
     if (state.mapKey) {
         const win = winner === "me" && applyChallengeMatchWin(state.mapKey, state.matchNumber);
         if (win) {
-            rewards.push(`💎 +${win.diamondsGained} diamantes`, `🎫 +${win.ticketsGained} Ticket de Gacha`, coins(win.coinsGained));
+            rewards.push(gems(win.diamondsGained), `🎫 +${win.ticketsGained} Ticket de Gacha`, coins(win.coinsGained));
             if (win.mapCompleted) rewards.push("🏆 Mapa de Desafíos completado");
         }
         const next = state.matchNumber < CHALLENGE_MATCHES_PER_MAP && isChallengeMatchUnlocked(state.mapKey, state.matchNumber + 1);
@@ -425,7 +426,7 @@ function claimRewards(winner) {
         const config = getStoryChapterConfig(state.chapterKey);
         const win = winner === "me" && applyStoryMatchWin(state.chapterKey, state.matchNumber);
         if (win) {
-            rewards.push(`💎 +${win.diamondsGained} diamantes`, coins(win.egoFuelGained));
+            rewards.push(gems(win.diamondsGained), coins(win.egoFuelGained));
             if (win.chapterCompleted) rewards.push(`🏁 ${config ? config.title : "Capítulo"} completado`);
         }
         const next = config && state.matchNumber < config.totalMatches && isStoryMatchUnlocked(state.chapterKey, state.matchNumber + 1);
@@ -443,7 +444,7 @@ function claimRewards(winner) {
         if (win) {
             if (win.unlocked) rewards.push(`🔓 ${state.character.name} se une a tu colección`);
             if (win.copyGained) rewards.push(`⬆️ Nueva copia de ${state.character.name}`);
-            rewards.push(coins(win.coinsGained), `💎 +${win.diamondsGained} diamantes`);
+            rewards.push(coins(win.coinsGained), gems(win.diamondsGained));
             if (win.nodeCompleted) rewards.push("🏁 Fichaje completado: siguiente desbloqueado");
             if (!win.nodeCompleted) nextNumber = state.matchNumber + 1;
         }

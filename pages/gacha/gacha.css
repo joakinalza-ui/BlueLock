@@ -1289,3 +1289,5 @@ body{
 .pull-reveal-stage.is-few{
     --cell:calc((min(100vw, 420px) - 28px - 20px) / 3);
 }
+
+.confirm-gem{ width:1.25em; height:1.25em; vertical-align:-0.3em; object-fit:contain; }

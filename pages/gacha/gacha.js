@@ -115,7 +115,7 @@ function updatePullX1CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X1) {
         costEl.innerHTML = '<span class="ticket-icon">🎫</span> GRATIS';
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 150';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> 150';
     }
 }
 
@@ -124,7 +124,7 @@ function updatePullX10CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X10) {
         costEl.innerHTML = `<span class="ticket-icon">🎫</span> ${GACHA_TICKETS_FOR_X10} tickets — GRATIS`;
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/icons/diamond.svg" alt=""></span> 1.500';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> 1.500';
     }
 }
 
@@ -206,8 +206,9 @@ function requestPull(count) {
         const diamonds = getDiamonds();
         document.getElementById("pull-confirm-text").textContent =
             `Gastarás ${formatNumber(payment.cost)} diamantes en ${noun}. ¿De acuerdo?`;
-        document.getElementById("pull-confirm-before").textContent = `💎 ${formatNumber(diamonds)}`;
-        document.getElementById("pull-confirm-after").textContent = `💎 ${formatNumber(diamonds - payment.cost)}`;
+        const gem = '<img class="confirm-gem" src="../../assets/ui/pwc/gem.png" alt="">';
+        document.getElementById("pull-confirm-before").innerHTML = `${gem} ${formatNumber(diamonds)}`;
+        document.getElementById("pull-confirm-after").innerHTML = `${gem} ${formatNumber(diamonds - payment.cost)}`;
     }
     document.getElementById("pull-confirm-overlay").hidden = false;
 }
