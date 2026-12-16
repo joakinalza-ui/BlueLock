@@ -28,6 +28,28 @@ function buildPlayerCardMarkup(character) {
     `;
 }
 
+// Casilla estilo PWC: solo la cara, un borde claro y una barra de
+// estrellas abajo (doradas las que tiene, grises las que le faltan).
+function buildTileStars(rarity) {
+    let html = "";
+    for (let i = 1; i <= 3; i++) html += `<i${i <= rarity ? ' class="on"' : ""}>★</i>`;
+    return `<span class="tile-stars">${html}</span>`;
+}
+
+function buildPlayerTileMarkup(character, spritePath, options) {
+    const opts = options || {};
+    return `
+        <span class="tile-art">
+            <img src="${resolveAssetPath(spritePath)}" alt="" data-real-sprite="${!!character.sprite}" draggable="false">
+            ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
+        </span>
+        ${buildTileStars(character.rarity)}
+        ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
+        ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
+        ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}
+    `;
+}
+
 // Los 59 jugadores: conseguidos primero y bloqueados al final.
 function getFilteredSortedCollection() {
     const search = document.getElementById("collection-search").value.trim().toLowerCase();
@@ -83,10 +105,14 @@ function renderCollectionGrid() {
         const inF5 = owned && isInQuinteto(character.id);
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "player-card" + (owned ? "" : " is-locked");
+        card.className = "player-tile" + (owned ? "" : " is-locked");
         card.setAttribute("data-character-id", character.id);
-        card.innerHTML = buildPlayerCardMarkup(character)
-            + (inF5 ? '<span class="quinteto-tag">F5</span>' : "");
+        card.setAttribute("aria-label", character.name + (owned ? "" : " (bloqueado)"));
+        card.innerHTML = buildPlayerTileMarkup(
+            character,
+            character.sprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT,
+            { locked: !owned, upgrade: owned && hasCharacterUpgradeAvailable(character), tag: inF5 ? "F5" : "" }
+        );
         if (owned) attachLongPressPreview(card, character);
         card.addEventListener("click", () => navigateToPlayerDetail(character.id, null, {}));
         grid.appendChild(card);
@@ -109,16 +135,12 @@ function renderTrainedGrid() {
         const tags = [f5.includes(uid) ? "F5" : "", f11.includes(uid) ? "F11" : ""].filter(Boolean).join(" · ");
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "player-card";
-        card.innerHTML = `
-            <span class="player-card-thumb">
-                <img src="${resolveAssetPath(spritePath)}" alt="${member.name}" data-real-sprite="${!!member.sprite}" draggable="false">
-            </span>
-            <span class="player-card-stars">${buildStars(member.rarity)}</span>
-            <span class="player-card-name">${member.name}</span>
-            <span class="player-card-level">${getMemberSubtitle(member)}</span>
-            ${tags ? `<span class="quinteto-tag">${tags}</span>` : ""}
-        `;
+        card.className = "player-tile";
+        card.setAttribute("aria-label", member.name);
+        card.innerHTML = buildPlayerTileMarkup(member, spritePath, {
+            rank: getTrainedRank(getTrainedAverage(member.trained.six)),
+            tag: tags,
+        });
         card.addEventListener("click", () => openTrainedPreview(uid, {
             onDelete: () => {
                 renderTrainedGrid();
