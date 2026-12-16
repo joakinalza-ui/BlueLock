@@ -243,7 +243,7 @@ const CHARACTER_ROSTER = [
     {
         id: "niko",
         name: "Ikki Niko",
-        sprite: "assets/characters/sprites/Y/niko-accion.webp",
+        sprite: "assets/characters/sprites/Y/niko-sprite.webp",
         rarity: 3,
     },
     {
@@ -299,7 +299,7 @@ const CHARACTER_ROSTER = [
     {
         id: "gagamaru",
         name: "Gagamaru Gin",
-        sprite: "assets/characters/sprites/Z/gagamaru-accion.webp",
+        sprite: "assets/characters/sprites/Z/gagamaru-sprite.webp",
         rarity: 2,
     },
     {
