@@ -243,7 +243,7 @@ const CHARACTER_ROSTER = [
     {
         id: "niko",
         name: "Ikki Niko",
-        sprite: "assets/characters/sprites/Y/niko-sprite.webp",
+        sprite: "assets/characters/sprites/Y/niko-accion.webp",
         rarity: 3,
     },
     {
@@ -267,9 +267,9 @@ const CHARACTER_ROSTER = [
     {
         id: "nagi",
         name: "Nagi Seishiro",
-        // Su pose de acción es una patada horizontal que se cortaba por el
-        // borde: se usa su retrato, más grande y nítido.
-        sprite: "assets/characters/sprites/V/nagi-sprite.webp",
+        sprite: "assets/characters/sprites/V/nagi-accion.webp",
+        // El balón queda pegado al borde izquierdo del dibujo.
+        homeShift: "11%",
         rarity: 3,
     },
     {
@@ -299,7 +299,7 @@ const CHARACTER_ROSTER = [
     {
         id: "gagamaru",
         name: "Gagamaru Gin",
-        sprite: "assets/characters/sprites/Z/gagamaru-sprite.webp",
+        sprite: "assets/characters/sprites/Z/gagamaru-accion.webp",
         rarity: 2,
     },
     {
