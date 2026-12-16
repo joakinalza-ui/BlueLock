@@ -363,7 +363,7 @@ body{
     object-position:bottom center;
     /* Los pies quedan justo sobre la barra, que crece con el ancho de la
        app (tope 480px). */
-    bottom:max(55px, calc(min(100vw, 480px) * 0.47 - 125px + env(safe-area-inset-bottom)));
+    bottom:max(55px, calc(min(100vw, 480px) * 0.47 - 125px));
     /* Algunos dibujos terminan en corte recto: se difumina. */
     -webkit-mask-image:linear-gradient(to top, transparent, #000 6%);
     mask-image:linear-gradient(to top, transparent, #000 6%);
@@ -379,7 +379,7 @@ body{
 #training-fab{
     position:absolute;
     right:12px;
-    bottom:calc(10px + env(safe-area-inset-bottom) + var(--nav-ph) + 14px);
+    bottom:calc(10px + var(--nav-ph) + 14px);
     z-index:20;
     display:flex;
     align-items:center;

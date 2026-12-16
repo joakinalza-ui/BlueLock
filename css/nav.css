@@ -1,4 +1,7 @@
-/* Barra inferior compartida (Home, Equipo, F5 y F11) */
+/* Barra inferior compartida (Inicio, Equipo, F5, F11, Jugar, Gacha y Menú).
+   No suma el margen de seguridad de abajo del iPhone (env(safe-area-inset-bottom)):
+   Inicio usa viewport-fit=cover y las demás no, y con él la barra de Inicio
+   salía ~34px más alta. Así queda igual en todas. */
 
 /* Barra inferior con placas de PWC. Medidas: 4 placas (188x78) + el
    botón de menú cuadrado, que mide lo mismo de alto que una placa. */
@@ -11,7 +14,7 @@
     position:absolute;
     left:0;
     right:0;
-    bottom:calc(10px + env(safe-area-inset-bottom));
+    bottom:10px;
     z-index:10;
     display:flex;
     justify-content:center;
@@ -65,7 +68,7 @@
 /* Versión fija de la barra, para las pantallas de Equipo, F5 y F11:
    pegada abajo con un degradado oscuro detrás para que se lea. */
 :root{
-    --nav-total: calc(var(--nav-ph) + 24px + env(safe-area-inset-bottom));
+    --nav-total: calc(var(--nav-ph) + 24px);
 }
 #bottom-menu.is-fixed{
     position:fixed;
@@ -74,7 +77,7 @@
     transform:translateX(-50%);
     width:min(100%, 480px);
     bottom:0;
-    padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+    padding:10px 8px 10px;
     background:linear-gradient(to top, #070b14 60%, rgba(7,11,20,0));
     z-index:50;
 }
