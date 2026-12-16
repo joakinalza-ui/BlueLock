@@ -261,7 +261,7 @@ const CHARACTER_ROSTER = [
     {
         id: "chigiri",
         name: "Chigiri Hyoma",
-        sprite: "assets/characters/sprites/Z/chigiri-sprite.webp",
+        sprite: "assets/characters/sprites/Z/chigiri-accion.webp",
         rarity: 3,
     },
     {
