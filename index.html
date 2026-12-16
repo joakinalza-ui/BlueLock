@@ -17,7 +17,7 @@
 
     <link rel="icon" type="image/png" href="assets/icons/favicon.png">
 
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 
 <body>
@@ -45,19 +45,20 @@
         <img id="isagi-sprite" alt="">
         <script>initHomeCharacterSprite();</script>
 
-        <!-- Icono provisional (💪) hasta que el logo definitivo de la Sala
-             de Entrenamiento esté diseñado. Flota POR ENCIMA del menú
-             inferior (z-index mayor, posición propia), no es una zona más
-             de esa barra. -->
-        <a id="training-fab" href="pages/training/index.html" aria-label="Sala de Entrenamiento">💪</a>
+        <!-- Botón de la Sala de Entrenamiento: placa azul estilo PWC. Flota
+             POR ENCIMA de la barra inferior, no es una zona más de ella. -->
+        <a id="training-fab" href="pages/training/index.html" aria-label="Sala de Entrenamiento">
+            <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="7" y="10.5" width="10" height="3" rx="1"/><rect x="4" y="7" width="3.2" height="10" rx="1"/><rect x="16.8" y="7" width="3.2" height="10" rx="1"/><rect x="1.5" y="9" width="2" height="6" rx=".8"/><rect x="20.5" y="9" width="2" height="6" rx=".8"/></svg>
+            <span>ENTRENAR</span>
+        </a>
 
+        <!-- Barra inferior: placas de PWC (icono en la imagen, texto en español). -->
         <nav id="bottom-menu">
-            <img id="bottom-menu-logo" src="assets/ui/menuinferior-logo.webp" alt="Menú inferior">
-            <a class="menu-zone menu-zone-1" href="index.html" aria-label="Inicio"></a>
-            <a class="menu-zone menu-zone-2" href="pages/team/index.html" aria-label="Equipo"></a>
-            <a class="menu-zone menu-zone-3" href="pages/play/index.html" aria-label="Jugar"></a>
-            <a class="menu-zone menu-zone-4" href="pages/gacha/index.html" aria-label="Gacha"></a>
-            <a class="menu-zone menu-zone-5" href="pages/menu/index.html" aria-label="Menú"></a>
+            <a class="nav-plate is-active" href="index.html" aria-label="Inicio" style="background-image:url('assets/ui/pwc/nav-inicio.png')"><span>Inicio</span></a>
+            <a class="nav-plate" href="pages/team/index.html" aria-label="Equipo" style="background-image:url('assets/ui/pwc/nav-equipo.png')"><span>Equipo</span></a>
+            <a class="nav-plate" href="pages/play/index.html" aria-label="Jugar" style="background-image:url('assets/ui/pwc/nav-jugar.png')"><span>Jugar</span></a>
+            <a class="nav-plate" href="pages/gacha/index.html" aria-label="Gacha" style="background-image:url('assets/ui/pwc/nav-gacha.png')"><span>Gacha</span></a>
+            <a class="nav-menu" href="pages/menu/index.html" aria-label="Menú" style="background-image:url('assets/ui/pwc/nav-menu.png')"></a>
         </nav>
     </div>
 
