@@ -2446,12 +2446,64 @@ function getCharacterHeightScale(character) {
 // Poses cuyos efectos llegan al borde superior del dibujo.
 const HOME_ART_CUT_TOP = ["rin", "aryu", "tokimitsu"];
 
+// Las poses de acción son pequeñas (440 px) y en la Home se ven grandes:
+// se reescalan al tamaño real de pantalla (con suavizado de calidad) y se
+// les da un afilado suave, para que no se vean borrosas. Si algo falla se
+// queda la imagen original.
+function sharpenHomeSprite(img, source) {
+    const image = new Image();
+    image.onload = () => {
+        try {
+            const dpr = Math.min(window.devicePixelRatio || 1, 3);
+            const shown = Math.max(img.clientWidth, img.clientHeight) || 500;
+            const target = Math.round(Math.min(image.naturalWidth * 2.5, Math.max(image.naturalWidth, shown * dpr)));
+            const w = Math.round(target * image.naturalWidth / Math.max(image.naturalWidth, image.naturalHeight));
+            const h = Math.round(target * image.naturalHeight / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(image, 0, 0, w, h);
+            const data = ctx.getImageData(0, 0, w, h);
+            const src = data.data;
+            const out = new Uint8ClampedArray(src);
+            const amount = 0.6;
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    const i = (y * w + x) * 4;
+                    if (src[i + 3] < 8) continue;
+                    const n = [i - 4, i + 4, i - w * 4, i + w * 4];
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let k = 0; k < 4; k++) sum += src[n[k] + 3] < 8 ? src[i + c] : src[n[k] + c];
+                        out[i + c] = src[i + c] + amount * (4 * src[i + c] - sum);
+                    }
+                }
+            }
+            data.data.set(out);
+            ctx.putImageData(data, 0, 0);
+            canvas.toBlob((blob) => {
+                if (!blob || img.dataset.source !== source) return;
+                img.src = URL.createObjectURL(blob);
+            }, "image/png");
+        } catch (e) {
+            // se queda la imagen original
+        }
+    };
+    image.src = source;
+}
+
 function initHomeCharacterSprite() {
     const sprite = document.getElementById("isagi-sprite");
     if (!sprite) return;
     const character = getHomeCharacter();
     sprite.alt = character.name;
-    sprite.src = resolveAssetPath(character.sprite);
+    const source = resolveAssetPath(character.sprite);
+    sprite.dataset.source = source;
+    sprite.src = source;
+    if (isActionArt(character.sprite)) sharpenHomeSprite(sprite, source);
     // Las poses de acción se ven enteras; los retratos, encuadrados.
     sprite.classList.toggle("is-wide", isActionArt(character.sprite));
     sprite.classList.toggle("is-cut-top", HOME_ART_CUT_TOP.includes(character.id));

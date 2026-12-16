@@ -354,11 +354,11 @@ body{
 /* Poses de acción: enteras, algo más anchas que la pantalla para que el
    jugador no quede pequeño (se recortan un poco los bordes del dibujo). */
 #isagi-sprite.is-wide{
-    width:136vw;
-    max-width:680px;
-    height:136vw;
-    max-height:min(680px, calc(100vh - 190px));
-    max-height:min(680px, calc(100dvh - 190px));
+    width:116vw;
+    max-width:580px;
+    height:116vw;
+    max-height:min(580px, calc(100vh - 190px));
+    max-height:min(580px, calc(100dvh - 190px));
     object-fit:contain;
     object-position:bottom center;
     /* Los pies quedan justo sobre la barra, que crece con el ancho de la
