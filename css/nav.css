@@ -79,6 +79,15 @@
     z-index:50;
 }
 
+/* Inicio: misma barra fija que las demás pantallas (así queda a la misma
+   altura en cualquier móvil) pero sin degradado, sobre el fondo. Solo las
+   placas reciben toques. */
+#bottom-menu.is-fixed.is-clear{
+    background:none;
+    pointer-events:none;
+}
+#bottom-menu.is-fixed.is-clear > a{ pointer-events:auto; }
+
 /* Pestañas de arriba: Colección / Entrenados / F5 / F11 (en Equipo son
    botones; en F5 y F11 son enlaces). */
 .team-tabs{
