@@ -267,9 +267,9 @@ const CHARACTER_ROSTER = [
     {
         id: "nagi",
         name: "Nagi Seishiro",
-        sprite: "assets/characters/sprites/V/nagi-accion.webp",
-        // El balón queda pegado al borde izquierdo del dibujo.
-        homeShift: "11%",
+        // Su pose de acción es una patada horizontal que se cortaba por el
+        // borde: se usa su retrato, más grande y nítido.
+        sprite: "assets/characters/sprites/V/nagi-sprite.webp",
         rarity: 3,
     },
     {
