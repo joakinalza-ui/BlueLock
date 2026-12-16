@@ -14,7 +14,7 @@ body{
     background:#070b14;
     color:#fff;
     font-family:sans-serif;
-    padding-bottom:60px;
+    padding-bottom:var(--nav-total, 60px);
 }
 
 /* height (no min-height) + overflow:hidden es lo que de verdad impide
@@ -31,7 +31,8 @@ body{
     position:relative;
     display:flex;
     flex-direction:column;
-    height:calc(100vh - 60px);
+    height:calc(100vh - var(--nav-total, 60px));
+    height:calc(100dvh - var(--nav-total, 60px));
     overflow:hidden;
     max-width:480px;
     margin:0 auto;

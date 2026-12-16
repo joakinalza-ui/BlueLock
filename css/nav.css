@@ -1,0 +1,113 @@
+/* Barra inferior compartida (Home, Equipo, F5 y F11) */
+
+/* Barra inferior con placas de PWC. Medidas: 4 placas (188x78) + el
+   botón de menú cuadrado, que mide lo mismo de alto que una placa. */
+:root{
+    --nav-pw: calc((min(100vw, 480px) - 36px) / 4.415);
+    --nav-ph: calc(var(--nav-pw) * 0.415);
+}
+
+#bottom-menu{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:10;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:5px;
+    padding:0 8px;
+}
+
+.nav-plate{
+    position:relative;
+    flex:0 0 var(--nav-pw);
+    width:var(--nav-pw);
+    height:var(--nav-ph);
+    background-size:100% 100%;
+    background-repeat:no-repeat;
+    text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+}
+.nav-plate span{
+    position:absolute;
+    left:40%;
+    right:3%;
+    top:0;
+    bottom:6%;
+    display:flex;
+    align-items:center;
+    font-family:system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:clamp(10px, 3.1vw, 12.5px);
+    font-weight:800;
+    color:#1d4f86;
+    white-space:nowrap;
+}
+.nav-plate.is-active span{ color:#fff; }
+/* Zona de toque más grande que la placa */
+.nav-plate::after,
+.nav-menu::after{
+    content:"";
+    position:absolute;
+    inset:-10px -3px;
+}
+.nav-menu{
+    position:relative;
+    flex:0 0 var(--nav-ph);
+    width:var(--nav-ph);
+    height:var(--nav-ph);
+    background-size:100% 100%;
+    background-repeat:no-repeat;
+    -webkit-tap-highlight-color:transparent;
+}
+
+/* Versión fija de la barra, para las pantallas de Equipo, F5 y F11:
+   pegada abajo con un degradado oscuro detrás para que se lea. */
+:root{
+    --nav-total: calc(var(--nav-ph) + 24px + env(safe-area-inset-bottom));
+}
+#bottom-menu.is-fixed{
+    position:fixed;
+    left:50%;
+    right:auto;
+    transform:translateX(-50%);
+    width:min(100%, 480px);
+    bottom:0;
+    padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, #070b14 60%, rgba(7,11,20,0));
+    z-index:50;
+}
+
+/* Pestañas de arriba: Colección / Entrenados / F5 / F11 (en Equipo son
+   botones; en F5 y F11 son enlaces). */
+.team-tabs{
+    display:flex;
+    gap:8px;
+    padding-bottom:12px;
+}
+.team-tabs--page{
+    padding:8px 20px 10px;
+    position:relative;
+    z-index:2;
+}
+.team-tabs-btn{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 6px;
+    border-radius:999px;
+    border:1px solid rgba(127,168,255,0.45);
+    background:rgba(10,15,28,0.8);
+    color:#c3cbe0;
+    font-size:13px;
+    font-weight:800;
+    text-decoration:none;
+    cursor:pointer;
+}
+.team-tabs-btn.is-active{
+    background:#3b82f6;
+    border-color:#7fa8ff;
+    color:#fff;
+}

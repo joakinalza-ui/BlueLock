@@ -9,7 +9,7 @@ body{
     background:#070b14;
     color:#fff;
     font-family:sans-serif;
-    padding-bottom:96px;
+    padding-bottom:calc(var(--nav-total, 70px) + 16px);
 }
 
 #team-screen{
@@ -565,30 +565,6 @@ body{
 
 
 /* Pestañas Colección / Quinteto / Entrenados */
-
-.team-tabs{
-    display:flex;
-    gap:8px;
-    padding-bottom:12px;
-}
-
-.team-tabs-btn{
-    flex:1;
-    padding:10px 6px;
-    border-radius:999px;
-    border:1px solid rgba(127,168,255,0.45);
-    background:rgba(10,15,28,0.8);
-    color:#c3cbe0;
-    font-size:13px;
-    font-weight:800;
-    cursor:pointer;
-}
-
-.team-tabs-btn.is-active{
-    background:#3b82f6;
-    border-color:#7fa8ff;
-    color:#fff;
-}
 
 [data-team-panel][hidden]{
     display:none;

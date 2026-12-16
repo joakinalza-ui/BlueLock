@@ -12,7 +12,8 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — 11 VS 11</title>
-    <link rel="stylesheet" href="formation11.css?v=3">
+    <link rel="stylesheet" href="formation11.css?v=4">
+    <link rel="stylesheet" href="../../css/nav.css?v=1">
 </head>
 <body>
 
@@ -30,6 +31,13 @@
                 <span class="info-tooltip">Toca cualquier puesto del campo para asignar o cambiar jugador. Cada formación guarda su propio Once — cambiar de formación no borra las asignaciones de las demás.</span>
             </span>
         </header>
+
+        <div class="team-tabs team-tabs--page">
+            <a class="team-tabs-btn" href="../team/index.html" onclick="sessionStorage.setItem('bl_team_tab','coleccion')">Colección</a>
+            <a class="team-tabs-btn" href="../team/index.html" onclick="sessionStorage.setItem('bl_team_tab','entrenados')">Entrenados</a>
+            <a class="team-tabs-btn" href="../5v5/index.html">F5</a>
+            <a class="team-tabs-btn is-active" href="../11v11/index.html">F11</a>
+        </div>
 
         <div class="formation-content">
             <div class="power-formation-row">
@@ -69,37 +77,12 @@
         </div>
     </div>
 
-    <nav class="team-tabbar">
-        <a class="team-tab" href="../../index.html">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 11l9-8 9 8"></path>
-                <path d="M5 10v10h14V10"></path>
-            </svg>
-            <span>Home</span>
-        </a>
-        <a class="team-tab" href="../team/index.html">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span>Jugadores</span>
-        </a>
-        <a class="team-tab" href="../5v5/index.html">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 3v18M3 12h18"></path>
-            </svg>
-            <span>F5</span>
-        </a>
-        <a class="team-tab is-active" href="index.html">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="6" width="18" height="12" rx="2"></rect>
-                <path d="M12 6v12M3 12h18"></path>
-            </svg>
-            <span>F11</span>
-        </a>
+    <nav id="bottom-menu" class="is-fixed">
+        <a class="nav-plate" href="../../index.html" aria-label="Inicio" style="background-image:url('../../assets/ui/pwc/nav-inicio-off.png')"><span>Inicio</span></a>
+        <a class="nav-plate is-active" href="../team/index.html" aria-label="Equipo" style="background-image:url('../../assets/ui/pwc/nav-equipo-on.png')"><span>Equipo</span></a>
+        <a class="nav-plate" href="../play/index.html" aria-label="Jugar" style="background-image:url('../../assets/ui/pwc/nav-jugar.png')"><span>Jugar</span></a>
+        <a class="nav-plate" href="../gacha/index.html" aria-label="Gacha" style="background-image:url('../../assets/ui/pwc/nav-gacha.png')"><span>Gacha</span></a>
+        <a class="nav-menu" href="../menu/index.html" aria-label="Menú" style="background-image:url('../../assets/ui/pwc/nav-menu.png')"></a>
     </nav>
 
     <script src="formation11.js?v=6"></script>
