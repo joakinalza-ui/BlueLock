@@ -1480,14 +1480,19 @@ function getChallengeRivalCopies(matchNumber) {
 
 // Stats de un rival a un nivel EXACTO, el decidido por el partido.
 // Las 6 estadísticas de un rival de ese nivel: el reparto propio de cada
-// personaje, con la fuerza total que marca su rareza (la suma de las 6 de
-// un rival no crece en línea recta, igual que la de un entrenado).
-const RIVAL_POWER_BY_RARITY = { 1: [85, 2600], 2: [100, 2900], 3: [118, 3250] };
+// personaje, con una media que sube en línea recta del nivel 1 al 100 y se
+// mide contra lo que llega a tener un entrenado (unos 1.700 de media al
+// empezar, ~4.700 con un equipo de 1★ al Nv.100 y 7.000-8.000 con uno
+// muy trabajado): el nivel 1 es un rival flojo y el 100 solo lo ganan
+// equipos de letra A o más. La rareza lo mueve un poco (como el
+// crecimiento en el entrenamiento).
+const RIVAL_AVERAGE_RANGE = [1200, 7500];
+const RIVAL_RARITY_FACTOR = { 1: 0.9, 2: 0.95, 3: 1 };
 
 function getStatsAtRivalLevel(character, level) {
     const t = Math.max(0, Math.min(1, (level - 1) / (LEVEL_MAX - 1)));
-    const [low, high] = RIVAL_POWER_BY_RARITY[character.rarity];
-    const average = 450 * Math.pow((low + (high - low) * t) / 450, 1 / 1.75);
+    const [low, high] = RIVAL_AVERAGE_RANGE;
+    const average = (low + (high - low) * t) * RIVAL_RARITY_FACTOR[character.rarity];
     const own = getCharacterShape(character);
     const shape = sumStats(own) / TRAINED_STATS.length;
     const six = {};
