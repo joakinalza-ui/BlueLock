@@ -707,19 +707,29 @@ function getTrainingProfile(character) {
 //   rest      Reducción de consumo de condición
 //   recover   Recuperación de condición (al descansar)
 //   match     Bonificación de partido (lo que sube al ganar)
-// El reparto varía de un jugador a otro. Valores por rareza: [1★, 2★, 3★].
+// El reparto varía de un jugador a otro. Cada valor crece con el nivel del
+// jugador: empieza en "min" al abrirse la habilidad y llega a "max" en el
+// Nv.100 (por rareza: [1★, 2★, 3★]).
 // ---------------------------------------------------------------
 const SKILL_LEVELS = [1, 20, 40, 60, 80, 100];
 const SKILL_GENERAL = ["all", "rest", "recover", "match"];
 const SKILL_VALUES = {
-    statMain: [0.06, 0.08, 0.10],
-    statOther: [0.04, 0.06, 0.08],
-    practice: [0.12, 0.16, 0.20],
-    all: [0.02, 0.03, 0.04],
-    rest: [0.10, 0.15, 0.20],
-    recover: [0.10, 0.15, 0.20],
-    match: [0.05, 0.08, 0.10],
+    statMain: { min: [0.06, 0.08, 0.10], max: [0.15, 0.18, 0.20] },
+    statOther: { min: [0.04, 0.06, 0.08], max: [0.10, 0.12, 0.15] },
+    practice: { min: [0.12, 0.16, 0.20], max: [0.20, 0.25, 0.30] },
+    all: { min: [0.02, 0.03, 0.04], max: [0.06, 0.08, 0.10] },
+    rest: { min: [0.10, 0.15, 0.20], max: [0.25, 0.30, 0.40] },
+    recover: { min: [0.10, 0.15, 0.20], max: [0.25, 0.30, 0.40] },
+    match: { min: [0.05, 0.08, 0.10], max: [0.15, 0.20, 0.25] },
 };
+
+// El valor de una habilidad a un nivel: sube poco a poco desde que se abre.
+function getSkillValue(values, rarity, unlockLevel, level) {
+    const progress = unlockLevel >= LEVEL_MAX ? 0 : Math.max(0, Math.min(1, (level - unlockLevel) / (LEVEL_MAX - unlockLevel)));
+    const min = values.min[rarity - 1];
+    const max = values.max[rarity - 1];
+    return Math.round((min + (max - min) * progress) * 100) / 100;
+}
 
 function getStatLabel(key) {
     return TRAINED_STATS.find((s) => s.key === key).label;
@@ -754,7 +764,7 @@ function getTrainingSkills(character) {
             kind: slot.kind,
             stat: slot.stat || null,
             text,
-            value: values[character.rarity - 1],
+            value: getSkillValue(values, character.rarity, SKILL_LEVELS[i], level),
             level: SKILL_LEVELS[i],
             unlocked: level >= SKILL_LEVELS[i],
         };
