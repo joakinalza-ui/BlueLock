@@ -3,8 +3,8 @@ const PLACEHOLDER_PORTRAIT = "assets/characters/portraits/placeholder.webp";
 // Probabilidades por rareza en una tirada normal (antes de que el
 // pity fuerce un ★3). El pool solo llega hasta ★3 en este juego.
 const GACHA_RARITY_WEIGHTS = { 1: 75, 2: 22, 3: 3 };
-const GACHA_COST_X1 = 150;
-const GACHA_COST_X10 = 1500;
+const GACHA_COST_X1 = 300;
+const GACHA_COST_X10 = 3000;
 const GACHA_BANNER_NAME = "Convocatoria: Selección Blue Lock";
 // Canje de Tickets de Gacha: 1 ticket cubre una tirada x1 gratis, 10
 // tickets cubren una tirada x10 gratis — ambas opciones coexisten, se
@@ -115,7 +115,7 @@ function updatePullX1CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X1) {
         costEl.innerHTML = '<span class="ticket-icon">🎫</span> GRATIS';
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> 150';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> ' + formatThousands(GACHA_COST_X1);
     }
 }
 
@@ -124,7 +124,7 @@ function updatePullX10CostDisplay() {
     if (getGachaTickets() >= GACHA_TICKETS_FOR_X10) {
         costEl.innerHTML = `<span class="ticket-icon">🎫</span> ${GACHA_TICKETS_FOR_X10} tickets — GRATIS`;
     } else {
-        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> 1.500';
+        costEl.innerHTML = '<span class="diamond-icon"><img src="../../assets/ui/pwc/gem.png" alt=""></span> ' + formatThousands(GACHA_COST_X10);
     }
 }
 
