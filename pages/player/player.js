@@ -68,6 +68,13 @@ function renderSkills() {
     }).join("");
 }
 
+// Sus tarjetas de práctica: doradas (x2) y, si es de 3★, una negra (x3).
+function renderCards() {
+    document.getElementById("player-cards").innerHTML = getCharacterCards(character).map((card) =>
+        `<div class="pf-card${card.color === "black" ? " is-black" : ""}"><b>×${card.multiplier}</b><i>${STAT_PRACTICE_ICON[card.stat]}</i><span>${STAT_PRACTICE_NAME[card.stat]}</span></div>`
+    ).join("");
+}
+
 function initStatBox() {
     const box = document.querySelector(".pf-statbox");
     box.querySelectorAll(".pf-statbox-tab").forEach((tab) => {
@@ -257,6 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderHero();
     renderStats();
     renderSkills();
+    renderCards();
     renderPanel();
     initStatBox();
     initTabs();

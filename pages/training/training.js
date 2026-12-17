@@ -37,13 +37,8 @@ const CONDITIONS = [
 const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 4;
-// Una carta dorada brilla una de cada tres veces que el apoyo sale en su
-// práctica; el resto cuenta como azul.
-const GOLD_ACTIVATION = 0.35;
-const CARD_HELP = { gold: 0.3, blue: 0.15 };
 // Puntos base de una práctica antes de multiplicadores.
 const MAIN_POINTS = 19;
-const GOLD_POINTS = 30;
 const SECOND_POINTS = 7;
 // Repetir una práctica la sube de nivel (cada 3 veces).
 const PRACTICE_MAX_LEVEL = 5;
@@ -279,12 +274,13 @@ function rollOffer() {
         if (!support || !chance(0.8)) return;
         const own = cards.filter((c) => getSupportCardType(support, c.stat));
         const card = own.length && chance(0.3) ? pick(own) : pick(cards);
-        let type = getSupportCardType(support, card.stat);
-        if (type === "gold" && !chance(GOLD_ACTIVATION)) type = "blue";
-        card.mates.push({ id, card: type });
+        card.mates.push({ id, card: getSupportCardType(support, card.stat) });
     });
+    // Si el apoyo trae una tarjeta de esta práctica, lo que sube se
+    // multiplica (dorada x2, negra x3); con varias vale la mejor.
     cards.forEach((card) => {
-        card.gold = card.mates.some((mate) => mate.card === "gold");
+        card.multiplier = Math.max(1, ...card.mates.map((mate) => CARD_MULTIPLIER[mate.card] || 1));
+        card.gold = card.multiplier > 1;
     });
 
     const speed = getLevelFactor(hero.id) * RARITY_GROWTH[hero.rarity] * CONDITIONS[run.condition].gain;
@@ -299,19 +295,15 @@ function rollOffer() {
             * (card.challenge ? CHALLENGE_BONUS : 1);
         const help = card.mates.reduce((sum, mate) => {
             const support = getCharacter(mate.id);
-            return sum + 0.08 + 0.17 * (getCharacterLevel(mate.id) / LEVEL_MAX) + 0.015 * support.rarity + (CARD_HELP[mate.card] || 0);
+            return sum + 0.08 + 0.17 * (getCharacterLevel(mate.id) / LEVEL_MAX) + 0.015 * support.rarity;
         }, 0);
 
         const second = PRACTICES[card.stat].second;
-        const points = { [card.stat]: card.gold ? GOLD_POINTS : MAIN_POINTS, [second]: SECOND_POINTS };
-        if (card.gold) {
-            const extra = shuffle(TRAINED_STATS.map((s) => s.key).filter((k) => k !== card.stat && k !== second))[0];
-            points[extra] = SECOND_POINTS;
-        }
+        const points = { [card.stat]: MAIN_POINTS, [second]: SECOND_POINTS };
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
-            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost * (1 + getSkillGainBonus(hero, key, card.stat)));
+            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getSkillGainBonus(hero, key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
@@ -379,10 +371,10 @@ function renderRun() {
         const practice = PRACTICES[offer.stat];
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "tr-card" + (offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
+        button.className = "tr-card" + (offer.multiplier === 3 ? " is-black" : offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
             + (offer.union ? " is-union" : "") + (offer.challenge ? " is-challenge" : "")
             + (index === selected ? " is-selected" : "");
-        const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : "";
+        const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : offer.gold ? `×${offer.multiplier}` : "";
         button.disabled = busy;
         const mates = offer.mates.slice(0, 4).map((mate) => `<img class="${mate.card || ""}" src="${thumbOf(getCharacter(mate.id))}" alt="">`).join("");
         button.innerHTML = `

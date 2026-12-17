@@ -213,6 +213,45 @@ body{
 .pd-pill.level b{ margin-left:4px; color:#fff; font-size:13px; }
 .pd-pill.level{ border-color:#fbbf24; }
 
+/* Tarjetas de práctica bajo el jugador */
+.pf-cards{
+    flex-shrink:0;
+    display:flex;
+    gap:8px;
+    padding:4px 14px 8px;
+}
+.pf-cards:empty{ display:none; }
+.pf-card{
+    position:relative;
+    width:56px;
+    height:68px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:1px;
+    border-radius:8px;
+    border:2px solid #ffd66b;
+    background:linear-gradient(180deg, #d9a017, #6e4b00);
+    box-shadow:0 2px 8px rgba(0,0,0,0.5);
+    color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,0.7);
+}
+.pf-card.is-black{
+    border-color:#a78bfa;
+    background:linear-gradient(180deg, #342a52, #0a0810);
+    box-shadow:0 0 10px rgba(139,92,246,0.7);
+}
+.pf-card b{
+    position:absolute;
+    top:2px;
+    left:4px;
+    font-size:11px;
+    font-weight:900;
+}
+.pf-card i{ font-style:normal; font-size:24px; line-height:1.1; margin-top:8px; }
+.pf-card span{ font-size:8.5px; font-weight:800; line-height:1.1; text-align:center; }
+
 /* Panel claro de abajo */
 .pf-panel{
     flex-shrink:0;
@@ -382,7 +421,14 @@ body{
 /* Pantallas bajas (iPhone con las barras de Safari): todo más compacto */
 @media (max-height:720px){
     .pf-srow{ padding:4px 0 3px; font-size:12px; }
-    .pf-skill{ padding:4px 0 3px; font-size:11px; }
+    .pf-skill{ padding:3px 0 2px; font-size:10.5px; line-height:1.12; }
+    .pf-skill b{ font-size:13px; }
+    .player-meta-row{ margin-top:4px; }
+    .pd-pill{ padding:3px 9px; }
+    .pf-card{ width:44px; height:46px; }
+    .pf-card i{ font-size:19px; margin-top:7px; }
+    .pf-card span{ display:none; }
+    .pf-cards{ padding:2px 14px 6px; }
     .pf-srow b{ font-size:14px; }
     .pf-ident{ width:50%; }
     .player-name{ font-size:19px; }

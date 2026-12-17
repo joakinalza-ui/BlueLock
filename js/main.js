@@ -977,16 +977,28 @@ function openTrainedPreview(uid, options = {}) {
 
 // ===================================================================
 // APOYOS
-// Las tarjetas de apoyo (azul/dorada) y el bono de apoyo se borraron para
-// volver a diseñarlos desde cero. Los apoyos siguen apareciendo en el
-// entrenamiento, pero de momento no aportan nada.
+// Los apoyos aparecen en las prácticas del entrenamiento y, si traen una
+// tarjeta de esa práctica, la multiplican. El bono de apoyo inicial se
+// borró para volver a diseñarlo desde cero (de momento vale 0).
 // ===================================================================
-function getSupportCards() {
-    return [];
+// Tarjetas de práctica: "gold:fisico" (dorada, x2) o "black:tiro" (negra,
+// x3). Cuando un jugador va de apoyo y aparece en la práctica de una de
+// sus tarjetas, lo que sube esa práctica se multiplica.
+const CARD_MULTIPLIER = { gold: 2, black: 3 };
+const STAT_PRACTICE_ICON = { tiro: "⚽", tecnica: "👟", resistencia: "🔁", velocidad: "⚡", fisico: "💪", inteligencia: "🧠" };
+
+function getCharacterCards(character) {
+    return (character.cards || []).map((text) => {
+        const [color, stat] = text.split(":");
+        return { color, stat, multiplier: CARD_MULTIPLIER[color] };
+    });
 }
 
-function getSupportCardType() {
-    return null;
+// El color de su mejor tarjeta para esa práctica ("black", "gold" o null).
+function getSupportCardType(character, stat) {
+    const cards = getCharacterCards(character).filter((card) => card.stat === stat);
+    if (!cards.length) return null;
+    return cards.sort((a, b) => b.multiplier - a.multiplier)[0].color;
 }
 
 function getSupportStartBonus(character) {

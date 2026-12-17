@@ -115,6 +115,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 .tr-mate img{ width:100%; height:100%; object-fit:cover; display:block; }
 .tr-mate.blue{ border-color:#3f9bff; }
 .tr-mate.gold{ border-color:#ffd66b; box-shadow:0 0 12px #ffd66b; }
+.tr-mate.black{ border-color:#a78bfa; box-shadow:0 0 12px #7c3aed; }
 @keyframes tr-pop{ from{ transform:translateX(12px); opacity:0; } }
 .tr-badge{
     position:absolute; left:0; bottom:0;
@@ -195,6 +196,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 }
 .tr-card.has-mates{ background:linear-gradient(180deg,#1d4c86,#0d1d36); border-color:#4f9dff; }
 .tr-card.is-gold{ background:linear-gradient(180deg,#b88400,#4a3300); border-color:#ffd66b; box-shadow:0 0 12px rgba(245,197,66,0.8); }
+.tr-card.is-black{ background:linear-gradient(180deg,#2c2540,#08070d); border-color:#a78bfa; box-shadow:0 0 12px rgba(139,92,246,0.85); }
 .tr-card.is-union{ border-color:#b37bff; box-shadow:0 0 12px rgba(179,123,255,0.8); }
 .tr-card.is-challenge{ border-color:#ff5d73; }
 .tr-card.is-selected{ transform:translateY(-6px); border-color:#fff; box-shadow:0 0 0 2px #2f8bff, 0 6px 14px rgba(0,0,0,0.6); }
@@ -204,6 +206,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 .tr-card-mates img + img{ margin-left:-9px; }
 .tr-card-mates img.blue{ border:2px solid #3f9bff; }
 .tr-card-mates img.gold{ border:2px solid #ffd66b; box-shadow:0 0 7px #ffd66b; }
+.tr-card-mates img.black{ border:2px solid #a78bfa; box-shadow:0 0 7px #7c3aed; }
 .tr-card-icon{ font-size:25px; line-height:1.15; }
 .tr-card-name{ font-size:9.5px; font-weight:800; line-height:1.15; min-height:22px; display:flex; align-items:center; text-align:center; }
 .tr-card-go{ font-size:9px; font-weight:900; color:#cfe0ff; width:100%; text-align:center; border-radius:6px; padding:1px 0; }
