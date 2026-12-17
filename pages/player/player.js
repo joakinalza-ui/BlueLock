@@ -30,12 +30,13 @@ function renderHero() {
         : "Sin equipo";
 }
 
-// Sus 6 estadísticas base al nivel actual. Mientras no tenga datos se
-// ven los huecos con "—".
+// Sus 6 estadísticas base al nivel actual, cada una con su ratio de
+// crecimiento. Mientras no tenga datos se ven los huecos con "—".
 function renderStats() {
     const stats = character.stats ? getBaseStats(character, getCharacterLevel(character.id)) : null;
+    const growth = getGrowthRatios(character);
     document.getElementById("player-stats").innerHTML = TRAINED_STATS.map((s) =>
-        `<div class="pf-srow">${STAT_SVG_ICONS[s.key] || ""}<span>${s.label}</span><b>${stats ? stats[s.key] : "—"}</b></div>`
+        `<div class="pf-srow">${STAT_SVG_ICONS[s.key] || ""}<span>${s.label}<small>Crecimiento +${growth[s.key]}%</small></span><b>${stats ? stats[s.key] : "—"}</b></div>`
     ).join("");
 }
 

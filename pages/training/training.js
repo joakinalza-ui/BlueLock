@@ -263,7 +263,7 @@ function startRun() {
 // Lo que ganaría cada una de las 5 prácticas de este turno.
 function rollOffer() {
     const hero = getCharacter(run.heroId);
-    const profile = getTrainingProfile(hero);
+    const growthRatios = getGrowthRatios(hero);
     const cards = PRACTICE_ORDER.map((key) => ({ stat: key, mates: [], gold: false, gains: {} }));
 
     // Cada apoyo suele aparecer en una práctica, a veces atraído por las
@@ -300,7 +300,7 @@ function rollOffer() {
         const points = PRACTICES[card.stat].gains;
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
-            const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
+            const growth = growthRatios[key] / 100;
             card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getSkillGainBonus(hero, key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));

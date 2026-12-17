@@ -169,7 +169,8 @@ body{
 }
 .pf-srow:last-child{ border-bottom:none; }
 .pf-srow svg{ flex-shrink:0; width:16px; height:16px; color:#2a6cc0; }
-.pf-srow span{ flex:1; }
+.pf-srow span{ flex:1; line-height:1.1; }
+.pf-srow small{ display:block; margin-top:1px; font-size:9px; font-weight:700; color:#2f8a57; }
 .pf-srow b{
     font-size:15px;
     color:#ee8a2a;

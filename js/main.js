@@ -706,6 +706,18 @@ const STAT_SECOND = { tiro: "fisico", tecnica: "velocidad", resistencia: "veloci
 // Las tarjetas se llaman igual que la estadística que suben.
 const STAT_PRACTICE_NAME = Object.fromEntries(TRAINED_STATS.map((s) => [s.key, s.label]));
 
+// Ratio de crecimiento: el % de lo que sube cada estadística al entrenar.
+// Cada jugador lo trae en "growth"; si no, 150 la principal, 125 la segunda
+// y 100 el resto.
+function getGrowthRatios(character) {
+    const profile = getTrainingProfile(character);
+    const ratios = {};
+    TRAINED_STATS.forEach((s) => { ratios[s.key] = 100; });
+    ratios[profile.main] = 150;
+    ratios[profile.second] = 125;
+    return Object.assign(ratios, character.growth || {});
+}
+
 function getTrainingProfile(character) {
     if (character.tipo) return { main: character.tipo, second: character.tipo2 || STAT_SECOND[character.tipo] };
     const shape = getCharacterShape(character);
