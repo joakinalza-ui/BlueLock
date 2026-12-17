@@ -52,10 +52,17 @@ function renderStats() {
 
 // Habilidades de entrenamiento: las abiertas con su porcentaje y las
 // que faltan con el nivel que las desbloquea.
+const SKILL_KIND_ICONS = {
+    all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg>',
+    rest: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/></svg>',
+    recover: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>',
+    match: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v16H3z" opacity=".25"/><path d="M5 7h4l2 8 2-8h4v2h-2.500L12 19h-2L7.500 9H5z"/></svg>',
+};
+
 function renderSkills() {
     const box = document.getElementById("player-skills");
     box.innerHTML = getTrainingSkills(character).map((skill) => {
-        const icon = skill.stat ? STAT_ICONS[skill.stat] : STAT_ICONS.tiro;
+        const icon = skill.stat ? STAT_ICONS[skill.stat] : SKILL_KIND_ICONS[skill.kind];
         const value = skill.kind === "rest" ? `-${Math.round(skill.value * 100)}%` : `${Math.round(skill.value * 100)}%`;
         return `<div class="pf-skill${skill.unlocked ? "" : " is-locked"}">${icon}<span>${skill.text}</span><b>${skill.unlocked ? value : `Nv.${skill.level}`}</b></div>`;
     }).join("");

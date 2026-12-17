@@ -698,17 +698,28 @@ function getTrainingProfile(character) {
 
 // ---------------------------------------------------------------
 // HABILIDADES DE ENTRENAMIENTO
-// Cada jugador tiene las mismas 5 según su tipo y su rareza, y se
-// desbloquean al subir de nivel. Solo valen para el jugador que entrenas.
-// Valores por rareza: [1★, 2★, 3★].
+// Cada jugador tiene 6, que se desbloquean al subir de nivel y solo
+// valen cuando es el que entrenas. Salen de las "capacidades de práctica"
+// de PWC que caben en nuestro juego:
+//   stat      Aumento de una estadística en entrenamiento
+//   practice  Aumento de su estadística en su práctica
+//   all       Bonificación de entrenamiento (todas las estadísticas)
+//   rest      Reducción de consumo de condición
+//   recover   Recuperación de condición (al descansar)
+//   match     Bonificación de partido (lo que sube al ganar)
+// El reparto varía de un jugador a otro. Valores por rareza: [1★, 2★, 3★].
 // ---------------------------------------------------------------
-const TRAINING_SKILLS = [
-    { level: 1, kind: "main", values: [0.06, 0.08, 0.10] },
-    { level: 20, kind: "second", values: [0.04, 0.06, 0.08] },
-    { level: 40, kind: "all", values: [0.02, 0.03, 0.04] },
-    { level: 60, kind: "practice", values: [0.12, 0.16, 0.20] },
-    { level: 80, kind: "rest", values: [0.10, 0.15, 0.20] },
-];
+const SKILL_LEVELS = [1, 20, 40, 60, 80, 100];
+const SKILL_GENERAL = ["all", "rest", "recover", "match"];
+const SKILL_VALUES = {
+    statMain: [0.06, 0.08, 0.10],
+    statOther: [0.04, 0.06, 0.08],
+    practice: [0.12, 0.16, 0.20],
+    all: [0.02, 0.03, 0.04],
+    rest: [0.10, 0.15, 0.20],
+    recover: [0.10, 0.15, 0.20],
+    match: [0.05, 0.08, 0.10],
+};
 
 function getStatLabel(key) {
     return TRAINED_STATS.find((s) => s.key === key).label;
@@ -718,16 +729,35 @@ function getStatLabel(key) {
 function getTrainingSkills(character) {
     const profile = getTrainingProfile(character);
     const level = getCharacterLevel(character.id);
-    return TRAINING_SKILLS.map((skill) => {
-        const value = skill.values[character.rarity - 1];
-        let text = "";
-        let stat = null;
-        if (skill.kind === "main") { stat = profile.main; text = `Aumento de ${getStatLabel(profile.main)} en entrenamiento`; }
-        if (skill.kind === "second") { stat = profile.second; text = `Aumento de ${getStatLabel(profile.second)} en entrenamiento`; }
-        if (skill.kind === "all") text = "Bonificación de entrenamiento";
-        if (skill.kind === "practice") { stat = profile.main; text = `Aumento de ${getStatLabel(profile.main)} en ${STAT_PRACTICE_NAME[profile.main]}`; }
-        if (skill.kind === "rest") text = "Menos cansancio al entrenar";
-        return { kind: skill.kind, stat, text, value, level: skill.level, unlocked: level >= skill.level };
+    const index = Math.max(0, CHARACTERS_DATA.indexOf(character));
+    const others = TRAINED_STATS.map((s) => s.key).filter((k) => k !== profile.main && k !== profile.second);
+    const plan = [
+        { kind: "stat", stat: profile.main, values: SKILL_VALUES.statMain },
+        { kind: "stat", stat: profile.second, values: SKILL_VALUES.statOther },
+        { kind: SKILL_GENERAL[index % 4] },
+        { kind: "practice", stat: profile.main },
+        { kind: SKILL_GENERAL[(index + 2) % 4] },
+        { kind: "stat", stat: others[index % others.length], values: SKILL_VALUES.statOther },
+    ];
+    const texts = {
+        all: "Bonificación de entrenamiento",
+        rest: "Reducción de consumo de condición",
+        recover: "Recuperación de condición",
+        match: "Bonificación de partidos",
+    };
+    return plan.map((slot, i) => {
+        const values = slot.values || SKILL_VALUES[slot.kind];
+        let text = texts[slot.kind];
+        if (slot.kind === "stat") text = `Aumento de ${getStatLabel(slot.stat)} en entrenamiento`;
+        if (slot.kind === "practice") text = `Aumento de ${getStatLabel(slot.stat)} en ${STAT_PRACTICE_NAME[slot.stat]}`;
+        return {
+            kind: slot.kind,
+            stat: slot.stat || null,
+            text,
+            value: values[character.rarity - 1],
+            level: SKILL_LEVELS[i],
+            unlocked: level >= SKILL_LEVELS[i],
+        };
     });
 }
 
@@ -737,17 +767,17 @@ function getSkillGainBonus(character, statKey, practiceStat) {
     getTrainingSkills(character).forEach((skill) => {
         if (!skill.unlocked) return;
         if (skill.kind === "all") bonus += skill.value;
-        else if (skill.kind === "practice") {
-            if (statKey === skill.stat && practiceStat === skill.stat) bonus += skill.value;
-        } else if ((skill.kind === "main" || skill.kind === "second") && statKey === skill.stat) bonus += skill.value;
+        else if (skill.kind === "stat" && statKey === skill.stat) bonus += skill.value;
+        else if (skill.kind === "practice" && statKey === skill.stat && practiceStat === skill.stat) bonus += skill.value;
     });
     return bonus;
 }
 
-// Cuánto menos probable es que baje la condición al entrenar (0 a 1).
-function getSkillRestSaving(character) {
-    const skill = getTrainingSkills(character).find((s) => s.kind === "rest");
-    return skill && skill.unlocked ? skill.value : 0;
+// Suma de las habilidades abiertas de un tipo (rest, recover o match).
+function getSkillTotal(character, kind) {
+    return getTrainingSkills(character)
+        .filter((skill) => skill.kind === kind && skill.unlocked)
+        .reduce((sum, skill) => sum + skill.value, 0);
 }
 
 function getTrainedPlayers() {

@@ -463,7 +463,7 @@ function train(index) {
 
     // Entrenar cansa; con un gran éxito no. En Extrema cuesta menos que
     // baje, y un Reto la baja seguro.
-    const tired = (run.condition === 0 ? 0.2 : 0.4) * (1 - getSkillRestSaving(getCharacter(run.heroId)));
+    const tired = (run.condition === 0 ? 0.2 : 0.4) * (1 - getSkillTotal(getCharacter(run.heroId), "rest"));
     const worse = !great && run.condition < CONDITIONS.length - 1 && (card.challenge || chance(tired));
     if (worse) run.condition += 1;
     if (getPracticeLevel(card.stat) > levelBefore) floatText(`${PRACTICES[card.stat].name} Nv.${getPracticeLevel(card.stat)}`, "info", 900);
@@ -478,7 +478,7 @@ function train(index) {
 function rest() {
     if (busy || run.pendingMatch !== null) return;
     busy = true;
-    run.condition = chance(0.3) ? 0 : 1;
+    run.condition = chance(0.3 + getSkillTotal(getCharacter(run.heroId), "recover")) ? 0 : 1;
     floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info");
     let raised = [];
     if (chance(0.25)) {
@@ -600,7 +600,7 @@ function playMatch() {
 
     // Ganar un partido sube todas las estadísticas.
     const isFinal = index >= INTERIM_TURNS.length;
-    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * getLevelFactor(run.heroId));
+    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * getLevelFactor(run.heroId) * (1 + getSkillTotal(getCharacter(run.heroId), "match")));
     addToAll(bonus);
 
     if (index === INTERIM_TURNS.length + FINAL_MATCHES - 1) {
