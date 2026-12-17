@@ -250,6 +250,7 @@ body{
     flex-direction:column;
     gap:4px;
     min-width:0;
+    flex:1;
 }
 
 .mission-title{
@@ -266,8 +267,9 @@ body{
 
 .mission-reward{
     display:flex;
-    align-items:center;
-    gap:10px;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:6px;
     flex-shrink:0;
 }
 
@@ -399,3 +401,19 @@ body{
     -webkit-tap-highlight-color:transparent;
 }
 #training-fab svg{ width:22px; height:22px; flex-shrink:0; }
+
+.event-banner{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid #7c3aed;
+    background:linear-gradient(135deg, #2a1a5c, #14102e);
+    text-align:center;
+}
+.event-banner-name{ color:#fff; font-size:16px; font-weight:800; }
+.event-banner-desc{ color:#c9bdf2; font-size:12px; }
+.event-banner-time{ color:#facc15; font-size:12px; font-weight:700; margin-top:2px; }
+.mission-reward-extra{ color:#facc15; font-size:11px; font-weight:700; }

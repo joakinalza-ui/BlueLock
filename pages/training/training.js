@@ -630,6 +630,7 @@ function finishRun(champion, message) {
     const hero = getCharacter(run.heroId);
     if (champion) addToAll(Math.round(40 * POINTS_SCALE * getLevelFactor(run.heroId)));
     const entry = addTrainedPlayer(hero, run.six);
+    registerTrainingFinished(entry);
     localStorage.removeItem(RUN_KEY);
     run = null;
 

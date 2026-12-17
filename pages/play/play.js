@@ -23,26 +23,16 @@ function updateHistoriaProgress() {
     valueEl.textContent = `${progress.done}/${progress.total}`;
 }
 
-function showSoonToast() {
-    const toast = document.getElementById("soon-toast");
-    toast.hidden = false;
-    clearTimeout(toast._hideTimer);
-    toast._hideTimer = setTimeout(() => { toast.hidden = true; }, 2000);
-}
-
-// Eventos: visible pero sin funcionalidad todavía en este Vertical
-// Slice — Mapa de Fichajes, Desafíos e Historia (todos <a> normales) ya
-// navegan de verdad.
-function initSoonCards() {
-    ["mode-eventos"].forEach((id) => {
-        const card = document.getElementById(id);
-        if (card) card.addEventListener("click", showSoonToast);
-    });
+function updateEventoCard() {
+    const name = document.getElementById("evento-name");
+    const time = document.getElementById("evento-time");
+    if (name) name.textContent = EVENT.name;
+    if (time) time.textContent = isEventActive() ? `⏱ ${getEventTimeLeftText()}` : getEventTimeLeftText();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
     updateCurrencyCounters();
-    initSoonCards();
+    updateEventoCard();
     updateFichajesProgress();
     updateDesafiosProgress();
     updateHistoriaProgress();

@@ -2763,6 +2763,7 @@ const MISSIONS_CLAIMED_KEY = "bl_missions_claimed";
 
 const DAILY_MISSIONS = [
     { id: "login", title: "Inicia sesión", target: 1, reward: 100 },
+    { id: "train", title: "Completa 1 entrenamiento", target: 1, reward: 100 },
     { id: "levelUp", title: "Sube de nivel a 1 jugador", target: 1, reward: 100 },
     { id: "playMatch", title: "Juega 1 partido", target: 1, reward: 100 },
 ];
@@ -2867,6 +2868,45 @@ function getLifetimeLevelUps() {
 
 function incrementLifetimeLevelUps() {
     localStorage.setItem(LIFETIME_LEVELUPS_KEY, String(getLifetimeLevelUps() + 1));
+    recordEventProgress("levelUps", 1);
+}
+
+// Entrenamientos terminados. Si la partida guardada es anterior al
+// contador, se parte de los entrenados que ya tiene.
+const LIFETIME_TRAININGS_KEY = "bl_lifetime_trainings";
+
+function getLifetimeTrainings() {
+    const stored = parseInt(localStorage.getItem(LIFETIME_TRAININGS_KEY), 10) || 0;
+    return Math.max(stored, getTrainedPlayers().length);
+}
+
+// Se llama al terminar un entrenamiento (pages/training/training.js).
+function registerTrainingFinished(entry) {
+    localStorage.setItem(LIFETIME_TRAININGS_KEY, String(getLifetimeTrainings() + 1));
+    setMissionProgress("train", 1);
+    recordEventProgress("trainings", 1);
+    const average = getTrainedAverage(entry.six);
+    if (average >= 5000) recordEventProgress("rankC", 1);
+    if (average >= 7000) recordEventProgress("rankA", 1);
+    if (average >= 8000) recordEventProgress("rankS", 1);
+}
+
+// Mejor media de las estadísticas entre sus entrenados.
+function getBestTrainedAverage() {
+    return getTrainedPlayers().reduce((best, entry) => Math.max(best, getTrainedAverage(entry.six)), 0);
+}
+
+// Cuántos jugadores conseguidos tienen ya el nivel máximo o las 5 estrellas.
+function countMaxLevelCharacters() {
+    return CHARACTERS_DATA.filter((c) => isCharacterUnlocked(c) && getCharacterLevel(c.id) >= LEVEL_MAX).length;
+}
+
+function countFiveStarCharacters() {
+    return CHARACTERS_DATA.filter((c) => {
+        if (!isCharacterUnlocked(c)) return false;
+        const stars = getCharacterStars(c);
+        return stars.base + stars.extra >= STARS_MAX;
+    }).length;
 }
 
 function getLifetimeGoalsScored() {
@@ -2893,6 +2933,11 @@ function buildLinearTiers(start, step, max, reward) {
     return tiers;
 }
 
+// Racha con los objetivos que se le den, del mismo premio en todos.
+function buildListTiers(targets, reward) {
+    return targets.map((target) => ({ target, reward }));
+}
+
 // Rachas de misiones por niveles (p.ej. desbloquear 15, 20, 25... 55 y
 // 59 jugadores) — en vez de mostrar todos los niveles como filas
 // separadas, SOLO se muestra el nivel actual (el primero sin reclamar)
@@ -2905,9 +2950,16 @@ function buildLinearTiers(start, step, max, reward) {
 // carga DESPUÉS de main.js — evaluarlo aquí mismo, al construir este
 // array, rompería con "CHARACTERS_DATA is not defined".
 const NORMAL_MISSION_GROUPS = [
-    { idPrefix: "matchesPlayed", titleFn: (t) => `Juega ${t} partidos`, getProgress: () => getLifetimeMatchesPlayed(), getTiers: () => buildLinearTiers(5, 5, 5000, 200) },
+    // Entrenar y sacar buenas letras es el centro del juego.
+    { idPrefix: "trainings", titleFn: (t) => `Completa ${t} ${t === 1 ? "entrenamiento" : "entrenamientos"}`, getProgress: () => getLifetimeTrainings(), getTiers: () => buildListTiers([1, 3, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200], 200) },
+    // Objetivo 1 = letra F ... 8 = letra SS (posición en TRAINED_RANKS); progreso = letra de su mejor entrenado.
+    { idPrefix: "bestRank", titleFn: (t) => `Consigue un entrenado de letra ${TRAINED_RANKS[t][0]}`, getProgress: () => (getTrainedPlayers().length ? TRAINED_RANKS.filter(([, min]) => getBestTrainedAverage() >= min).length - 1 : 0), getTiers: () => [
+        { target: 1, reward: 100 }, { target: 2, reward: 150 }, { target: 3, reward: 200 }, { target: 4, reward: 300 },
+        { target: 5, reward: 400 }, { target: 6, reward: 600 }, { target: 7, reward: 800 }, { target: 8, reward: 1500 },
+    ] },
     { idPrefix: "levelUps", titleFn: (t) => `Sube de nivel ${t} veces`, getProgress: () => getLifetimeLevelUps(), getTiers: () => buildLinearTiers(5, 5, 5000, 200) },
-    { idPrefix: "goals", titleFn: (t) => `Marca ${t} goles`, getProgress: () => getLifetimeGoalsScored(), getTiers: () => buildLinearTiers(5, 5, 5000, 200) },
+    { idPrefix: "maxLevel", titleFn: (t) => `Lleva ${t} ${t === 1 ? "jugador" : "jugadores"} al Nv.${LEVEL_MAX}`, getProgress: () => countMaxLevelCharacters(), getTiers: () => buildListTiers([1, 3, 5, 10, 15, 20, 30, 40, CHARACTERS_DATA.length], 300) },
+    { idPrefix: "fiveStars", titleFn: (t) => `Lleva ${t} ${t === 1 ? "jugador" : "jugadores"} a 5 estrellas`, getProgress: () => countFiveStarCharacters(), getTiers: () => buildListTiers([1, 3, 5, 10, 15, 20, 30, 40, CHARACTERS_DATA.length], 300) },
     // Máximo posible con el roster actual: CHARACTERS_DATA.length
     // jugadores (59 ahora mismo) — de 15 en 15... en pasos de 5 hasta
     // llegar justo a ese tope, aunque no sea múltiplo de 5 (59, no 60).
@@ -2915,6 +2967,7 @@ const NORMAL_MISSION_GROUPS = [
     // Máximo posible: cada uno de los CHARACTERS_DATA.length personajes
     // con COPIES_MAX copias repetidas.
     { idPrefix: "awakenings", titleFn: (t) => `Consigue ${t} copias repetidas`, getProgress: () => CHARACTERS_DATA.reduce((sum, c) => sum + getCharacterCopies(c.id), 0), getTiers: () => buildLinearTiers(5, 5, CHARACTERS_DATA.length * COPIES_MAX, 200) },
+    { idPrefix: "matchesPlayed", titleFn: (t) => `Juega ${t} partidos`, getProgress: () => getLifetimeMatchesPlayed(), getTiers: () => buildLinearTiers(5, 5, 5000, 200) },
 ];
 
 // totalMatches de Historia: solo los capítulos "de partidos" cuentan
@@ -2983,12 +3036,136 @@ function claimNormalMission(missionId) {
     return true;
 }
 
-// Evento todavía no tiene misiones reales (solo "Próximamente"), así
-// que de momento esto mira Diarias + Normales.
+// ===================================================================
+// Evento: un periodo con misiones propias (pestaña "Evento"). Solo
+// cuenta lo que se hace mientras está activo. Para estrenar otro basta
+// con cambiar EVENT (fechas y misiones).
+// ===================================================================
+const EVENT = {
+    id: "semana-entrenador",
+    name: "Semana del Entrenador",
+    description: "Entrena a tus jugadores y consigue recompensas exclusivas.",
+    start: new Date(2026, 11, 17, 0, 0, 0),
+    end: new Date(2026, 11, 31, 23, 59, 59),
+    missions: [
+        { id: "trainings3", title: "Completa 3 entrenamientos", counter: "trainings", target: 3, reward: 300, coins: 3000 },
+        { id: "levelUps10", title: "Sube de nivel 10 veces", counter: "levelUps", target: 10, reward: 300, coins: 3000 },
+        { id: "rankC", title: "Consigue un entrenado de letra C o mejor", counter: "rankC", target: 1, reward: 400, coins: 4000 },
+        { id: "trainings8", title: "Completa 8 entrenamientos", counter: "trainings", target: 8, reward: 600, coins: 6000 },
+        { id: "rankA", title: "Consigue un entrenado de letra A o mejor", counter: "rankA", target: 1, reward: 800, coins: 8000 },
+        { id: "rankS", title: "Consigue un entrenado de letra S o mejor", counter: "rankS", target: 1, reward: 1500, coins: 15000, wildcards: 10 },
+    ],
+};
+const EVENT_PROGRESS_KEY = "bl_event_progress";
+const EVENT_CLAIMED_KEY = "bl_event_claimed";
+
+function isEventActive() {
+    const now = Date.now();
+    return now >= EVENT.start.getTime() && now <= EVENT.end.getTime();
+}
+
+// "13d 12h", "5h 30m"... o "Terminado".
+function getEventTimeLeftText() {
+    const ms = EVENT.end.getTime() - Date.now();
+    if (ms <= 0) return "Terminado";
+    const minutes = Math.floor(ms / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    if (days > 0) return `${days}d ${hours}h`;
+    return `${hours}h ${minutes % 60}m`;
+}
+
+function readEventStore(key) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        return parsed && parsed.event === EVENT.id && parsed.data ? parsed.data : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function writeEventStore(key, data) {
+    localStorage.setItem(key, JSON.stringify({ event: EVENT.id, data }));
+}
+
+function getEventProgress(counter) {
+    return readEventStore(EVENT_PROGRESS_KEY)[counter] || 0;
+}
+
+// Suma al contador del evento, solo si está activo.
+function recordEventProgress(counter, amount) {
+    if (!isEventActive()) return;
+    const data = readEventStore(EVENT_PROGRESS_KEY);
+    data[counter] = (data[counter] || 0) + amount;
+    writeEventStore(EVENT_PROGRESS_KEY, data);
+}
+
+function isEventMissionComplete(mission) {
+    return getEventProgress(mission.counter) >= mission.target;
+}
+
+function isEventMissionClaimed(missionId) {
+    return !!readEventStore(EVENT_CLAIMED_KEY)[missionId];
+}
+
+function claimEventMission(missionId) {
+    const mission = EVENT.missions.find((m) => m.id === missionId);
+    if (!mission || isEventMissionClaimed(missionId) || !isEventMissionComplete(mission)) return false;
+    const claimed = readEventStore(EVENT_CLAIMED_KEY);
+    claimed[missionId] = true;
+    writeEventStore(EVENT_CLAIMED_KEY, claimed);
+    setDiamonds(getDiamonds() + mission.reward);
+    setEgoFuel(getEgoFuel() + mission.coins);
+    if (mission.wildcards) addWildcards(mission.wildcards);
+    return true;
+}
+
+function hasClaimableEventMission() {
+    return isEventActive() && EVENT.missions.some((m) => isEventMissionComplete(m) && !isEventMissionClaimed(m.id));
+}
+
+function buildEventMissionRowMarkup(mission) {
+    const progress = Math.min(mission.target, getEventProgress(mission.counter));
+    const complete = isEventMissionComplete(mission);
+    const claimed = isEventMissionClaimed(mission.id);
+    const actionHtml = claimed
+        ? `<span class="mission-claimed-label">✓ Reclamada</span>`
+        : `<button class="mission-claim-btn" type="button" data-mission="${mission.id}" data-kind="event" ${complete ? "" : "disabled"}>Reclamar</button>`;
+    const wildcards = mission.wildcards ? `<span class="mission-reward-extra">+${mission.wildcards} comodines</span>` : "";
+    return `
+        <div class="mission-row${claimed ? " is-claimed" : ""}">
+            <div class="mission-info">
+                <span class="mission-title">${mission.title}</span>
+                <span class="mission-progress">${progress}/${mission.target}</span>
+            </div>
+            <div class="mission-reward">
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${formatThousands(mission.reward)} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${formatThousands(mission.coins)}</span>
+                ${wildcards}
+                ${actionHtml}
+            </div>
+        </div>
+    `;
+}
+
+function buildEventTabMarkup() {
+    const header = `
+        <div class="event-banner">
+            <span class="event-banner-name">${EVENT.name}</span>
+            <span class="event-banner-desc">${EVENT.description}</span>
+            <span class="event-banner-time">⏱ ${isEventActive() ? "Termina en " : ""}${getEventTimeLeftText()}</span>
+        </div>
+    `;
+    if (!isEventActive()) {
+        const notStarted = Date.now() < EVENT.start.getTime();
+        return header + `<p class="missions-empty">${notStarted ? "Todavía no ha empezado." : "El evento ha terminado. ¡Pronto habrá otro!"}</p>`;
+    }
+    return header + EVENT.missions.map(buildEventMissionRowMarkup).join("");
+}
+
 function hasAnyClaimableMission() {
     const dailyClaimable = DAILY_MISSIONS.some((mission) => isMissionComplete(mission) && !isMissionClaimed(mission.id));
     const normalClaimable = getNormalMissions().some((mission) => isNormalMissionComplete(mission) && !isNormalMissionClaimed(mission.id));
-    return dailyClaimable || normalClaimable;
+    return dailyClaimable || normalClaimable || hasClaimableEventMission();
 }
 
 let missionsActiveTab = "daily";
@@ -3009,7 +3186,7 @@ function buildMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${DAILY_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${formatThousands(mission.reward)} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${formatThousands(DAILY_MISSION_COINS)}</span>
                 ${actionHtml}
             </div>
         </div>
@@ -3036,7 +3213,7 @@ function buildNormalMissionRowMarkup(mission) {
                 <span class="mission-progress">${progress}/${mission.target}</span>
             </div>
             <div class="mission-reward">
-                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${mission.reward} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${NORMAL_MISSION_COINS}</span>
+                <span class="mission-reward-amount"><span class="diamond-icon"><img src="${resolveAssetPath("assets/ui/pwc/gem.png")}" alt=""></span>${formatThousands(mission.reward)} · <span class="diamond-icon"><img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas"></span>${formatThousands(NORMAL_MISSION_COINS)}</span>
                 ${actionHtml}
             </div>
         </div>
@@ -3057,7 +3234,7 @@ function renderMissionsModal() {
     } else if (missionsActiveTab === "normal") {
         body.innerHTML = getNormalMissions().map(buildNormalMissionRowMarkup).join("");
     } else {
-        body.innerHTML = `<p class="missions-empty">Próximamente</p>`;
+        body.innerHTML = buildEventTabMarkup();
     }
 
     updateHomeMissionsIndicator();
@@ -3110,7 +3287,7 @@ function ensureMissionsOverlay() {
     overlay.querySelector(".missions-body").addEventListener("click", (event) => {
         const btn = event.target.closest(".mission-claim-btn");
         if (!btn || btn.disabled) return;
-        const claimFn = btn.dataset.kind === "normal" ? claimNormalMission : claimDailyMission;
+        const claimFn = btn.dataset.kind === "normal" ? claimNormalMission : btn.dataset.kind === "event" ? claimEventMission : claimDailyMission;
         if (claimFn(btn.dataset.mission)) {
             renderMissionsModal();
             initHomeDiamondDisplay();
@@ -3120,9 +3297,9 @@ function ensureMissionsOverlay() {
     return overlay;
 }
 
-function openMissionsModal() {
+function openMissionsModal(tab) {
     const overlay = ensureMissionsOverlay();
-    missionsActiveTab = "daily";
+    missionsActiveTab = tab || "daily";
     renderMissionsModal();
     overlay.hidden = false;
 }
@@ -3137,6 +3314,8 @@ document.addEventListener("DOMContentLoaded", () => {
     initHomeDiamondDisplay();
     registerDailyLogin();
     updateHomeMissionsIndicator();
+    // Desde Jugar → Eventos se llega aquí para abrir la pestaña Evento.
+    if (document.querySelector(".missions-btn") && new URLSearchParams(location.search).get("misiones") === "evento") openMissionsModal("event");
 
     // El progreso de las misiones casi siempre cambia en OTRA página
     // (subir de nivel, jugar un partido...), así que un solo cálculo al

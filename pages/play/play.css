@@ -257,6 +257,7 @@ body{
 
 .play-hotspot--eventos .play-mode-icon{ background:rgba(139,92,246,0.16); color:#7c3aed; }
 .play-hotspot--eventos .play-mode-stat-label strong{ color:#7c3aed; }
+.play-hotspot--eventos .play-mode-stat-label small{ white-space:normal; line-height:1.15; }
 
 .play-hotspot--desafios .play-mode-icon{ background:rgba(249,115,22,0.16); color:#ea580c; }
 .play-hotspot--desafios .play-mode-stat-label strong{ color:#ea580c; }

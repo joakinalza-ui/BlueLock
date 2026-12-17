@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Jugar</title>
-    <link rel="stylesheet" href="play.css?v=2">
+    <link rel="stylesheet" href="play.css?v=3">
     <link rel="stylesheet" href="../../css/nav.css?v=4">
 </head>
 <body>
@@ -63,18 +63,17 @@
                 </div>
             </a>
 
-            <button class="play-hotspot play-hotspot--eventos" id="mode-eventos" type="button">
+            <a class="play-hotspot play-hotspot--eventos" id="mode-eventos" href="../../index.html?misiones=evento">
                 <div class="play-hotspot-head">
                     <span class="play-mode-icon">🎉</span>
                     <span class="play-mode-name">Eventos</span>
                 </div>
                 <p class="play-mode-desc">Participa en <span class="hl-purple">eventos</span> temporales y <span class="hl-purple">consigue</span> recompensas exclusivas.</p>
                 <div class="play-mode-stat">
-                    <span class="play-mode-stat-label"><strong>Evento actual</strong><small>Neo Egoist League</small></span>
-                    <span class="play-mode-stat-value">⏱ 13d 12h</span>
+                    <span class="play-mode-stat-label"><strong>Evento actual</strong><small id="evento-name"></small></span>
+                    <span class="play-mode-stat-value" id="evento-time"></span>
                 </div>
-                <span class="play-mode-tag">Próximamente</span>
-            </button>
+            </a>
 
             <a class="play-hotspot play-hotspot--desafios" id="mode-desafios" href="../challenges/index.html">
                 <div class="play-hotspot-head">
@@ -92,7 +91,7 @@
 
     <div id="soon-toast" class="play-toast" hidden>Próximamente</div>
 
-    <script src="play.js"></script>
+    <script src="play.js?v=2"></script>
 
     <nav id="bottom-menu" class="is-fixed">
         <a class="nav-plate" href="../../index.html" aria-label="Inicio" style="background-image:url('../../assets/ui/pwc/nav-inicio-off.png')"><span>Inicio</span></a>
