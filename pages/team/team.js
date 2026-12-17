@@ -28,29 +28,6 @@ function buildPlayerCardMarkup(character) {
     `;
 }
 
-// Casilla estilo PWC: solo la cara, un borde claro y una barra de
-// 5 estrellas abajo: doradas las iniciales, azules las extra que
-// ha mejorado y grises las que le faltan. El punto dorado avisa de que
-// hay una mejora (de nivel o de estrella) por aplicar.
-function buildTileStars(character) {
-    return `<span class="tile-stars">${buildStarSlotsHtml(character)}</span>`;
-}
-
-function buildPlayerTileMarkup(character, spritePath, options) {
-    const opts = options || {};
-    return `
-        <span class="tile-art">
-            <img src="${resolveAssetPath(spritePath)}" alt="" data-real-sprite="${!!character.sprite}" draggable="false">
-            ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
-        </span>
-        ${buildTileStars(character)}
-        ${buildTypeBadge(character, "tile-type")}
-        ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
-        ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
-        ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}
-    `;
-}
-
 // Los 59 jugadores: conseguidos primero y bloqueados al final.
 function getFilteredSortedCollection() {
     const search = document.getElementById("collection-search").value.trim().toLowerCase();

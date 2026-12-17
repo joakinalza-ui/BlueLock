@@ -5,23 +5,13 @@ const PLACEHOLDER_PORTRAIT = "assets/characters/portraits/placeholder.webp";
 // (challenges/map.js) para que las dos pantallas ofrezcan siempre
 // exactamente las mismas formaciones.
 
-function buildStars(rarity) {
-    return "★".repeat(rarity);
-}
-
-function buildPlayerCardMarkup(character, role) {
-    const hasRealSprite = !!character.sprite;
-    const spritePath = hasRealSprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
-    return `
-        <span class="player-card-thumb">
-            <img src="${resolveAssetPath(spritePath)}" alt="${character.name}" data-real-sprite="${hasRealSprite}" draggable="false">
-            ${role ? buildRoleBadge(role) : ""}
-        </span>
-        <span class="player-card-stars">${buildStars(character.rarity)}</span>
-        <span class="player-card-name">${character.name}</span>
-        <span class="player-card-level">${getMemberSubtitle(character)}</span>
-    `;
-}
+function buildPlayerCardMarkup(character, role) {
+    const spritePath = character.sprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT;
+    return buildPlayerTileMarkup(character, spritePath, {
+        role: role,
+        rank: getTrainedRank(getTrainedAverage(character.trained.six)),
+    });
+}
 
 // Qué formación táctica (2-1-1, 1-2-1...) estaba elegida en F5, aparte
 // de quién ocupa cada puesto (eso ya se guarda solo, en el Quinteto
@@ -75,7 +65,7 @@ function renderFormation() {
 
             const card = document.createElement("button");
             card.type = "button";
-            card.className = "player-card";
+            card.className = "player-tile";
             card.innerHTML = buildPlayerCardMarkup(character, position);
             attachLongPressPreview(card, character);
             card.addEventListener("click", () => openSlotPicker(index, position));
@@ -153,7 +143,7 @@ function renderSlotPickerList(slotIndex) {
     pageItems.forEach((character) => {
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "player-card";
+        card.className = "player-tile";
         card.innerHTML = buildPlayerCardMarkup(character);
         attachLongPressPreview(card, character);
         card.addEventListener("click", () => {
@@ -208,7 +198,7 @@ const PITCH_ROW_HEIGHT_USAGE = 0.97;
 function fitPitchCardSize() {
     const field = document.querySelector(".pitch-field");
     const row = document.querySelector(".pitch-row");
-    const sampleCard = document.querySelector(".player-card");
+    const sampleCard = document.querySelector(".player-tile");
     if (!field || !row) return;
 
     const fieldStyle = getComputedStyle(field);
@@ -222,7 +212,7 @@ function fitPitchCardSize() {
 
     // "Chroma" de texto de la carta: alto real menos el ancho actual
     // (el retrato es 1:1, así que el resto del alto es texto/badges).
-    // Solo se mide sobre una carta real (.player-card): un hueco vacío
+    // Solo se mide sobre una carta real (.player-tile): un hueco vacío
     // (.pitch-slot-empty) tiene su propia proporción fija de placeholder
     // y no sirve de referencia para el chroma de texto.
     let chrome = 58;
