@@ -79,7 +79,7 @@ function renderFormation() {
         powerEl.textContent = "—";
     } else {
         const totalPower = titulares.reduce((sum, c) => sum + getCharacterPower(c), 0);
-        powerEl.textContent = totalPower;
+        powerEl.textContent = formatThousands(totalPower);
     }
 
 }

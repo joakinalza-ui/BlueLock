@@ -1085,8 +1085,8 @@ function sumStats(stats) {
     return Object.values(stats).reduce((total, value) => total + value, 0);
 }
 
-// Copias repetidas: cada una se puede APLICAR en la ficha (da +1 estrella
-// si le queda hueco y +10 niveles de tope de nivel) y sigue contando
+// Copias repetidas: cada una se puede APLICAR en la ficha (da +10 niveles
+// de tope de nivel y va dando estrellas poco a poco) y sigue contando
 // como apoyo.
 const COPIES_MAX = 5;
 const CHARACTER_COPIES_KEY = "bl_character_copies";
@@ -1097,6 +1097,11 @@ const CHARACTER_COPIES_KEY = "bl_character_copies";
 const WILDCARDS_KEY = "bl_exchange_essence";
 const WILDCARD_VALUE_BY_RARITY = { 1: 1, 2: 2, 3: 25 };
 const WILDCARD_COST_BY_RARITY = { 1: 5, 2: 10, 3: 50 };
+
+// 30000 -> "30.000"; 100000 -> "100.000".
+function formatThousands(value) {
+    return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
 
 function getAllCharacterCopies() {
     try {
@@ -1124,9 +1129,10 @@ function addCharacterCopy(characterId) {
 // Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
 // extra, hasta 5 en total. Cada copia repetida da UNA mejora disponible,
 // pero solo cuenta cuando el jugador la APLICA (botón en la ficha). Cada
-// mejora aplicada da +1 estrella (si le queda hueco hasta 5) y +10 niveles
-// de tope de nivel: se empieza en el Nv.50 y con 5 mejoras se llega al
-// Nv.100. Las copias no se gastan: siguen dando su bono de apoyo. Las
+// mejora aplicada da +10 niveles de tope de nivel (se empieza en el Nv.50
+// y con 5 mejoras se llega al Nv.100) y reparte las estrellas que le
+// faltan entre las 5 mejoras: las 5 estrellas solo se completan con la
+// 5ª mejora, cuando ya puede llegar al Nv.100. Las copias no se gastan: siguen dando su bono de apoyo. Las
 // estrellas extra se pintan de otro color que las iniciales.
 const STARS_MAX = 5;
 const STAR_UPGRADES_KEY = "bl_star_upgrades";
@@ -1154,7 +1160,7 @@ function getAppliedUpgrades(character) {
 
 function getCharacterStars(character) {
     const base = character.rarity;
-    const extra = Math.min(getAppliedUpgrades(character), getStarRoom(character));
+    const extra = Math.floor(getAppliedUpgrades(character) * getStarRoom(character) / COPIES_MAX);
     return { base, extra, max: STARS_MAX };
 }
 
@@ -1189,30 +1195,30 @@ function buildStarSlotsHtml(character) {
     return html;
 }
 
-// Casilla estilo PWC: solo la cara, un borde claro y una barra de
-// 5 estrellas abajo: doradas las iniciales, azules las extra que
-// ha mejorado y grises las que le faltan. El punto dorado avisa de que
-// hay una mejora (de nivel o de estrella) por aplicar.
-function buildTileStars(character) {
-    return `<span class="tile-stars">${buildStarSlotsHtml(character)}</span>`;
-}
-
-function buildPlayerTileMarkup(character, spritePath, options) {
-    const opts = options || {};
-    return `
-        <span class="tile-art">
-            <img src="${resolveAssetPath(spritePath)}" alt="" data-real-sprite="${!!character.sprite}" draggable="false">
-            ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
-            ${opts.role ? buildRoleBadge(opts.role) : ""}
-        </span>
-        ${buildTileStars(character)}
-        ${buildTypeBadge(character, "tile-type")}
-        ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
-        ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
-        ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}
-    `;
-}
-
+// Casilla estilo PWC: solo la cara, un borde claro y una barra de
+// 5 estrellas abajo: doradas las iniciales, azules las extra que
+// ha mejorado y grises las que le faltan. El punto dorado avisa de que
+// hay una mejora (de nivel o de estrella) por aplicar.
+function buildTileStars(character) {
+    return `<span class="tile-stars">${buildStarSlotsHtml(character)}</span>`;
+}
+
+function buildPlayerTileMarkup(character, spritePath, options) {
+    const opts = options || {};
+    return `
+        <span class="tile-art">
+            <img src="${resolveAssetPath(spritePath)}" alt="" data-real-sprite="${!!character.sprite}" draggable="false">
+            ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
+            ${opts.role ? buildRoleBadge(opts.role) : ""}
+        </span>
+        ${buildTileStars(character)}
+        ${buildTypeBadge(character, "tile-type")}
+        ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
+        ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
+        ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}
+    `;
+}
+
 function getWildcards() {
     return parseInt(localStorage.getItem(WILDCARDS_KEY), 10) || 0;
 }

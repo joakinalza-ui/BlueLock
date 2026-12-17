@@ -207,7 +207,7 @@ function renderStarsPanel(go) {
     const available = getStarUpgradesAvailable(character);
     document.getElementById("star-box").innerHTML = buildStarSlotsHtml(character);
     document.getElementById("player-copies-note").textContent =
-        `Duplicados: ${getCharacterCopies(character.id)}. Cada uno que aplicas da +1 estrella (hasta 5 ★) y +${LEVEL_CAP_PER_UPGRADE} niveles de tope. Tope actual: Nv.${getLevelCap(character)}. Disponibles: ${available}.`;
+        `Duplicados: ${getCharacterCopies(character.id)}. Cada uno que aplicas da +${LEVEL_CAP_PER_UPGRADE} niveles de tope y va dando estrellas: las 5 ★ llegan con el 5º, al poder subirlo al Nv.100. Tope actual: Nv.${getLevelCap(character)}. Disponibles: ${available}.`;
 
     if (available > 0) {
         go.textContent = "Aplicar duplicado";

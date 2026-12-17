@@ -81,7 +81,7 @@ function renderFormation() {
 
     const filled = getLineupMembers(once);
     const powerEl = document.getElementById("power-value");
-    powerEl.textContent = filled.length ? filled.reduce((sum, c) => sum + getCharacterPower(c), 0) : "—";
+    powerEl.textContent = filled.length ? formatThousands(filled.reduce((sum, c) => sum + getCharacterPower(c), 0)) : "—";
 
 }
 
