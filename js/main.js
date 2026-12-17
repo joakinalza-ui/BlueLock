@@ -644,10 +644,9 @@ const TRAINED_STATS = [
 // Ninguna estadística pasa de 9999.
 const STAT_MAX = 9999;
 
-// Letra de cada estadística (y de la media de las 6): las 9 letras se
-// reparten a partes iguales entre 0 y 9999 (G 0, F 1111, E 2222... SS 8889).
-const TRAINED_RANK_LETTERS = ["G", "F", "E", "D", "C", "B", "A", "S", "SS"];
-const TRAINED_RANKS = TRAINED_RANK_LETTERS.map((letter, i) => [letter, Math.round(i * (STAT_MAX + 1) / TRAINED_RANK_LETTERS.length)]);
+// Letra de cada estadística (y de la media de las 6): bandas de 1000.
+// SS de 9000 a 9999, S de 8000 a 8999... y la G, la más baja, de 0 a 1999.
+const TRAINED_RANKS = [["G", 0], ["F", 2000], ["E", 3000], ["D", 4000], ["C", 5000], ["B", 6000], ["A", 7000], ["S", 8000], ["SS", 9000]];
 
 function getTrainedRank(value) {
     let letter = TRAINED_RANKS[0][0];
