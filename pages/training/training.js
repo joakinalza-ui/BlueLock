@@ -311,7 +311,7 @@ function rollOffer() {
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
-            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost);
+            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost * (1 + getSkillGainBonus(hero, key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
@@ -463,7 +463,7 @@ function train(index) {
 
     // Entrenar cansa; con un gran éxito no. En Extrema cuesta menos que
     // baje, y un Reto la baja seguro.
-    const tired = run.condition === 0 ? 0.2 : 0.4;
+    const tired = (run.condition === 0 ? 0.2 : 0.4) * (1 - getSkillRestSaving(getCharacter(run.heroId)));
     const worse = !great && run.condition < CONDITIONS.length - 1 && (card.challenge || chance(tired));
     if (worse) run.condition += 1;
     if (getPracticeLevel(card.stat) > levelBefore) floatText(`${PRACTICES[card.stat].name} Nv.${getPracticeLevel(card.stat)}`, "info", 900);

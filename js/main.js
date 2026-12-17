@@ -685,10 +685,69 @@ function getCharacterShape(character) {
 
 // Estadística principal (la del "escudo") y secundaria: sus dos mejores.
 // Al entrenar son las que más rápido suben.
+// La secundaria de cada tipo es la que sube junto a su práctica.
+const STAT_SECOND = { tiro: "fisico", tecnica: "velocidad", resistencia: "velocidad", velocidad: "resistencia", fisico: "resistencia", inteligencia: "tecnica" };
+const STAT_PRACTICE_NAME = { tiro: "Tiro a puerta", tecnica: "Conducción", resistencia: "Ida y vuelta", velocidad: "Sprints", fisico: "Gimnasio", inteligencia: "Visualización" };
+
 function getTrainingProfile(character) {
+    if (character.tipo) return { main: character.tipo, second: STAT_SECOND[character.tipo] };
     const shape = getCharacterShape(character);
     const keys = TRAINED_STATS.map((s) => s.key).sort((a, b) => shape[b] - shape[a]);
     return { main: keys[0], second: keys[1] };
+}
+
+// ---------------------------------------------------------------
+// HABILIDADES DE ENTRENAMIENTO
+// Cada jugador tiene las mismas 5 según su tipo y su rareza, y se
+// desbloquean al subir de nivel. Solo valen para el jugador que entrenas.
+// Valores por rareza: [1★, 2★, 3★].
+// ---------------------------------------------------------------
+const TRAINING_SKILLS = [
+    { level: 1, kind: "main", values: [0.06, 0.08, 0.10] },
+    { level: 20, kind: "second", values: [0.04, 0.06, 0.08] },
+    { level: 40, kind: "all", values: [0.02, 0.03, 0.04] },
+    { level: 60, kind: "practice", values: [0.12, 0.16, 0.20] },
+    { level: 80, kind: "rest", values: [0.10, 0.15, 0.20] },
+];
+
+function getStatLabel(key) {
+    return TRAINED_STATS.find((s) => s.key === key).label;
+}
+
+// Su lista de habilidades con el texto, el valor y si ya están abiertas.
+function getTrainingSkills(character) {
+    const profile = getTrainingProfile(character);
+    const level = getCharacterLevel(character.id);
+    return TRAINING_SKILLS.map((skill) => {
+        const value = skill.values[character.rarity - 1];
+        let text = "";
+        let stat = null;
+        if (skill.kind === "main") { stat = profile.main; text = `Aumento de ${getStatLabel(profile.main)} en entrenamiento`; }
+        if (skill.kind === "second") { stat = profile.second; text = `Aumento de ${getStatLabel(profile.second)} en entrenamiento`; }
+        if (skill.kind === "all") text = "Bonificación de entrenamiento";
+        if (skill.kind === "practice") { stat = profile.main; text = `Aumento de ${getStatLabel(profile.main)} en ${STAT_PRACTICE_NAME[profile.main]}`; }
+        if (skill.kind === "rest") text = "Menos cansancio al entrenar";
+        return { kind: skill.kind, stat, text, value, level: skill.level, unlocked: level >= skill.level };
+    });
+}
+
+// Cuánto más sube una estadística (en fracción) al entrenar `practiceStat`.
+function getSkillGainBonus(character, statKey, practiceStat) {
+    let bonus = 0;
+    getTrainingSkills(character).forEach((skill) => {
+        if (!skill.unlocked) return;
+        if (skill.kind === "all") bonus += skill.value;
+        else if (skill.kind === "practice") {
+            if (statKey === skill.stat && practiceStat === skill.stat) bonus += skill.value;
+        } else if ((skill.kind === "main" || skill.kind === "second") && statKey === skill.stat) bonus += skill.value;
+    });
+    return bonus;
+}
+
+// Cuánto menos probable es que baje la condición al entrenar (0 a 1).
+function getSkillRestSaving(character) {
+    const skill = getTrainingSkills(character).find((s) => s.kind === "rest");
+    return skill && skill.unlocked ? skill.value : 0;
 }
 
 function getTrainedPlayers() {

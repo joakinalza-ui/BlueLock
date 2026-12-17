@@ -114,15 +114,43 @@ body{
     width:46%;
     max-width:210px;
 }
+.pf-statbox.is-skills{ width:66%; max-width:270px; }
+.pf-statbox-tabs{ display:flex; }
 .pf-statbox-tab{
-    display:inline-block;
-    padding:5px 12px;
+    flex:1;
+    padding:5px 6px;
+    border:none;
     border-radius:7px 7px 0 0;
-    background:#1d5aa6;
-    color:#fff;
+    background:#fff;
+    color:#1b3358;
+    font-family:inherit;
+    font-size:11px;
+    font-weight:800;
+    line-height:1.15;
+    cursor:pointer;
+}
+.pf-statbox-tab.is-active{ background:#1d5aa6; color:#fff; }
+.pf-statbox-tab[data-box="skills"]{ flex:1.5; }
+.pf-stats[hidden]{ display:none; }
+.pf-skills{ max-height:calc(100% - 4px); overflow-y:auto; scrollbar-width:none; }
+.pf-skills::-webkit-scrollbar{ display:none; }
+.pf-skill{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:6px 0 5px;
+    border-bottom:2px solid #2a5da0;
     font-size:11.5px;
     font-weight:800;
+    line-height:1.2;
+    color:#1b3358;
 }
+.pf-skill:last-child{ border-bottom:none; }
+.pf-skill svg{ flex-shrink:0; width:16px; height:16px; color:#2a6cc0; }
+.pf-skill span{ flex:1; }
+.pf-skill b{ font-size:14px; color:#ee8a2a; white-space:nowrap; }
+.pf-skill.is-locked{ opacity:0.55; }
+.pf-skill.is-locked b{ color:#5a6e8f; font-size:11px; }
 .pf-stats{
     padding:4px 8px 6px;
     border-radius:0 8px 8px 8px;
@@ -354,6 +382,7 @@ body{
 /* Pantallas bajas (iPhone con las barras de Safari): todo más compacto */
 @media (max-height:720px){
     .pf-srow{ padding:4px 0 3px; font-size:12px; }
+    .pf-skill{ padding:4px 0 3px; font-size:11px; }
     .pf-srow b{ font-size:14px; }
     .pf-ident{ width:50%; }
     .player-name{ font-size:19px; }

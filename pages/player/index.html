@@ -13,12 +13,12 @@
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
     <link rel="stylesheet" href="../../css/nav.css?v=4">
-    <link rel="stylesheet" href="player.css?v=11">
+    <link rel="stylesheet" href="player.css?v=12">
 </head>
 <body>
 
     <script>window.BL_ASSET_BASE = "../../";</script>
-    <script src="../../js/main.js?v=6"></script>
+    <script src="../../js/main.js?v=7"></script>
     <script src="../../js/characters-data.js"></script>
 
     <div id="player-screen">
@@ -35,8 +35,12 @@
             <div class="pf-art"><img id="player-hero-img" alt=""></div>
 
             <div class="pf-statbox">
-                <div class="pf-statbox-tab">Estados base</div>
+                <div class="pf-statbox-tabs">
+                    <button class="pf-statbox-tab is-active" type="button" data-box="stats">Estados base</button>
+                    <button class="pf-statbox-tab" type="button" data-box="skills">Habilidades de entrenamiento</button>
+                </div>
                 <div class="pf-stats" id="player-stats"></div>
+                <div class="pf-stats pf-skills" id="player-skills" hidden></div>
             </div>
 
             <div class="pf-ident">
@@ -102,7 +106,7 @@
         <a class="nav-menu" href="../menu/index.html" aria-label="Menú" style="background-image:url('../../assets/ui/pwc/nav-menu.png')"></a>
     </nav>
 
-    <script src="player.js?v=14"></script>
+    <script src="player.js?v=15"></script>
 
 </body>
 </html>

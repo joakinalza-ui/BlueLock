@@ -50,6 +50,30 @@ function renderStats() {
     ).join("");
 }
 
+// Habilidades de entrenamiento: las abiertas con su porcentaje y las
+// que faltan con el nivel que las desbloquea.
+function renderSkills() {
+    const box = document.getElementById("player-skills");
+    box.innerHTML = getTrainingSkills(character).map((skill) => {
+        const icon = skill.stat ? STAT_ICONS[skill.stat] : STAT_ICONS.tiro;
+        const value = skill.kind === "rest" ? `-${Math.round(skill.value * 100)}%` : `${Math.round(skill.value * 100)}%`;
+        return `<div class="pf-skill${skill.unlocked ? "" : " is-locked"}">${icon}<span>${skill.text}</span><b>${skill.unlocked ? value : `Nv.${skill.level}`}</b></div>`;
+    }).join("");
+}
+
+function initStatBox() {
+    const box = document.querySelector(".pf-statbox");
+    box.querySelectorAll(".pf-statbox-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+            const skills = tab.dataset.box === "skills";
+            box.querySelectorAll(".pf-statbox-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
+            box.classList.toggle("is-skills", skills);
+            document.getElementById("player-stats").hidden = skills;
+            document.getElementById("player-skills").hidden = !skills;
+        });
+    });
+}
+
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
 function getAffordableLevels(level, coins) {
     let levels = 0;
@@ -81,6 +105,7 @@ function levelUpBy(levels, cost) {
 function refreshPlayer() {
     renderHero();
     renderStats();
+    renderSkills();
     renderPanel();
 }
 
@@ -224,7 +249,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderHero();
     renderStats();
+    renderSkills();
     renderPanel();
+    initStatBox();
     initTabs();
     initActionButton();
     initBackButtons();
