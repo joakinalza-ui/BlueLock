@@ -1,6 +1,6 @@
 // ===================================================================
 // Sala de Entrenamiento: eliges a un jugador y hasta 5 apoyos de tu
-// colección, y tienes 24 turnos para subir sus 6 estadísticas. Hay un
+// colección, y tienes 30 turnos para subir sus 6 estadísticas. Hay un
 // partido tras los turnos 6, 12 y 18 y tres finales al terminar. Si
 // pierdes, el entrenamiento acaba ahí y el jugador se guarda tal como
 // está. Cada entrenamiento crea un jugador entrenado NUEVO.
@@ -8,8 +8,8 @@
 // mucho más (dorada).
 // ===================================================================
 
-const TOTAL_TURNS = 24;
-const INTERIM_TURNS = [6, 12, 18];
+const TOTAL_TURNS = 30;
+const INTERIM_TURNS = [8, 16, 24];
 const FINAL_MATCHES = 3;
 const MAX_SUPPORTS = 5;
 const RUN_KEY = "bl_training_run";
@@ -40,13 +40,13 @@ const CONDITIONS = [
 // con un equipo de referencia (5 apoyos de su nivel) gana el primer partido
 // con un 90% y llega a las finales con un 70%; sin apoyos o con apoyos
 // flojos cuesta más, y con apoyos buenos menos.
-const RIVAL_BASE = [60, 222, 356, 560, 577, 600];
-const RIVAL_PER_START = [1.5, 2.69, 3.73, 4.92, 5.07, 5.27];
+const RIVAL_BASE = [80, 359, 462, 552, 570, 650];
+const RIVAL_PER_START = [1.5, 2.55, 3.69, 5.02, 5.0, 4.7];
 // Todo lo que sube en un entrenamiento (prácticas, descanso, partidos,
 // FLOW y bonus de campeón) se multiplica por esto, para llegar a la escala
 // de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
 // con 5 apoyos 3★ Nv.100) se llega a la S y la SS queda casi perfecta.
-const POINTS_SCALE = 3.1;
+const POINTS_SCALE = 2.5;
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
