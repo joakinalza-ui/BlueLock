@@ -239,9 +239,9 @@ body{
     text-shadow:0 1px 2px rgba(0,0,0,0.7);
 }
 .pf-card.is-black{
-    border-color:#a78bfa;
-    background:linear-gradient(180deg, #342a52, #0a0810);
-    box-shadow:0 0 10px rgba(139,92,246,0.7);
+    border-color:#b04dff;
+    background:linear-gradient(180deg, #17121f, #000 65%);
+    box-shadow:0 0 12px rgba(176,77,255,0.9);
 }
 .pf-card.is-locked{ filter:grayscale(1) brightness(0.55); box-shadow:none; }
 .pf-card.is-locked span{ font-size:9px; }
