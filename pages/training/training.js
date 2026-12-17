@@ -276,7 +276,7 @@ function rollOffer() {
         card.mates.push({ id, card: getSupportCardType(support, card.stat) });
     });
     // Si el apoyo trae una tarjeta de esta práctica, lo que sube se
-    // multiplica (dorada x2, negra x3); con varias vale la mejor.
+    // multiplica (dorada x3, negra x5); con varias vale la mejor.
     cards.forEach((card) => {
         card.multiplier = Math.max(1, ...card.mates.map((mate) => CARD_MULTIPLIER[mate.card] || 1));
         card.gold = card.multiplier > 1;
@@ -369,7 +369,7 @@ function renderRun() {
         const practice = PRACTICES[offer.stat];
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "tr-card" + (offer.multiplier === 3 ? " is-black" : offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
+        button.className = "tr-card" + (offer.multiplier === CARD_MULTIPLIER.black ? " is-black" : offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
             + (offer.union ? " is-union" : "") + (offer.challenge ? " is-challenge" : "")
             + (index === selected ? " is-selected" : "");
         const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : offer.gold ? `×${offer.multiplier}` : "";

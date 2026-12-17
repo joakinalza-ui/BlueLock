@@ -57,7 +57,7 @@ function renderSkills() {
     }).join("");
 }
 
-// Sus tarjetas de práctica: doradas (x2) y, si es de 3★, una negra (x3).
+// Sus tarjetas de práctica: doradas (x3) y, si es de 3★, una negra (x5).
 function renderCards() {
     document.getElementById("player-cards").innerHTML = getCharacterCards(character).map((card) =>
         card.unlocked

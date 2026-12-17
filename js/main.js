@@ -998,10 +998,10 @@ function openTrainedPreview(uid, options = {}) {
 // tarjeta de esa práctica, la multiplican. El bono de apoyo inicial se
 // borró para volver a diseñarlo desde cero (de momento vale 0).
 // ===================================================================
-// Tarjetas de práctica: "gold:fisico" (dorada, x2) o "black:tiro" (negra,
-// x3). Cuando un jugador va de apoyo y aparece en la práctica de una de
+// Tarjetas de práctica: "gold:fisico" (dorada, x3) o "black:tiro" (negra,
+// x5). Cuando un jugador va de apoyo y aparece en la práctica de una de
 // sus tarjetas, lo que sube esa práctica se multiplica.
-const CARD_MULTIPLIER = { gold: 2, black: 3 };
+const CARD_MULTIPLIER = { gold: 3, black: 5 };
 // Símbolo y color de cada tipo (el que sale en las esquinas de los retratos).
 const STAT_SVG_ICONS = {
     resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
