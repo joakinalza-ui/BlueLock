@@ -60,7 +60,9 @@ function renderSkills() {
 // Sus tarjetas de práctica: doradas (x2) y, si es de 3★, una negra (x3).
 function renderCards() {
     document.getElementById("player-cards").innerHTML = getCharacterCards(character).map((card) =>
-        `<div class="pf-card${card.color === "black" ? " is-black" : ""}"><b>×${card.multiplier}</b><i>${STAT_PRACTICE_ICON[card.stat]}</i><span>${STAT_PRACTICE_NAME[card.stat]}</span></div>`
+        card.unlocked
+            ? `<div class="pf-card${card.color === "black" ? " is-black" : ""}"><b>×${card.multiplier}</b><i>${STAT_PRACTICE_ICON[card.stat]}</i><span>${STAT_PRACTICE_NAME[card.stat]}</span></div>`
+            : `<div class="pf-card is-locked"><b>×${card.multiplier}</b><i>🔒</i><span>Nv.${card.unlockLevel}</span></div>`
     ).join("");
 }
 
@@ -109,6 +111,7 @@ function refreshPlayer() {
     renderHero();
     renderStats();
     renderSkills();
+    renderCards();
     renderPanel();
 }
 

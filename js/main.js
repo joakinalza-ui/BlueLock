@@ -1015,16 +1015,23 @@ function buildTypeBadge(character, extraClass) {
 
 const STAT_PRACTICE_ICON = { tiro: "⚽", tecnica: "👟", resistencia: "🔁", velocidad: "⚡", fisico: "💪", inteligencia: "🧠" };
 
+// Las doradas se desbloquean con el nivel: la 1.ª siempre, la 2.ª en el
+// Nv.65 y la 3.ª en el Nv.100. La negra va abierta desde el principio.
+const CARD_UNLOCK_LEVELS = [1, 65, 100];
+
 function getCharacterCards(character) {
+    const level = getCharacterLevel(character.id);
+    let golds = 0;
     return (character.cards || []).map((text) => {
         const [color, stat] = text.split(":");
-        return { color, stat, multiplier: CARD_MULTIPLIER[color] };
+        const unlockLevel = color === "gold" ? CARD_UNLOCK_LEVELS[golds++] : 1;
+        return { color, stat, multiplier: CARD_MULTIPLIER[color], unlockLevel, unlocked: level >= unlockLevel };
     });
 }
 
-// El color de su mejor tarjeta para esa práctica ("black", "gold" o null).
+// El color de su mejor tarjeta abierta para esa práctica ("black", "gold" o null).
 function getSupportCardType(character, stat) {
-    const cards = getCharacterCards(character).filter((card) => card.stat === stat);
+    const cards = getCharacterCards(character).filter((card) => card.stat === stat && card.unlocked);
     if (!cards.length) return null;
     return cards.sort((a, b) => b.multiplier - a.multiplier)[0].color;
 }

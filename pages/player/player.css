@@ -243,6 +243,8 @@ body{
     background:linear-gradient(180deg, #342a52, #0a0810);
     box-shadow:0 0 10px rgba(139,92,246,0.7);
 }
+.pf-card.is-locked{ filter:grayscale(1) brightness(0.55); box-shadow:none; }
+.pf-card.is-locked span{ font-size:9px; }
 .pf-card b{
     position:absolute;
     top:2px;
@@ -429,6 +431,7 @@ body{
     .pf-card{ width:44px; height:46px; }
     .pf-card i{ font-size:19px; margin-top:7px; }
     .pf-card span{ display:none; }
+    .pf-card.is-locked span{ display:block; }
     .pf-cards{ padding:2px 14px 6px; }
     .pf-srow b{ font-size:14px; }
     .pf-ident{ width:50%; }
