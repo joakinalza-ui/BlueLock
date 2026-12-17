@@ -35,9 +35,18 @@ const CONDITIONS = [
     { name: "Mala", gain: 0.25, match: 0.9 },
 ];
 
-// Fuerza de cada rival (3 intermedios y 3 finales), antes de ajustarla
-// al nivel del jugador que entrenas.
-const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
+// Fuerza de cada rival (3 intermedios y 3 finales): base + por_inicio × la
+// media de las estadísticas del jugador al empezar. Así un entrenamiento
+// con un equipo de referencia (5 apoyos de su nivel) gana el primer partido
+// con un 90% y llega a las finales con un 70%; sin apoyos o con apoyos
+// flojos cuesta más, y con apoyos buenos menos.
+const RIVAL_BASE = [60, 222, 356, 560, 577, 600];
+const RIVAL_PER_START = [1.5, 2.69, 3.73, 4.92, 5.07, 5.27];
+// Todo lo que sube en un entrenamiento (prácticas, descanso, partidos,
+// FLOW y bonus de campeón) se multiplica por esto, para llegar a la escala
+// de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
+// con 5 apoyos 3★ Nv.100) se llega a la S y la SS queda casi perfecta.
+const POINTS_SCALE = 3.1;
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
@@ -254,7 +263,7 @@ function startRun() {
     Object.entries(getStartBonuses(pickedSupports)).forEach(([key, points]) => {
         six[key] = Math.min(STAT_MAX, six[key] + points);
     });
-    run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 1, six, pendingMatch: null, offer: null, uses: {}, flow: 0, redraws: REDRAWS };
+    run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 1, startAvg: getTrainedAverage(six), six, pendingMatch: null, offer: null, uses: {}, flow: 0, redraws: REDRAWS };
     run.offer = rollOffer();
     saveRun();
     showRun();
@@ -301,7 +310,7 @@ function rollOffer() {
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = growthRatios[key] / 100;
-            card.gains[key] = Math.round(points[key] * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getSkillGainBonus(hero, key, card.stat)));
+            card.gains[key] = Math.round(points[key] * POINTS_SCALE * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getSkillGainBonus(hero, key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
@@ -473,7 +482,7 @@ function rest() {
     floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info");
     let raised = [];
     if (chance(0.25)) {
-        const bonus = Math.round(8 * getLevelFactor(run.heroId));
+        const bonus = Math.round(8 * POINTS_SCALE * getLevelFactor(run.heroId));
         raised = TRAINED_STATS.map((s) => s.key);
         addToAll(bonus);
         floatText(`+${bonus} a todo`, "great", 250);
@@ -511,7 +520,9 @@ function getMyStrength() {
 }
 
 function getRivalStrength(index) {
-    return Math.round(RIVAL_STRENGTH[index] * (0.55 + 0.45 * getLevelFactor(run.heroId)));
+    const hero = getCharacter(run.heroId);
+    const start = run.startAvg || getTrainedAverage(getBaseStats(hero, getCharacterLevel(hero.id)));
+    return Math.round(RIVAL_BASE[index] + RIVAL_PER_START[index] * start);
 }
 
 function getWinChance(mine, rival) {
@@ -536,7 +547,7 @@ function getMatchName(index) {
 // Antes de las finales, el FLOW acumulado estalla (una sola vez).
 function showFlow() {
     const level = getFlowLevel(run.flow);
-    const bonus = Math.round(FLOW_BONUS[level] * getLevelFactor(run.heroId));
+    const bonus = Math.round(FLOW_BONUS[level] * POINTS_SCALE * getLevelFactor(run.heroId));
     run.flowDone = true;
     run.condition = 0;
     if (bonus) addToAll(bonus);
@@ -591,7 +602,7 @@ function playMatch() {
 
     // Ganar un partido sube todas las estadísticas.
     const isFinal = index >= INTERIM_TURNS.length;
-    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * getLevelFactor(run.heroId) * (1 + getSkillTotal(getCharacter(run.heroId), "match")));
+    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * POINTS_SCALE * getLevelFactor(run.heroId) * (1 + getSkillTotal(getCharacter(run.heroId), "match")));
     addToAll(bonus);
 
     if (index === INTERIM_TURNS.length + FINAL_MATCHES - 1) {
@@ -616,7 +627,7 @@ function playMatch() {
 
 function finishRun(champion, message) {
     const hero = getCharacter(run.heroId);
-    if (champion) addToAll(Math.round(40 * getLevelFactor(run.heroId)));
+    if (champion) addToAll(Math.round(40 * POINTS_SCALE * getLevelFactor(run.heroId)));
     const entry = addTrainedPlayer(hero, run.six);
     localStorage.removeItem(RUN_KEY);
     run = null;
