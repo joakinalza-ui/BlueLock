@@ -658,8 +658,20 @@ function getTrainedAverage(six) {
 // Estadísticas base: las 6 que se entrenan. Cada personaje trae las
 // suyas al nivel 1 (characters-data.js) y suben con el nivel. Son con
 // las que empieza cada entrenamiento.
+// La suma de las 6 base depende solo del nivel, da igual la rareza: unos
+// 1505 en el Nv.1, 3325 en el Nv.65 y 5500 en el Nv.100 (curva que pasa
+// por esos tres puntos). Cada jugador reparte esa suma a su manera.
+const BASE_TOTAL_POINTS = [[1, 1505], [65, 3325], [100, 5500]];
+
+function getBaseTotalAtLevel(level) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = BASE_TOTAL_POINTS;
+    return y0 * ((level - x1) * (level - x2)) / ((x0 - x1) * (x0 - x2))
+        + y1 * ((level - x0) * (level - x2)) / ((x1 - x0) * (x1 - x2))
+        + y2 * ((level - x0) * (level - x1)) / ((x2 - x0) * (x2 - x1));
+}
+
 function getBaseStats(character, level) {
-    const factor = (120 + 1.6 * level) / 121.6;
+    const factor = getBaseTotalAtLevel(level) / BASE_TOTAL_POINTS[0][1];
     const shape = getCharacterShape(character);
     const six = {};
     TRAINED_STATS.forEach((s) => {
@@ -672,7 +684,7 @@ function getBaseStats(character, level) {
 // datos para volver a añadirlos desde cero: mientras un jugador no
 // traiga "stats" en characters-data.js, todos valen lo mismo
 // (provisional).
-const PLACEHOLDER_BASE_STAT = 110;
+const PLACEHOLDER_BASE_STAT = 250;
 
 function getCharacterShape(character) {
     if (character.stats) return character.stats;
@@ -683,14 +695,13 @@ function getCharacterShape(character) {
     return shape;
 }
 
-// Estadística principal (la del "escudo") y secundaria: sus dos mejores.
-// Al entrenar son las que más rápido suben.
-// La secundaria de cada tipo es la que sube junto a su práctica.
+// Su tipo (estadística principal) y su segundo tipo: al entrenar son las
+// que más rápido suben. Si no traen segundo tipo se usa el de su práctica.
 const STAT_SECOND = { tiro: "fisico", tecnica: "velocidad", resistencia: "velocidad", velocidad: "resistencia", fisico: "resistencia", inteligencia: "tecnica" };
 const STAT_PRACTICE_NAME = { tiro: "Tiro a puerta", tecnica: "Conducción", resistencia: "Ida y vuelta", velocidad: "Sprints", fisico: "Gimnasio", inteligencia: "Visualización" };
 
 function getTrainingProfile(character) {
-    if (character.tipo) return { main: character.tipo, second: STAT_SECOND[character.tipo] };
+    if (character.tipo) return { main: character.tipo, second: character.tipo2 || STAT_SECOND[character.tipo] };
     const shape = getCharacterShape(character);
     const keys = TRAINED_STATS.map((s) => s.key).sort((a, b) => shape[b] - shape[a]);
     return { main: keys[0], second: keys[1] };
@@ -985,6 +996,23 @@ function openTrainedPreview(uid, options = {}) {
 // x3). Cuando un jugador va de apoyo y aparece en la práctica de una de
 // sus tarjetas, lo que sube esa práctica se multiplica.
 const CARD_MULTIPLIER = { gold: 2, black: 3 };
+// Símbolo y color de cada tipo (el que sale en las esquinas de los retratos).
+const STAT_SVG_ICONS = {
+    resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
+    velocidad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>',
+    fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V5.500a2 2 0 0 1 4 0V8a2 2 0 0 1 3 1.700V14a7 7 0 0 1-7 7h-1.500A6.500 6.500 0 0 1 5 14.500z"/></svg>',
+    tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l9 6.600-3.400 10.600H6.400L3 9.100z"/></svg>',
+    inteligencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500l2.600 8 8 2.500-8 2.600L12 22.500l-2.600-7.900-8-2.600 8-2.500z"/></svg>',
+    tiro: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h5l1 5 5.500 1.500L21 15v4H3z"/></svg>',
+};
+const STAT_COLORS = { resistencia: "#ec4a6c", velocidad: "#1fb4ee", fisico: "#f08a1c", tecnica: "#a855f7", inteligencia: "#14b886", tiro: "#e8b60c" };
+
+// El símbolo de tipo de un jugador (una chapa de color con su icono).
+function buildTypeBadge(character, extraClass) {
+    if (!character.tipo) return "";
+    return `<span class="type-badge ${extraClass || ""}" style="--c:${STAT_COLORS[character.tipo]}" title="${getStatLabel(character.tipo)}">${STAT_SVG_ICONS[character.tipo]}</span>`;
+}
+
 const STAT_PRACTICE_ICON = { tiro: "⚽", tecnica: "👟", resistencia: "🔁", velocidad: "⚡", fisico: "💪", inteligencia: "🧠" };
 
 function getCharacterCards(character) {

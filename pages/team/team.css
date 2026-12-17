@@ -426,10 +426,12 @@ body{
 .tile-stars i{ font-style:normal; color:#4a5568; }
 .tile-stars i.on{ color:#facc15; text-shadow:0 0 3px rgba(250,204,21,0.6); }
 .tile-stars i.extra{ color:#38bdf8; text-shadow:0 0 3px rgba(56,189,248,0.7); }
+.tile-type{ position:absolute; top:3px; right:3px; width:18px; height:18px; border-radius:5px; }
+.tile-type svg{ width:11px; height:11px; }
 .tile-rank{
     position:absolute;
-    top:3px;
-    right:3px;
+    bottom:21px;
+    left:3px;
     min-width:17px;
     height:17px;
     padding:0 3px;
@@ -442,7 +444,7 @@ body{
     font-size:10px;
     font-weight:800;
 }
-.player-tile .player-card-upgrade-badge{ top:4px; right:4px; }
+.player-tile .player-card-upgrade-badge{ top:4px; right:24px; }
 .player-tile .quinteto-tag{ top:3px; left:3px; }
 .tile-lock{
     position:absolute;

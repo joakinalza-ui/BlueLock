@@ -44,6 +44,7 @@ function buildPlayerTileMarkup(character, spritePath, options) {
             ${opts.locked ? '<span class="tile-lock">🔒</span>' : ""}
         </span>
         ${buildTileStars(character)}
+        ${buildTypeBadge(character, "tile-type")}
         ${opts.rank ? `<span class="tile-rank">${opts.rank}</span>` : ""}
         ${opts.upgrade ? '<span class="player-card-upgrade-badge"></span>' : ""}
         ${opts.tag ? `<span class="quinteto-tag">${opts.tag}</span>` : ""}

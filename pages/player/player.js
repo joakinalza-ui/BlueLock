@@ -8,17 +8,6 @@ let planLevels = 1;
 
 const formatNumber = (n) => n.toLocaleString("es-ES");
 
-// Iconos de las 6 estadísticas (los mismos de Entrenar: corazón, flechas,
-// puño, pentágono, destello y bota).
-const STAT_ICONS = {
-    resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
-    velocidad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>',
-    fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V5.500a2 2 0 0 1 4 0V8a2 2 0 0 1 3 1.700V14a7 7 0 0 1-7 7h-1.500A6.500 6.500 0 0 1 5 14.500z"/></svg>',
-    tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l9 6.600-3.400 10.600H6.400L3 9.100z"/></svg>',
-    inteligencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500l2.600 8 8 2.500-8 2.600L12 22.500l-2.600-7.900-8-2.600 8-2.500z"/></svg>',
-    tiro: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h5l1 5 5.500 1.500L21 15v4H3z"/></svg>',
-};
-
 function renderHero() {
     const hasRealSprite = !!character.sprite;
     const spritePath = hasRealSprite ? character.sprite : PLAYER_DETAIL_PLACEHOLDER;
@@ -30,7 +19,7 @@ function renderHero() {
     document.getElementById("player-mark").textContent = character.equipoOriginal || "";
 
     document.getElementById("player-name").textContent = character.name;
-    document.getElementById("player-stars").innerHTML = buildStarSlotsHtml(character);
+    document.getElementById("player-stars").innerHTML = buildTypeBadge(character) + buildStarSlotsHtml(character);
 
     document.getElementById("player-level").textContent = isCharacterUnlocked(character)
         ? getCharacterLevel(character.id)
@@ -46,7 +35,7 @@ function renderHero() {
 function renderStats() {
     const stats = character.stats ? getBaseStats(character, getCharacterLevel(character.id)) : null;
     document.getElementById("player-stats").innerHTML = TRAINED_STATS.map((s) =>
-        `<div class="pf-srow">${STAT_ICONS[s.key] || ""}<span>${s.label}</span><b>${stats ? stats[s.key] : "—"}</b></div>`
+        `<div class="pf-srow">${STAT_SVG_ICONS[s.key] || ""}<span>${s.label}</span><b>${stats ? stats[s.key] : "—"}</b></div>`
     ).join("");
 }
 
@@ -62,7 +51,7 @@ const SKILL_KIND_ICONS = {
 function renderSkills() {
     const box = document.getElementById("player-skills");
     box.innerHTML = getTrainingSkills(character).map((skill) => {
-        const icon = skill.stat ? STAT_ICONS[skill.stat] : SKILL_KIND_ICONS[skill.kind];
+        const icon = skill.stat ? STAT_SVG_ICONS[skill.stat] : SKILL_KIND_ICONS[skill.kind];
         const value = skill.kind === "rest" ? `-${Math.round(skill.value * 100)}%` : `${Math.round(skill.value * 100)}%`;
         return `<div class="pf-skill${skill.unlocked ? "" : " is-locked"}">${icon}<span>${skill.text}</span><b>${skill.unlocked ? value : `Nv.${skill.level}`}</b></div>`;
     }).join("");

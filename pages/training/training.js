@@ -123,6 +123,7 @@ function buildPickCard(character) {
     card.dataset.id = character.id;
     card.innerHTML = `
         <img src="${thumbOf(character)}" alt="" draggable="false">
+        ${buildTypeBadge(character, "pick-type")}
         <span class="tr-pick-stars">${"★".repeat(character.rarity)}</span>
         <span class="tr-pick-name">${character.name}</span>
         <span class="tr-pick-info">Nv. ${getCharacterLevel(character.id)}</span>
