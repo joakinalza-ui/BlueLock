@@ -1,8 +1,23 @@
 const params = new URLSearchParams(window.location.search);
 const CHARACTER_ID = params.get("id");
-// La base más alta posible (★3 al nivel 100) queda casi llena.
-const STAT_BAR_MAX = 370;
 let character = null;
+// Pestaña del panel de abajo ("nivel" o "estrellas") y cuántos niveles
+// quiere subir el jugador de una vez.
+let activeTab = "nivel";
+let planLevels = 1;
+
+const formatNumber = (n) => n.toLocaleString("es-ES");
+
+// Iconos de las 6 estadísticas (los mismos de Entrenar: corazón, flechas,
+// puño, pentágono, destello y bota).
+const STAT_ICONS = {
+    resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
+    velocidad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>',
+    fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V5.500a2 2 0 0 1 4 0V8a2 2 0 0 1 3 1.700V14a7 7 0 0 1-7 7h-1.500A6.500 6.500 0 0 1 5 14.500z"/></svg>',
+    tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l9 6.600-3.400 10.600H6.400L3 9.100z"/></svg>',
+    inteligencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500l2.600 8 8 2.500-8 2.600L12 22.500l-2.600-7.900-8-2.600 8-2.500z"/></svg>',
+    tiro: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h5l1 5 5.500 1.500L21 15v4H3z"/></svg>',
+};
 
 function renderHero() {
     const hasRealSprite = !!character.sprite;
@@ -11,9 +26,7 @@ function renderHero() {
     img.src = resolveAssetPath(spritePath);
     img.alt = character.name;
     img.setAttribute("data-real-sprite", String(hasRealSprite));
-    const hero = document.getElementById("player-hero");
-    hero.classList.toggle("is-action", isActionArt(character.sprite));
-    hero.setAttribute("data-rarity", character.rarity);
+    document.getElementById("player-screen").setAttribute("data-team", character.equipoOriginal || "");
     document.getElementById("player-mark").textContent = character.equipoOriginal || "";
 
     document.getElementById("player-name").textContent = character.name;
@@ -28,58 +41,13 @@ function renderHero() {
         : "Sin equipo";
 }
 
-// Sus 6 estadísticas base al nivel actual.
+// Sus 6 estadísticas base al nivel actual. Mientras no tenga datos se
+// ven los huecos con "—".
 function renderStats() {
-    const box = document.getElementById("player-stats");
-    if (box.nextElementSibling) box.nextElementSibling.hidden = !character.stats;
-    if (!character.stats) {
-        box.innerHTML = '<div class="pd-note pf-empty">Sin estadísticas todavía: se añadirán desde cero.</div>';
-        return;
-    }
-    const stats = getBaseStats(character, getCharacterLevel(character.id));
-    document.getElementById("player-stats").innerHTML = TRAINED_STATS.map((s) => {
-        const width = Math.min(100, (stats[s.key] / STAT_BAR_MAX) * 100);
-        return `<div class="pf-stat"><span>${s.label}</span><b>${stats[s.key]}</b><i style="--w:${width}%"></i></div>`;
-    }).join("");
-}
-
-// Todo lo que cambia al subir de nivel.
-function refreshPlayer() {
-    renderHero();
-    renderStarUpSection();
-    renderStats();
-    renderLevelUpSection();
-}
-
-// Mejora de estrella: cada copia repetida da una, pero hay que aplicarla.
-function renderStarUpSection() {
-    const section = document.getElementById("player-starup-section");
-    section.hidden = !isCharacterUnlocked(character);
-    if (section.hidden) return;
-    const btn = document.getElementById("player-starup-btn");
-    const available = getStarUpgradesAvailable(character);
-    const stars = getCharacterStars(character);
-    btn.onclick = null;
-    if (available > 0) {
-        btn.disabled = false;
-        btn.textContent = `★ Mejorar estrella (${available} ${available === 1 ? "disponible" : "disponibles"})`;
-        btn.onclick = () => {
-            if (applyStarUpgrade(character)) refreshPlayer();
-        };
-    } else if (stars.base + stars.extra >= STARS_MAX) {
-        btn.disabled = true;
-        btn.textContent = "Estrellas al máximo (5 ★)";
-    } else {
-        btn.disabled = true;
-        btn.textContent = "Sin copias para mejorar estrella";
-    }
-}
-
-// Copias repetidas: no suben el nivel; mejoran su ayuda como apoyo.
-function renderCopiesNote() {
-    const note = document.getElementById("player-copies-note");
-    note.hidden = !isCharacterUnlocked(character);
-    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★) que aplicas tú desde el botón de arriba.`;
+    const stats = character.stats ? getBaseStats(character, getCharacterLevel(character.id)) : null;
+    document.getElementById("player-stats").innerHTML = TRAINED_STATS.map((s) =>
+        `<div class="pf-srow">${STAT_ICONS[s.key] || ""}<span>${s.label}</span><b>${stats ? stats[s.key] : "—"}</b></div>`
+    ).join("");
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
@@ -93,72 +61,126 @@ function getAffordableLevels(level, coins) {
     return { levels, cost };
 }
 
+// Lo que cuesta subir `levels` niveles desde `level`.
+function getLevelsCost(level, levels) {
+    let cost = 0;
+    for (let i = 0; i < levels; i++) cost += getLevelUpCost(level + i);
+    return cost;
+}
+
 function levelUpBy(levels, cost) {
     if (!levels || !spendEgoFuel(cost)) return;
     setCharacterLevel(character.id, getCharacterLevel(character.id) + levels);
     // Misión Normal "Sube de nivel X veces": cuenta cada nivel.
     for (let i = 0; i < levels; i++) incrementLifetimeLevelUps();
+    planLevels = 1;
     refreshPlayer();
 }
 
-// Cualquier jugador conseguido sube con monedas, hasta LEVEL_MAX.
-function renderLevelUpSection() {
-    const section = document.getElementById("player-levelup-section");
-    const wallet = document.getElementById("player-wallet");
-    section.hidden = !isCharacterUnlocked(character);
-    wallet.hidden = section.hidden;
-    if (section.hidden) return;
-
-    const level = getCharacterLevel(character.id);
-    const coins = getEgoFuel();
-    const btn = document.getElementById("player-levelup-btn");
-    const maxBtn = document.getElementById("player-levelup-max-btn");
-    const coin = `<img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas">`;
-    const format = (n) => n.toLocaleString("es-ES");
-
-    document.getElementById("player-levelup-fuel").textContent = `${format(coins)} monedas`;
-    btn.onclick = null;
-    btn.disabled = true;
-    maxBtn.hidden = true;
-
-    if (level >= LEVEL_MAX) {
-        btn.textContent = "Nivel máximo";
-        return;
-    }
-
-    const cost = getLevelUpCost(level);
-    if (coins < cost) {
-        btn.innerHTML = `Faltan ${coin} ${format(cost - coins)}`;
-        return;
-    }
-
-    btn.disabled = false;
-    btn.innerHTML = `+1 nivel ${coin} ${format(cost)}`;
-    btn.onclick = () => levelUpBy(1, cost);
-
-    const max = getAffordableLevels(level, coins);
-    maxBtn.hidden = max.levels < 2;
-    maxBtn.innerHTML = `+${max.levels} niveles ${coin} ${format(max.cost)}`;
-    maxBtn.onclick = () => levelUpBy(max.levels, max.cost);
+// Todo lo que cambia al subir de nivel o de estrella.
+function refreshPlayer() {
+    renderHero();
+    renderStats();
+    renderPanel();
 }
 
-function renderLockedSection() {
-    const section = document.getElementById("player-locked-section");
-    section.hidden = isCharacterUnlocked(character);
-    if (section.hidden) return;
-    document.getElementById("player-locked-how").textContent = character.gachaExcluded
-        ? "Consíguelo en el Mapa de Fichajes."
-        : "Consíguelo en el Gacha.";
+// Panel de abajo: selector de niveles o mejora de estrella, y el botón
+// naranja "Mejorar" de la franja azul.
+function renderPanel() {
+    const owned = isCharacterUnlocked(character);
+    const go = document.getElementById("pf-go");
+    const wallet = document.getElementById("player-wallet");
+    wallet.hidden = !owned;
+    document.getElementById("player-locked-section").hidden = owned;
+    document.querySelectorAll(".player-tab-panel").forEach((panel) => {
+        panel.hidden = !owned || panel.dataset.tabPanel !== activeTab;
+    });
+    go.onclick = null;
+    go.disabled = true;
+
+    if (!owned) {
+        go.textContent = "Bloqueado";
+        document.getElementById("player-locked-how").textContent = character.gachaExcluded
+            ? "Consíguelo en el Mapa de Fichajes."
+            : "Consíguelo en el Gacha.";
+        return;
+    }
+
+    const coins = getEgoFuel();
+    document.getElementById("player-levelup-fuel").textContent = formatNumber(coins);
+    if (activeTab === "estrellas") renderStarsPanel(go);
+    else renderLevelPanel(go, coins);
+}
+
+function renderLevelPanel(go, coins) {
+    const level = getCharacterLevel(character.id);
+    const room = LEVEL_MAX - level;
+    const less = document.getElementById("lv-less");
+    const more = document.getElementById("lv-more");
+    const min = document.getElementById("lv-min");
+    const max = document.getElementById("lv-max");
+    const cost = document.getElementById("lv-cost");
+    const coin = `<img src="${resolveAssetPath("assets/icons/coin.svg")}" alt="monedas">`;
+
+    go.textContent = "Mejorar";
+    document.getElementById("lv-from").textContent = `Nv.${level}`;
+
+    if (room <= 0) {
+        document.getElementById("lv-to").textContent = "Nivel máximo";
+        [less, more, min, max].forEach((b) => { b.disabled = true; });
+        cost.classList.remove("is-short");
+        cost.innerHTML = "—";
+        return;
+    }
+
+    planLevels = Math.max(1, Math.min(planLevels, room));
+    const total = getLevelsCost(level, planLevels);
+    const best = Math.max(1, Math.min(room, getAffordableLevels(level, coins).levels));
+    document.getElementById("lv-to").textContent = `Nv.${level + planLevels}`;
+    less.disabled = min.disabled = planLevels <= 1;
+    more.disabled = planLevels >= room;
+    max.disabled = planLevels >= best;
+    cost.classList.toggle("is-short", total > coins);
+    cost.innerHTML = `${coin}<span class="need">${formatNumber(total)}</span><span class="have">/ ${formatNumber(coins)}</span>`;
+
+    less.onclick = () => { planLevels -= 1; renderPanel(); };
+    more.onclick = () => { planLevels += 1; renderPanel(); };
+    min.onclick = () => { planLevels = 1; renderPanel(); };
+    max.onclick = () => { planLevels = best; renderPanel(); };
+
+    if (total <= coins) {
+        go.disabled = false;
+        go.onclick = () => levelUpBy(planLevels, total);
+    }
+}
+
+// Mejora de estrella: cada copia repetida da una, pero hay que aplicarla.
+function renderStarsPanel(go) {
+    const available = getStarUpgradesAvailable(character);
+    const stars = getCharacterStars(character);
+    document.getElementById("star-box").innerHTML = buildStarSlotsHtml(character);
+    document.getElementById("player-copies-note").textContent =
+        `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★). Mejoras disponibles: ${available}.`;
+
+    if (available > 0) {
+        go.textContent = "Mejorar estrella";
+        go.disabled = false;
+        go.onclick = () => {
+            if (applyStarUpgrade(character)) refreshPlayer();
+        };
+    } else if (stars.base + stars.extra >= STARS_MAX) {
+        go.textContent = "Al máximo";
+    } else {
+        go.textContent = "Sin copias";
+    }
 }
 
 function initTabs() {
     document.querySelectorAll(".player-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
+            activeTab = tab.dataset.tab;
             document.querySelectorAll(".player-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
-            document.querySelectorAll(".player-tab-panel").forEach((panel) => {
-                panel.hidden = panel.dataset.tabPanel !== tab.dataset.tab;
-            });
-            document.querySelector(".pf-body").scrollTop = 0;
+            renderPanel();
         });
     });
 }
@@ -189,8 +211,9 @@ function initActionButton() {
     slot.appendChild(btn);
 }
 
-function initBackButton() {
+function initBackButtons() {
     document.getElementById("player-back-btn").addEventListener("click", () => history.back());
+    document.getElementById("pf-back").addEventListener("click", () => history.back());
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -201,11 +224,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderHero();
     renderStats();
-    renderCopiesNote();
-    renderStarUpSection();
-    renderLevelUpSection();
-    renderLockedSection();
+    renderPanel();
     initTabs();
     initActionButton();
-    initBackButton();
+    initBackButtons();
 });

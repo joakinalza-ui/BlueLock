@@ -15,90 +15,34 @@ body{
     font-family:system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Ficha: retrato grande arriba, pestañas y debajo el contenido, que es lo
-   único que se desplaza si no cabe. */
+/* Ficha estilo PWC: arriba el jugador con sus estadísticas, abajo un panel
+   claro con pestañas (Fortalecimiento / Estrellas) y los botones. */
 #player-screen{
+    --team:#334155;
     height:100vh;
     height:100dvh;
     max-width:480px;
     margin:0 auto;
+    padding-bottom:var(--nav-total, 57px);
     display:flex;
     flex-direction:column;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--team) 60%, #0b1224) 0%, #0b1224 62%);
 }
+#player-screen[data-team="Z"]{ --team:#1d4ed8; }
+#player-screen[data-team="V"]{ --team:#5b3fa8; }
+#player-screen[data-team="W"]{ --team:#2f8a52; }
+#player-screen[data-team="X"]{ --team:#64748b; }
+#player-screen[data-team="Y"]{ --team:#c2412f; }
 
-/* Retrato */
-.pf-hero{
-    --el:#7fa8ff;
-    position:relative;
+/* Barra de arriba: volver y monedas */
+.pf-top{
     flex-shrink:0;
-    height:calc(46vh + env(safe-area-inset-top));
-    min-height:290px;
-    max-height:calc(440px + env(safe-area-inset-top));
-    overflow:hidden;
-    background:
-        radial-gradient(90% 65% at 50% 45%, color-mix(in srgb, var(--el) 38%, transparent), transparent 70%),
-        linear-gradient(180deg, #121c38 0%, #070b14 100%);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:max(10px, env(safe-area-inset-top)) 12px 4px;
 }
-.pf-hero[data-rarity="3"]{ --el:#fbbf24; }
-.pf-hero[data-rarity="2"]{ --el:#60a5fa; }
-
-/* Letra del equipo, grande y tenue, detrás del jugador */
-.pf-mark{
-    position:absolute;
-    top:-4%;
-    left:50%;
-    transform:translateX(-50%);
-    font-size:250px;
-    font-weight:900;
-    font-style:italic;
-    line-height:1;
-    color:color-mix(in srgb, var(--el) 16%, transparent);
-    pointer-events:none;
-}
-
-.pf-hero img{
-    position:absolute;
-    left:0;
-    bottom:0;
-    width:100%;
-    height:calc(100% - max(14px, env(safe-area-inset-top)));
-    object-fit:contain;
-    object-position:bottom center;
-    filter:drop-shadow(0 0 16px color-mix(in srgb, var(--el) 55%, transparent));
-}
-/* Poses de acción: enteras, entre la muesca del móvil y el nombre. */
-.pf-hero.is-action img{
-    bottom:88px;
-    height:calc(100% - 88px - max(10px, env(safe-area-inset-top)));
-    left:50%;
-    width:auto;
-    aspect-ratio:1;
-    max-width:100%;
-    transform:translateX(-50%);
-    /* La ilustración es un cuadrado: se difuminan sus bordes para que no
-       se vea el corte. */
-    -webkit-mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
-    mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
-    -webkit-mask-composite:source-in;
-    mask-composite:intersect;
-}
-
-.pf-hero::after{
-    content:"";
-    position:absolute;
-    left:0;
-    right:0;
-    bottom:0;
-    height:45%;
-    background:linear-gradient(180deg, transparent, rgba(7,11,20,0.85) 55%, #070b14);
-    pointer-events:none;
-}
-
 .player-back{
-    position:absolute;
-    top:max(12px, env(safe-area-inset-top));
-    left:12px;
-    z-index:3;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -110,22 +54,123 @@ body{
     color:#fff;
     cursor:pointer;
 }
+.pf-wallet{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    height:32px;
+    padding:0 12px;
+    border-radius:9px;
+    background:linear-gradient(180deg, #3a79b8 0%, #245485 100%);
+    border:2px solid #fff;
+    font-size:13px;
+    font-weight:800;
+}
+.pf-wallet[hidden]{ display:none; }
+.pf-wallet img{ width:16px; height:16px; }
 
-.pf-info{
+/* Zona del jugador */
+.pf-main{
+    position:relative;
+    flex:1 1 0;
+    min-height:230px;
+    overflow:hidden;
+}
+.pf-mark{
+    position:absolute;
+    top:-6%;
+    left:8%;
+    font-size:260px;
+    font-weight:900;
+    font-style:italic;
+    line-height:1;
+    color:rgba(255,255,255,0.07);
+    pointer-events:none;
+}
+.pf-art{
     position:absolute;
     left:0;
-    right:0;
-    bottom:6px;
-    z-index:2;
-    text-align:center;
-    padding:0 14px;
+    top:0;
+    bottom:0;
+    width:64%;
+    -webkit-mask-image:linear-gradient(90deg, #000 70%, transparent), linear-gradient(180deg, #000 80%, transparent);
+    mask-image:linear-gradient(90deg, #000 70%, transparent), linear-gradient(180deg, #000 80%, transparent);
+    -webkit-mask-composite:source-in;
+    mask-composite:intersect;
 }
-.player-stars{ font-size:15px; letter-spacing:3px; }
+.pf-art img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center top;
+    display:block;
+}
+
+/* Panel de estadísticas */
+.pf-statbox{
+    position:absolute;
+    right:10px;
+    top:8px;
+    width:46%;
+    max-width:210px;
+}
+.pf-statbox-tab{
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:7px 7px 0 0;
+    background:#1d5aa6;
+    color:#fff;
+    font-size:11.5px;
+    font-weight:800;
+}
+.pf-stats{
+    padding:4px 8px 6px;
+    border-radius:0 8px 8px 8px;
+    background:rgba(232,236,243,0.96);
+    box-shadow:0 3px 10px rgba(0,0,0,0.35);
+}
+.pf-srow{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:6px 0 5px;
+    border-bottom:2px solid #2a5da0;
+    font-size:12.5px;
+    font-weight:800;
+    color:#1b3358;
+}
+.pf-srow:last-child{ border-bottom:none; }
+.pf-srow svg{ flex-shrink:0; width:16px; height:16px; color:#2a6cc0; }
+.pf-srow span{ flex:1; }
+.pf-srow b{
+    font-size:15px;
+    color:#ee8a2a;
+    font-variant-numeric:tabular-nums;
+}
+
+/* Estrellas, nombre y etiquetas bajo el jugador */
+.pf-ident{
+    position:absolute;
+    left:12px;
+    bottom:8px;
+    width:58%;
+    z-index:2;
+}
+.player-stars{ font-size:16px; letter-spacing:2px; text-shadow:0 2px 4px rgba(0,0,0,0.6); }
 .player-stars i{ font-style:normal; color:#4a5568; }
 .player-stars i.on{ color:#facc15; }
 .player-stars i.extra{ color:#38bdf8; }
-.player-name{ font-size:27px; font-weight:900; font-style:italic; line-height:1.1; text-shadow:0 3px 8px #000; }
-.player-meta-row{ display:flex; justify-content:center; gap:6px; margin-top:6px; }
+.player-name{
+    margin-top:2px;
+    padding-left:8px;
+    border-left:3px solid #fff;
+    font-size:22px;
+    font-weight:900;
+    font-style:italic;
+    line-height:1.1;
+    text-shadow:0 3px 8px #000;
+}
+.player-meta-row{ display:flex; gap:6px; margin-top:6px; }
 .pd-pill{
     display:inline-flex;
     align-items:center;
@@ -138,140 +183,180 @@ body{
     color:#cbd5f5;
 }
 .pd-pill.level b{ margin-left:4px; color:#fff; font-size:13px; }
-.pd-pill.level{ border-color:var(--el); }
+.pd-pill.level{ border-color:#fbbf24; }
 
-/* Subir de nivel */
-.pf-levelup{
+/* Panel claro de abajo */
+.pf-panel{
     flex-shrink:0;
-    display:flex;
-    gap:8px;
-    padding:8px 14px 0;
+    background:#e9eef6;
+    color:#1b3358;
+    border-radius:14px 14px 0 0;
 }
-.pf-levelup[hidden]{ display:none; }
-.player-levelup-btn{
+.player-tabs{
+    display:flex;
+    border-bottom:2px solid #1d5aa6;
+    border-radius:14px 14px 0 0;
+    overflow:hidden;
+}
+.player-tab{
     flex:1;
-    min-height:46px;
+    padding:11px 4px;
+    border:none;
+    background:#fff;
+    color:#1b3358;
+    font-family:inherit;
+    font-size:14px;
+    font-weight:800;
+    cursor:pointer;
+}
+.player-tab.is-active{ background:#1d5aa6; color:#fff; }
+
+.pf-panel-body{
+    padding:10px 12px 8px;
+    min-height:112px;
+}
+.player-tab-panel{ display:flex; flex-direction:column; gap:8px; }
+.player-tab-panel[hidden]{ display:none; }
+
+/* Selector de niveles */
+.pf-lv{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:6px;
+    border-radius:10px;
+    background:#cfdcec;
+}
+.pf-arrow{
+    flex-shrink:0;
+    width:40px;
+    height:38px;
+    border:none;
+    border-radius:8px;
+    background:#fff;
+    color:#1d5aa6;
+    font-size:13px;
+    font-weight:900;
+    letter-spacing:-2px;
+    box-shadow:0 2px 0 #9fb3cf;
+    cursor:pointer;
+}
+.pf-arrow:active:not(:disabled){ transform:translateY(2px); box-shadow:none; }
+.pf-arrow:disabled{ background:#aab8cc; color:#7d8da6; box-shadow:none; cursor:default; }
+.pf-lv-mid{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    line-height:1.2;
+    font-size:14px;
+    font-weight:800;
+    text-align:center;
+}
+.pf-lv-mid b{ font-size:15px; }
+.pf-lv-to{ font-size:16px; }
+.pf-down{
+    width:0;
+    height:0;
+    border-left:6px solid transparent;
+    border-right:6px solid transparent;
+    border-top:7px solid #1d5aa6;
+    margin:1px 0;
+}
+
+.pf-cost{
     display:flex;
     align-items:center;
     justify-content:center;
     gap:6px;
-    padding:6px 8px;
-    border:none;
-    border-bottom:4px solid #1e3a8a;
-    border-radius:13px;
-    background:linear-gradient(180deg, #3b82f6, #1d4ed8);
-    color:#fff;
-    font-family:inherit;
-    font-size:13px;
+    min-height:34px;
+    border-radius:8px;
+    background:#fff;
+    border:1px solid #c3d0e2;
+    font-size:14px;
     font-weight:800;
-    cursor:pointer;
 }
-.player-levelup-btn:active:not(:disabled){ transform:translateY(2px); border-bottom-width:2px; }
-.player-levelup-btn.player-starup-btn{ background:linear-gradient(180deg, #38bdf8, #0284c7); border-bottom-color:#075985; }
-.player-levelup-btn.player-levelup-max{ background:linear-gradient(180deg, #f59e0b, #d97706); border-bottom-color:#92400e; }
-.player-levelup-btn:disabled{ background:#1a2440; border-bottom-color:#111a30; color:#8fa3cf; cursor:default; }
-.player-levelup-btn[hidden]{ display:none; }
-.player-levelup-btn img{ width:16px; height:16px; }
-.pf-wallet{
-    flex-shrink:0;
+.pf-cost img{ width:18px; height:18px; }
+.pf-cost .need{ color:#1b3358; }
+.pf-cost .have{ color:#5a6e8f; }
+.pf-cost.is-short .need{ color:#d8342a; }
+
+/* Estrellas */
+.pf-starbox{
     display:flex;
-    justify-content:space-between;
-    gap:10px;
-    padding:6px 16px 0;
-    font-size:11px;
-    color:#8fa3cf;
+    justify-content:center;
+    padding:12px 8px;
+    border-radius:10px;
+    background:#cfdcec;
+    font-size:30px;
+    letter-spacing:4px;
 }
-.pf-wallet[hidden]{ display:none; }
-.pf-wallet b{ color:#fbbf24; }
+.pf-starbox i{ font-style:normal; color:#aab8cc; }
+.pf-starbox i.on{ color:#f5b400; }
+.pf-starbox i.extra{ color:#1ea0e8; }
+.pd-note{ font-size:11.5px; line-height:1.45; color:#4a5f82; text-align:center; }
 
 .player-locked-box{
-    margin:8px 14px 0;
+    margin-bottom:8px;
     padding:10px;
-    border-radius:13px;
-    border:1px dashed #33487d;
+    border-radius:10px;
+    border:1px dashed #6f87ad;
     text-align:center;
-    font-size:12px;
-    color:#9aa6c3;
+    font-size:12.5px;
+    color:#4a5f82;
 }
 .player-locked-box[hidden]{ display:none; }
-.player-locked-title{ font-weight:800; color:#fff; }
-
-/* Pestañas */
-.player-tabs{
-    flex-shrink:0;
-    display:flex;
-    gap:6px;
-    margin:10px 14px 0;
-    border-bottom:2px solid #1b2745;
-}
-.player-tab{
-    flex:1;
-    padding:9px 4px;
-    border:none;
-    border-bottom:3px solid transparent;
-    margin-bottom:-2px;
-    background:none;
-    color:#7486b0;
-    font-family:inherit;
-    font-size:13px;
-    font-weight:800;
-    text-transform:uppercase;
-    letter-spacing:0.5px;
-    cursor:pointer;
-}
-.player-tab.is-active{ color:#fff; border-bottom-color:#60a5fa; }
-
-.pf-body{
-    flex:1;
-    min-height:0;
-    overflow-y:auto;
-    padding:12px 14px max(18px, env(safe-area-inset-bottom));
-}
-.player-tab-panel{ display:flex; flex-direction:column; gap:14px; }
-.player-tab-panel[hidden]{ display:none; }
-.player-section{ display:flex; flex-direction:column; gap:8px; }
-.pd-section-title{
-    font-size:11px;
-    font-weight:800;
-    text-transform:uppercase;
-    letter-spacing:1px;
-    color:#7486b0;
-}
-.pd-note{ font-size:11px; line-height:1.45; color:#9aa6c3; text-align:center; }
-
-/* Estadísticas base */
-.pf-stats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.pf-stat{
-    padding:9px 12px 11px;
-    border-radius:14px;
-    background:linear-gradient(180deg, #131e3c, #0d1428);
-    border:1px solid #24325a;
-}
-.pf-stat span{ font-size:11px; font-weight:700; color:#9aa6c3; }
-.pf-stat b{ display:block; font-size:25px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
-.pf-stat i{ display:block; height:4px; margin-top:5px; border-radius:3px; background:#1c2745; overflow:hidden; }
-.pf-stat i::after{ content:""; display:block; height:100%; width:var(--w); background:linear-gradient(90deg, #3b82f6, #7dd3fc); }
-
-/* Cartas de apoyo */
-.pd-card-list{ display:flex; flex-direction:column; gap:6px; }
-.pd-card-row{ border-radius:12px; border:1px solid #24325a; background:#0d1428; padding:9px 12px; }
-.pd-card-row b{ display:block; font-size:12.5px; }
-.pd-card-row span{ display:block; font-size:10.5px; color:#b7c4de; }
-.pd-card-row.is-gold{ border-color:#ffd66b; background:linear-gradient(180deg,#3d2c05,#1c1503); }
-.pd-card-row.is-blue{ border-color:#3f9bff; background:linear-gradient(180deg,#153a66,#0d1d36); }
-.pd-card-row.is-locked{ opacity:0.5; border-style:dashed; }
+.player-locked-title{ font-weight:800; color:#1b3358; }
 
 /* Botón contextual (Cambiar jugador / Añadir al equipo) */
-.player-action-slot:not(:empty){ flex-shrink:0; padding:8px 14px max(12px, env(safe-area-inset-bottom)); }
+.player-action-slot:not(:empty){ padding:0 12px 8px; }
 .player-action-btn{
     width:100%;
-    padding:13px;
-    border-radius:13px;
+    padding:11px;
+    border-radius:10px;
     border:none;
-    background:#7fa8ff;
-    color:#0a0f1c;
+    background:#1d5aa6;
+    color:#fff;
     font-family:inherit;
     font-weight:800;
     font-size:14px;
     cursor:pointer;
+}
+
+/* Franja azul con Volver y Mejorar */
+.pf-actions{
+    flex-shrink:0;
+    display:flex;
+    gap:12px;
+    padding:10px 14px 12px;
+    background:linear-gradient(180deg, #2b6aa8, #1f4f86);
+}
+.pf-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    height:44px;
+    border:none;
+    border-radius:8px;
+    font-family:inherit;
+    font-size:15px;
+    font-weight:800;
+    cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,0.25);
+}
+.pf-btn:active:not(:disabled){ transform:translateY(2px); box-shadow:none; }
+.pf-btn-back{ flex:0 0 32%; background:#fff; color:#1d5aa6; }
+.pf-btn-go{ flex:1; background:linear-gradient(180deg, #ff9a3c, #f07a14); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,0.3); }
+.pf-btn-go:disabled{ background:#9aa6b8; color:#e6ebf3; text-shadow:none; cursor:default; box-shadow:none; }
+.pf-btn[hidden]{ display:none; }
+
+/* Pantallas bajas (iPhone con las barras de Safari): todo más compacto */
+@media (max-height:720px){
+    .pf-srow{ padding:4px 0 3px; font-size:12px; }
+    .pf-srow b{ font-size:14px; }
+    .pf-ident{ width:50%; }
+    .player-name{ font-size:19px; }
+    .pf-panel-body{ min-height:96px; padding-top:8px; }
+    .pf-btn{ height:40px; }
 }

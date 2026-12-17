@@ -12,20 +12,34 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
-    <link rel="stylesheet" href="player.css?v=9">
+    <link rel="stylesheet" href="../../css/nav.css?v=4">
+    <link rel="stylesheet" href="player.css?v=11">
 </head>
 <body>
 
     <script>window.BL_ASSET_BASE = "../../";</script>
-    <script src="../../js/main.js"></script>
+    <script src="../../js/main.js?v=6"></script>
     <script src="../../js/characters-data.js"></script>
 
     <div id="player-screen">
-        <div class="pf-hero" id="player-hero">
-            <span class="pf-mark" id="player-mark"></span>
-            <img id="player-hero-img" alt="">
+        <div class="pf-top">
             <button class="player-back" id="player-back-btn" type="button" aria-label="Volver"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
-            <div class="pf-info">
+            <div class="pf-wallet" id="player-wallet" hidden>
+                <img src="../../assets/icons/coin.svg" alt="monedas">
+                <b id="player-levelup-fuel"></b>
+            </div>
+        </div>
+
+        <div class="pf-main" id="player-hero">
+            <span class="pf-mark" id="player-mark"></span>
+            <div class="pf-art"><img id="player-hero-img" alt=""></div>
+
+            <div class="pf-statbox">
+                <div class="pf-statbox-tab">Estados base</div>
+                <div class="pf-stats" id="player-stats"></div>
+            </div>
+
+            <div class="pf-ident">
                 <div class="player-stars" id="player-stars"></div>
                 <h1 class="player-name" id="player-name"></h1>
                 <div class="player-meta-row">
@@ -35,46 +49,60 @@
             </div>
         </div>
 
-        <div class="player-locked-box" id="player-locked-section" hidden>
-            <div class="player-locked-title">🔒 Todavía no lo tienes</div>
-            <div id="player-locked-how"></div>
-        </div>
-        <div class="pf-levelup" id="player-levelup-section" hidden>
-            <button class="player-levelup-btn" id="player-levelup-btn" type="button"></button>
-            <button class="player-levelup-btn player-levelup-max" id="player-levelup-max-btn" type="button"></button>
-        </div>
-        <div class="pf-wallet" id="player-wallet" hidden>
-            <span>Más nivel, mejor entrenamiento</span>
-            <span>Tienes <b id="player-levelup-fuel"></b></span>
-        </div>
+        <div class="pf-panel">
+            <div class="player-tabs">
+                <button class="player-tab is-active" type="button" data-tab="nivel">Fortalecimiento</button>
+                <button class="player-tab" type="button" data-tab="estrellas">Estrellas</button>
+            </div>
 
-        <div class="pf-levelup" id="player-starup-section" hidden>
-            <button class="player-levelup-btn player-starup-btn" id="player-starup-btn" type="button"></button>
-        </div>
+            <div class="pf-panel-body">
+                <div class="player-locked-box" id="player-locked-section" hidden>
+                    <div class="player-locked-title">🔒 Todavía no lo tienes</div>
+                    <div id="player-locked-how"></div>
+                </div>
 
-        <div class="player-tabs">
-            <button class="player-tab is-active" type="button" data-tab="resumen">Resumen</button>
-            <button class="player-tab" type="button" data-tab="entrenamiento">Copias</button>
-        </div>
+                <div class="player-tab-panel" data-tab-panel="nivel">
+                    <div class="pf-lv">
+                        <button class="pf-arrow" id="lv-min" type="button" aria-label="Mínimo">&#9664;&#9664;</button>
+                        <button class="pf-arrow" id="lv-less" type="button" aria-label="Menos">&#9664;</button>
+                        <div class="pf-lv-mid">
+                            <span>Fortalecimiento <b id="lv-from"></b></span>
+                            <i class="pf-down"></i>
+                            <span class="pf-lv-to"><b id="lv-to"></b></span>
+                        </div>
+                        <button class="pf-arrow" id="lv-more" type="button" aria-label="Más">&#9654;</button>
+                        <button class="pf-arrow" id="lv-max" type="button" aria-label="Máximo">&#9654;&#9654;</button>
+                    </div>
+                    <div class="pf-cost" id="lv-cost"></div>
+                </div>
 
-        <div class="pf-body">
-            <div class="player-tab-panel" data-tab-panel="resumen">
-                <div class="player-section">
-                    <div class="pd-section-title">Estadísticas base</div>
-                    <div class="pf-stats" id="player-stats"></div>
-                    <div class="pd-note">Con estas empieza a entrenar; suben con el nivel. En los partidos juega con las que consiga al entrenar (los ya entrenados no cambian).</div>
+                <div class="player-tab-panel" data-tab-panel="estrellas" hidden>
+                    <div class="pf-starbox" id="star-box"></div>
+                    <div class="pd-note" id="player-copies-note"></div>
                 </div>
             </div>
 
-            <div class="player-tab-panel" data-tab-panel="entrenamiento" hidden>
-                <div class="pd-note" id="player-copies-note"></div>
-            </div>
+            <div class="player-action-slot" id="player-action-slot"></div>
         </div>
 
-        <div class="player-action-slot" id="player-action-slot"></div>
+        <div class="pf-actions">
+            <button class="pf-btn pf-btn-back" id="pf-back" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                Volver
+            </button>
+            <button class="pf-btn pf-btn-go" id="pf-go" type="button">Mejorar</button>
+        </div>
     </div>
 
-    <script src="player.js?v=13"></script>
+    <nav id="bottom-menu" class="is-fixed">
+        <a class="nav-plate" href="../../index.html" aria-label="Inicio" style="background-image:url('../../assets/ui/pwc/nav-inicio-off.png')"><span>Inicio</span></a>
+        <a class="nav-plate is-active" href="../team/index.html" aria-label="Equipo" style="background-image:url('../../assets/ui/pwc/nav-equipo-on.png')"><span>Equipo</span></a>
+        <a class="nav-plate" href="../play/index.html" aria-label="Jugar" style="background-image:url('../../assets/ui/pwc/nav-jugar.png')"><span>Jugar</span></a>
+        <a class="nav-plate" href="../gacha/index.html" aria-label="Gacha" style="background-image:url('../../assets/ui/pwc/nav-gacha.png')"><span>Gacha</span></a>
+        <a class="nav-menu" href="../menu/index.html" aria-label="Menú" style="background-image:url('../../assets/ui/pwc/nav-menu.png')"></a>
+    </nav>
+
+    <script src="player.js?v=14"></script>
 
 </body>
 </html>
