@@ -130,62 +130,23 @@ function buildPickCard(character) {
         <img src="${thumbOf(character)}" alt="" draggable="false">
         <span class="tr-pick-stars">${"★".repeat(character.rarity)}</span>
         <span class="tr-pick-name">${character.name}</span>
-        <span class="tr-pick-info">Nv. ${getCharacterLevel(character.id)} · ${statLabel(getTrainingProfile(character).main).slice(0, 3)}</span>
+        <span class="tr-pick-info">Nv. ${getCharacterLevel(character.id)}</span>
     `;
     return card;
 }
 
-// En los apoyos se ven sus 3 cartas y lo que dan al empezar.
+// Los apoyos ya no enseñan cartas ni bono (se borraron para rehacerlos).
 function buildSupportPickCard(character) {
-    const card = buildPickCard(character);
-    const bonus = getSupportStartBonus(character);
-    const cards = getSupportCards(character).map((c) =>
-        `<i class="${c.gold ? "gold" : "blue"}${c.owned ? "" : " locked"}">${PRACTICES[c.stat].icon}</i>`).join("");
-    card.querySelector(".tr-pick-info").innerHTML = `+${bonus.points} ${statLabel(bonus.stat).slice(0, 3)}`;
-    card.insertAdjacentHTML("beforeend", `<span class="tr-pick-cards">${cards}</span>`);
-    card.insertAdjacentHTML("beforeend", '<span class="tr-pick-more" role="button" aria-label="Ver qué aporta">i</span>');
-    card.querySelector(".tr-pick-more").addEventListener("click", (event) => {
-        event.stopPropagation();
-        showSupportDetail(character.id);
-    });
-    return card;
+    return buildPickCard(character);
 }
 
 function getStartBonuses(supportIds) {
     const totals = {};
     supportIds.forEach((id) => {
         const bonus = getSupportStartBonus(getCharacter(id));
-        totals[bonus.stat] = (totals[bonus.stat] || 0) + bonus.points;
+        if (bonus.points) totals[bonus.stat] = (totals[bonus.stat] || 0) + bonus.points;
     });
     return totals;
-}
-
-// Todo lo que aporta un apoyo, antes de elegirlo.
-function showSupportDetail(id) {
-    const character = getCharacter(id);
-    const bonus = getSupportStartBonus(character);
-    const selected = pickedSupports.includes(id);
-    const cards = getSupportCards(character).map((card) =>
-        `<li class="${card.gold ? "gold" : "blue"}${card.owned ? "" : " locked"}">${card.gold ? "🟡 Dorada" : "🔵 Azul"} · ${PRACTICES[card.stat].name}${card.owned ? "" : " (con su primera copia)"}</li>`).join("");
-
-    openModal(`
-        <p class="tr-kicker">Apoyo</p>
-        <img class="tr-detail-img" src="${thumbOf(character)}" alt="">
-        <h2>${character.name}</h2>
-        <div class="tr-detail">
-            <h3>Al empezar</h3>
-            <ul><li>+${bonus.points} ${statLabel(bonus.stat)}</li></ul>
-            <h3>Sus cartas</h3>
-            <ul>${cards}</ul>
-        </div>
-        <button class="tr-primary" type="button" id="tr-detail-toggle">${selected ? "Quitar del equipo" : "Añadir como apoyo"}</button>
-        <button class="tr-secondary" type="button" id="tr-close">Cerrar</button>
-    `);
-    $("tr-detail-toggle").addEventListener("click", () => {
-        closeModal();
-        toggleSupport(id);
-    });
-    $("tr-close").addEventListener("click", closeModal);
 }
 
 function showHeroPicker() {

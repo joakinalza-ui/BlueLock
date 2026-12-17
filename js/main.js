@@ -660,17 +660,34 @@ function getTrainedAverage(six) {
 // las que empieza cada entrenamiento.
 function getBaseStats(character, level) {
     const factor = (120 + 1.6 * level) / 121.6;
+    const shape = getCharacterShape(character);
     const six = {};
     TRAINED_STATS.forEach((s) => {
-        six[s.key] = Math.round(character.stats[s.key] * factor);
+        six[s.key] = Math.round(shape[s.key] * factor);
     });
     return six;
+}
+
+// Las 6 estadísticas base de un jugador al nivel 1. Se borraron los
+// datos para volver a añadirlos desde cero: mientras un jugador no
+// traiga "stats" en characters-data.js, todos valen lo mismo
+// (provisional).
+const PLACEHOLDER_BASE_STAT = 110;
+
+function getCharacterShape(character) {
+    if (character.stats) return character.stats;
+    const shape = {};
+    TRAINED_STATS.forEach((s) => {
+        shape[s.key] = PLACEHOLDER_BASE_STAT;
+    });
+    return shape;
 }
 
 // Estadística principal (la del "escudo") y secundaria: sus dos mejores.
 // Al entrenar son las que más rápido suben.
 function getTrainingProfile(character) {
-    const keys = TRAINED_STATS.map((s) => s.key).sort((a, b) => character.stats[b] - character.stats[a]);
+    const shape = getCharacterShape(character);
+    const keys = TRAINED_STATS.map((s) => s.key).sort((a, b) => shape[b] - shape[a]);
     return { main: keys[0], second: keys[1] };
 }
 
@@ -860,38 +877,21 @@ function openTrainedPreview(uid, options = {}) {
 }
 
 // ===================================================================
-// CARTAS DE APOYO
-// Actúan cuando el jugador va de APOYO en un entrenamiento.
+// APOYOS
+// Las tarjetas de apoyo (azul/dorada) y el bono de apoyo se borraron para
+// volver a diseñarlos desde cero. Los apoyos siguen apareciendo en el
+// entrenamiento, pero de momento no aportan nada.
 // ===================================================================
-const SUPPORT_BONUS_BY_RARITY = { 1: 30, 2: 45, 3: 60 };
-const SUPPORT_BONUS_PER_COPY = 10;
-
-// Las 3 cartas de un personaje cuando va de apoyo. La 3ª se consigue
-// con la primera copia repetida.
-function getSupportCards(character, copies) {
-    const count = copies === undefined ? getCharacterCopies(character.id) : copies;
-    const profile = getTrainingProfile(character);
-    return [
-        { stat: profile.main, gold: true, owned: true },
-        { stat: profile.second, gold: false, owned: true },
-        { stat: profile.second, gold: true, owned: count >= 1 },
-    ];
+function getSupportCards() {
+    return [];
 }
 
-// Qué carta usa un apoyo en la práctica de esa estadística.
-function getSupportCardType(character, stat) {
-    const cards = getSupportCards(character).filter((card) => card.owned && card.stat === stat);
-    if (!cards.length) return null;
-    return cards.some((card) => card.gold) ? "gold" : "blue";
+function getSupportCardType() {
+    return null;
 }
 
-// Lo que un apoyo suma al empezar, en su estadística principal.
 function getSupportStartBonus(character) {
-    const points = SUPPORT_BONUS_BY_RARITY[character.rarity] + SUPPORT_BONUS_PER_COPY * getCharacterCopies(character.id);
-    return {
-        stat: getTrainingProfile(character).main,
-        points,
-    };
+    return { stat: getTrainingProfile(character).main, points: 0 };
 }
 
 // Los entrenados anteriores guardaban habilidades y estadísticas de
@@ -1284,10 +1284,11 @@ function getStatsAtRivalLevel(character, level) {
     const t = Math.max(0, Math.min(1, (level - 1) / (LEVEL_MAX - 1)));
     const [low, high] = RIVAL_POWER_BY_RARITY[character.rarity];
     const average = 450 * Math.pow((low + (high - low) * t) / 450, 1 / 1.75);
-    const shape = sumStats(character.stats) / TRAINED_STATS.length;
+    const own = getCharacterShape(character);
+    const shape = sumStats(own) / TRAINED_STATS.length;
     const six = {};
     TRAINED_STATS.forEach((s) => {
-        six[s.key] = Math.round((average * character.stats[s.key]) / shape);
+        six[s.key] = Math.round((average * own[s.key]) / shape);
     });
     return six;
 }
@@ -1298,7 +1299,7 @@ function arrangeRivalLineup(members, mode) {
     const formation = mode === "11v11" ? FORMATIONS_11V11[FORMATION_11V11_DEFAULT] : FORMATIONS_5V5[FORMATION_5V5_DEFAULT];
     const pool = members.slice();
     const take = (count, score) => {
-        pool.sort((a, b) => score(b.stats) - score(a.stats));
+        pool.sort((a, b) => score(getCharacterShape(b)) - score(getCharacterShape(a)));
         return pool.splice(0, count);
     };
     const roles = {

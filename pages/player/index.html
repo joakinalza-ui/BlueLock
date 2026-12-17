@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Blue Lock">
     <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js");</script>
     <title>Blue Lock Coach — Ficha del jugador</title>
-    <link rel="stylesheet" href="player.css?v=8">
+    <link rel="stylesheet" href="player.css?v=9">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
 
         <div class="player-tabs">
             <button class="player-tab is-active" type="button" data-tab="resumen">Resumen</button>
-            <button class="player-tab" type="button" data-tab="entrenamiento">Cartas</button>
+            <button class="player-tab" type="button" data-tab="entrenamiento">Copias</button>
         </div>
 
         <div class="pf-body">
@@ -67,15 +67,6 @@
             </div>
 
             <div class="player-tab-panel" data-tab-panel="entrenamiento" hidden>
-                <div class="player-section">
-                    <div class="pd-section-title">Cartas de apoyo</div>
-                    <div class="pd-card-list" id="player-cards"></div>
-                    <div class="pd-note">Actúan cuando va de apoyo. Azul: la práctica mejora más. Dorada: a veces brilla y mejora mucho más.</div>
-                </div>
-                <div class="player-section">
-                    <div class="pd-section-title">Al entrenar</div>
-                    <div class="pd-card-list" id="player-profile"></div>
-                </div>
                 <div class="pd-note" id="player-copies-note"></div>
             </div>
         </div>
@@ -83,7 +74,7 @@
         <div class="player-action-slot" id="player-action-slot"></div>
     </div>
 
-    <script src="player.js?v=11"></script>
+    <script src="player.js?v=13"></script>
 
 </body>
 </html>

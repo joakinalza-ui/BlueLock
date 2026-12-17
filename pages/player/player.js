@@ -30,6 +30,12 @@ function renderHero() {
 
 // Sus 6 estadísticas base al nivel actual.
 function renderStats() {
+    const box = document.getElementById("player-stats");
+    if (box.nextElementSibling) box.nextElementSibling.hidden = !character.stats;
+    if (!character.stats) {
+        box.innerHTML = '<div class="pd-note pf-empty">Sin estadísticas todavía: se añadirán desde cero.</div>';
+        return;
+    }
     const stats = getBaseStats(character, getCharacterLevel(character.id));
     document.getElementById("player-stats").innerHTML = TRAINED_STATS.map((s) => {
         const width = Math.min(100, (stats[s.key] / STAT_BAR_MAX) * 100);
@@ -37,33 +43,11 @@ function renderStats() {
     }).join("");
 }
 
-// Sus cartas de apoyo y lo que mejor se le da al entrenar.
-function renderTrainingInfo() {
-    const practiceNames = { tiro: "Tiro a puerta", tecnica: "Conducción", resistencia: "Ida y vuelta", velocidad: "Sprints", fisico: "Gimnasio", inteligencia: "Visualización" };
-    const label = (key) => TRAINED_STATS.find((s) => s.key === key).label;
-    const row = (css, title, text) => `<div class="pd-card-row ${css}"><b>${title}</b><span>${text}</span></div>`;
-
-    document.getElementById("player-cards").innerHTML = getSupportCards(character).map((card) => row(
-        `${card.gold ? "is-gold" : "is-blue"}${card.owned ? "" : " is-locked"}`,
-        `${card.owned ? "" : "🔒 "}${card.gold ? "Dorada" : "Azul"} · ${practiceNames[card.stat]}`,
-        card.owned ? label(card.stat) : "Se consigue con la primera copia repetida",
-    )).join("");
-
-    const profile = getTrainingProfile(character);
-    const bonus = getSupportStartBonus(character);
-    document.getElementById("player-profile").innerHTML =
-        row("", `🛡 ${label(profile.main)}`, "Estadística principal: la que más rápido sube")
-        + row("", label(profile.second), "Estadística secundaria")
-        + row("", `De apoyo: +${bonus.points} ${label(bonus.stat)}`, "Lo suma al jugador que entrenas, al empezar")
-;
-}
-
 // Todo lo que cambia al subir de nivel.
 function refreshPlayer() {
     renderHero();
     renderStarUpSection();
     renderStats();
-    renderTrainingInfo();
     renderLevelUpSection();
 }
 
@@ -95,7 +79,7 @@ function renderStarUpSection() {
 function renderCopiesNote() {
     const note = document.getElementById("player-copies-note");
     note.hidden = !isCharacterUnlocked(character);
-    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★) que aplicas tú desde el botón de arriba, y mejora su bono como apoyo; la primera le da su 3ª carta.`;
+    note.textContent = `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★) que aplicas tú desde el botón de arriba.`;
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
@@ -217,7 +201,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderHero();
     renderStats();
-    renderTrainingInfo();
     renderCopiesNote();
     renderStarUpSection();
     renderLevelUpSection();
