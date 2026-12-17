@@ -1128,18 +1128,20 @@ function addCharacterCopy(characterId) {
 }
 
 // Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
-// extra, hasta 5 en total. Cada estrella que le falta pide un número de
-// copias repetidas que depende de su rareza (STAR_STEP_COSTS): cuanto
-// más común es, más copias cuesta, porque sale más en el gacha. Se
-// aplican en la ficha. Cada estrella sube además el tope de nivel (se
-// empieza en el Nv.50 y la última lo deja en el Nv.100). Las copias no
-// se gastan: siguen dando su bono de apoyo. Las estrellas extra se
-// pintan de otro color que las iniciales.
+// extra, hasta 5 en total. Todos tienen 5 mejoras (STAR_STEP_COSTS) que
+// se aplican en la ficha; cada una sube +10 niveles el tope de nivel (se
+// empieza en el Nv.50 y con las 5 se llega al Nv.100) y entre todas
+// reparten las estrellas que le faltan: las 5 ★ solo se completan con la
+// última. Lo que cambia es cuántas copias repetidas pide cada mejora:
+// cuanto más común es el jugador, más pide, porque sale más en el gacha.
+// Las copias no se gastan: siguen dando su bono de apoyo. Las estrellas
+// extra se pintan de otro color que las iniciales.
 const STARS_MAX = 5;
 const STAR_STEPS_KEY = "bl_star_steps";
 const LEVEL_CAP_BASE = 50;
-// Copias que pide cada estrella que le falta, en orden. La última pide una más.
-const STAR_STEP_COSTS = { 3: [1, 2], 2: [3, 3, 4], 1: [5, 5, 5, 6] };
+const LEVEL_CAP_PER_UPGRADE = 10;
+// Copias que pide cada una de las 5 mejoras, en orden. La última pide una más.
+const STAR_STEP_COSTS = { 3: [1, 1, 1, 1, 2], 2: [2, 2, 2, 2, 3], 1: [4, 4, 4, 4, 5] };
 
 function getAllStarSteps() {
     try {
@@ -1154,35 +1156,35 @@ function getStarCosts(character) {
     return STAR_STEP_COSTS[character.rarity] || [];
 }
 
-// Copias que puede llegar a tener: las de todas sus estrellas.
+// Copias que puede llegar a tener: las de sus 5 mejoras.
 function getCopiesMax(character) {
     return getStarCosts(character).reduce((sum, cost) => sum + cost, 0);
 }
 
-// Estrellas extra que ya ha subido.
+// Mejoras (de las 5) que ya ha aplicado.
 function getStarSteps(character) {
     return Math.min(getStarCosts(character).length, getAllStarSteps()[character.id] || 0);
 }
 
-// Copias ya gastadas en esas estrellas.
+// Copias ya usadas en esas mejoras.
 function getAppliedCopies(character) {
     return getStarCosts(character).slice(0, getStarSteps(character)).reduce((sum, cost) => sum + cost, 0);
 }
 
-// Copias que pide la siguiente estrella (0 si ya las tiene todas).
+// Copias que pide la siguiente mejora (0 si ya las tiene todas).
 function getNextStarCost(character) {
     return getStarCosts(character)[getStarSteps(character)] || 0;
 }
 
 function getCharacterStars(character) {
-    return { base: character.rarity, extra: getStarSteps(character), max: STARS_MAX };
+    const room = Math.max(0, STARS_MAX - character.rarity);
+    const extra = Math.floor(getStarSteps(character) * room / getStarCosts(character).length);
+    return { base: character.rarity, extra, max: STARS_MAX };
 }
 
-// Tope de nivel con las estrellas que lleva: del Nv.50 al Nv.100 repartido
-// entre las que le faltan.
+// Tope de nivel con las mejoras que lleva: +10 por cada una.
 function getLevelCapAtStep(character, step) {
-    const steps = getStarCosts(character).length;
-    return Math.min(LEVEL_MAX, Math.round(LEVEL_CAP_BASE + (LEVEL_MAX - LEVEL_CAP_BASE) * step / Math.max(1, steps)));
+    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE + LEVEL_CAP_PER_UPGRADE * step);
 }
 
 // Hasta qué nivel puede subir ahora con monedas.
@@ -1200,13 +1202,13 @@ function getStarUpgradesAvailable(character) {
     return Math.max(0, Math.min(getCharacterCopies(character.id), getCopiesMax(character)) - getAppliedCopies(character));
 }
 
-// ¿Tiene copias de sobra para la siguiente estrella?
+// ¿Tiene copias de sobra para la siguiente mejora?
 function canApplyStarStep(character) {
     const cost = getNextStarCost(character);
     return cost > 0 && getStarUpgradesAvailable(character) >= cost;
 }
 
-// Sube la siguiente estrella. Devuelve false si no le llegan las copias.
+// Aplica la siguiente mejora. Devuelve false si no le llegan las copias.
 function applyStarUpgrade(character) {
     if (!canApplyStarStep(character)) return false;
     const all = getAllStarSteps();
