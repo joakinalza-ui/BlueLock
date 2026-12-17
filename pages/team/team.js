@@ -89,7 +89,7 @@ function renderCollectionGrid() {
         card.innerHTML = buildPlayerTileMarkup(
             character,
             character.sprite ? getCharacterThumbSprite(character) : PLACEHOLDER_PORTRAIT,
-            { locked: !owned, upgrade: owned && (hasCharacterUpgradeAvailable(character) || getStarUpgradesAvailable(character) > 0), tag: inF5 ? "F5" : "" }
+            { locked: !owned, upgrade: owned && (hasCharacterUpgradeAvailable(character) || canApplyStarStep(character)), tag: inF5 ? "F5" : "" }
         );
         if (owned) attachLongPressPreview(card, character);
         card.addEventListener("click", () => navigateToPlayerDetail(character.id, null, {}));

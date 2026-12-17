@@ -417,3 +417,22 @@ body{
 .event-banner-desc{ color:#c9bdf2; font-size:12px; }
 .event-banner-time{ color:#facc15; font-size:12px; font-weight:700; margin-top:2px; }
 .mission-reward-extra{ color:#facc15; font-size:11px; font-weight:700; }
+
+.missions-claim-all{
+    width:100%;
+    margin-bottom:12px;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #7fa8ff;
+    background:#7fa8ff;
+    color:#0a0f1c;
+    font-size:13.5px;
+    font-weight:800;
+    cursor:pointer;
+}
+.missions-claim-all:disabled{
+    background:#1a2338;
+    border-color:#2c3a5c;
+    color:#6b7690;
+    cursor:default;
+}

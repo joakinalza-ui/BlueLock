@@ -148,7 +148,7 @@ function renderLevelPanel(go, coins) {
     const level = getCharacterLevel(character.id);
     const cap = getLevelCap(character);
     const room = cap - level;
-    const available = getStarUpgradesAvailable(character);
+    const available = canApplyStarStep(character) ? 1 : 0;
     const note = document.getElementById("lv-note");
     const less = document.getElementById("lv-less");
     const more = document.getElementById("lv-more");
@@ -168,18 +168,18 @@ function renderLevelPanel(go, coins) {
         if (cap >= LEVEL_MAX) {
             note.textContent = "";
         } else if (available > 0) {
-            note.textContent = `Has llegado al tope. Aplica un duplicado para subirlo a Nv.${cap + LEVEL_CAP_PER_UPGRADE}.`;
-            go.textContent = "Aplicar duplicado";
+            note.textContent = `Has llegado al tope. Sube una estrella (${getNextStarCost(character)} copias) para llegar a Nv.${getNextLevelCap(character)}.`;
+            go.textContent = "Subir estrella";
             go.disabled = false;
             go.onclick = () => {
                 if (applyStarUpgrade(character)) refreshPlayer();
             };
         } else {
-            note.textContent = `Has llegado al tope. Con un duplicado subirá a Nv.${cap + LEVEL_CAP_PER_UPGRADE}.`;
+            note.textContent = `Has llegado al tope. Con la siguiente estrella (${getNextStarCost(character)} copias) subirá a Nv.${getNextLevelCap(character)}.`;
         }
         return;
     }
-    note.textContent = cap >= LEVEL_MAX ? "" : `Tope de nivel: Nv.${cap}. Cada duplicado aplicado lo sube ${LEVEL_CAP_PER_UPGRADE}.`;
+    note.textContent = cap >= LEVEL_MAX ? "" : `Tope de nivel: Nv.${cap}. Cada estrella que subes lo aumenta.`;
 
     planLevels = Math.max(1, Math.min(planLevels, room));
     const total = getLevelsCost(level, planLevels);
@@ -202,23 +202,29 @@ function renderLevelPanel(go, coins) {
     }
 }
 
-// Mejora de estrella: cada copia repetida da una, pero hay que aplicarla.
+// Mejora de estrella: cada estrella pide unas copias repetidas (según su
+// rareza) y hay que subirla aquí.
 function renderStarsPanel(go) {
-    const available = getStarUpgradesAvailable(character);
+    const copies = getCharacterCopies(character.id);
+    const spare = getStarUpgradesAvailable(character);
+    const cost = getNextStarCost(character);
     document.getElementById("star-box").innerHTML = buildStarSlotsHtml(character);
-    document.getElementById("player-copies-note").textContent =
-        `Duplicados: ${getCharacterCopies(character.id)}. Cada uno que aplicas da +${LEVEL_CAP_PER_UPGRADE} niveles de tope y va dando estrellas: las 5 ★ llegan con el 5º, al poder subirlo al Nv.100. Tope actual: Nv.${getLevelCap(character)}. Disponibles: ${available}.`;
+    const noteEl = document.getElementById("player-copies-note");
 
-    if (available > 0) {
-        go.textContent = "Aplicar duplicado";
+    if (!cost) {
+        noteEl.textContent = `Duplicados: ${copies}. Tiene las 5 ★ y el tope de nivel al máximo (Nv.${getLevelCap(character)}).`;
+        go.textContent = "Al máximo";
+        return;
+    }
+    noteEl.textContent = `Duplicados: ${copies}. Sin gastar: ${spare}. La siguiente ★ pide ${cost} y sube el tope a Nv.${getNextLevelCap(character)} (ahora Nv.${getLevelCap(character)}). Copias para las 5 ★: ${getCopiesMax(character)}.`;
+    if (canApplyStarStep(character)) {
+        go.textContent = `Subir ★ (${cost} copias)`;
         go.disabled = false;
         go.onclick = () => {
             if (applyStarUpgrade(character)) refreshPlayer();
         };
-    } else if (getAppliedUpgrades(character) >= COPIES_MAX) {
-        go.textContent = "Al máximo";
     } else {
-        go.textContent = "Sin duplicados";
+        go.textContent = `Faltan ${cost - spare} copias`;
     }
 }
 

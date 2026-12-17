@@ -534,7 +534,7 @@ function initPointsShop() {
 
 function getExchangeShopTargetCandidates() {
     return CHARACTERS_DATA
-        .filter((c) => !c.gachaExcluded && isCharacterUnlocked(c) && getCharacterCopies(c.id) < COPIES_MAX)
+        .filter((c) => !c.gachaExcluded && isCharacterUnlocked(c) && getCharacterCopies(c.id) < getCopiesMax(c))
         .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
 }
 
@@ -572,7 +572,7 @@ function renderExchangeShop() {
 
 function handleExchangeShopGive(targetId) {
     const targetChar = CHARACTERS_DATA.find((c) => c.id === targetId);
-    if (!targetChar || getCharacterCopies(targetId) >= COPIES_MAX) return;
+    if (!targetChar || getCharacterCopies(targetId) >= getCopiesMax(targetChar)) return;
     if (!spendWildcards(WILDCARD_COST_BY_RARITY[targetChar.rarity])) return;
     addCharacterCopy(targetId);
     showExchangeShopToast(`¡Nueva copia de ${targetChar.name}!`);

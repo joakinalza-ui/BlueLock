@@ -601,14 +601,14 @@ function migrateToCopies() {
         if (TRANSFER_NODES.includes(id)) {
             // Los fichajes del mapa dan sus copias según las victorias.
             const wins = getTransferProgress(id);
-            total = Math.max(Math.min(COPIES_MAX, awakening), TRANSFER_COPY_WINS.filter((w) => wins >= w).length);
+            total = Math.max(Math.min(getCopiesMax(character), awakening), TRANSFER_COPY_WINS.filter((w) => wins >= w).length);
         } else {
             const left = pieces[id] || 0;
             total = awakening + Math.floor(left / value);
             wildcards += left % value;
         }
-        if (total > COPIES_MAX) wildcards += (total - COPIES_MAX) * value;
-        if (total > 0) copies[id] = Math.min(COPIES_MAX, total);
+        if (total > getCopiesMax(character)) wildcards += (total - getCopiesMax(character)) * value;
+        if (total > 0) copies[id] = Math.min(getCopiesMax(character), total);
 
         for (let level = LEVEL_MAX; level < (levels[id] || 1); level++) refund += getLevelUpCost(level);
         if (levels[id] > LEVEL_MAX) levels[id] = LEVEL_MAX;
@@ -1088,7 +1088,6 @@ function sumStats(stats) {
 // Copias repetidas: cada una se puede APLICAR en la ficha (da +10 niveles
 // de tope de nivel y va dando estrellas poco a poco) y sigue contando
 // como apoyo.
-const COPIES_MAX = 5;
 const CHARACTER_COPIES_KEY = "bl_character_copies";
 
 // Las copias que sobran (a partir de la 6ª) se convierten en comodines,
@@ -1116,71 +1115,103 @@ function getCharacterCopies(characterId) {
     return getAllCharacterCopies()[characterId] || 0;
 }
 
-// Devuelve false si ya estaba al máximo.
+// Devuelve false si ya estaba al máximo (las copias que hacen falta para
+// todas sus estrellas, ver STAR_STEP_COSTS).
 function addCharacterCopy(characterId) {
+    const character = CHARACTERS_DATA.find((c) => c.id === characterId);
     const all = getAllCharacterCopies();
     const current = all[characterId] || 0;
-    if (current >= COPIES_MAX) return false;
+    if (!character || current >= getCopiesMax(character)) return false;
     all[characterId] = current + 1;
     localStorage.setItem(CHARACTER_COPIES_KEY, JSON.stringify(all));
     return true;
 }
 
 // Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
-// extra, hasta 5 en total. Cada copia repetida da UNA mejora disponible,
-// pero solo cuenta cuando el jugador la APLICA (botón en la ficha). Cada
-// mejora aplicada da +10 niveles de tope de nivel (se empieza en el Nv.50
-// y con 5 mejoras se llega al Nv.100) y reparte las estrellas que le
-// faltan entre las 5 mejoras: las 5 estrellas solo se completan con la
-// 5ª mejora, cuando ya puede llegar al Nv.100. Las copias no se gastan: siguen dando su bono de apoyo. Las
-// estrellas extra se pintan de otro color que las iniciales.
+// extra, hasta 5 en total. Cada estrella que le falta pide un número de
+// copias repetidas que depende de su rareza (STAR_STEP_COSTS): cuanto
+// más común es, más copias cuesta, porque sale más en el gacha. Se
+// aplican en la ficha. Cada estrella sube además el tope de nivel (se
+// empieza en el Nv.50 y la última lo deja en el Nv.100). Las copias no
+// se gastan: siguen dando su bono de apoyo. Las estrellas extra se
+// pintan de otro color que las iniciales.
 const STARS_MAX = 5;
-const STAR_UPGRADES_KEY = "bl_star_upgrades";
+const STAR_STEPS_KEY = "bl_star_steps";
 const LEVEL_CAP_BASE = 50;
-const LEVEL_CAP_PER_UPGRADE = 10;
+// Copias que pide cada estrella que le falta, en orden. La última pide una más.
+const STAR_STEP_COSTS = { 3: [1, 2], 2: [2, 2, 3], 1: [3, 3, 3, 4] };
 
-function getAllStarUpgrades() {
+function getAllStarSteps() {
     try {
-        const parsed = JSON.parse(localStorage.getItem(STAR_UPGRADES_KEY));
+        const parsed = JSON.parse(localStorage.getItem(STAR_STEPS_KEY));
         return parsed && typeof parsed === "object" ? parsed : {};
     } catch (e) {
         return {};
     }
 }
 
-// Cuántas estrellas extra puede llegar a tener (hasta 5 en total).
-function getStarRoom(character) {
-    return Math.max(0, STARS_MAX - character.rarity);
+function getStarCosts(character) {
+    return STAR_STEP_COSTS[character.rarity] || [];
 }
 
-// Mejoras (duplicados) que ya ha aplicado.
-function getAppliedUpgrades(character) {
-    return Math.min(COPIES_MAX, getAllStarUpgrades()[character.id] || 0);
+// Copias que puede llegar a tener: las de todas sus estrellas.
+function getCopiesMax(character) {
+    return getStarCosts(character).reduce((sum, cost) => sum + cost, 0);
+}
+
+// Estrellas extra que ya ha subido.
+function getStarSteps(character) {
+    return Math.min(getStarCosts(character).length, getAllStarSteps()[character.id] || 0);
+}
+
+// Copias ya gastadas en esas estrellas.
+function getAppliedCopies(character) {
+    return getStarCosts(character).slice(0, getStarSteps(character)).reduce((sum, cost) => sum + cost, 0);
+}
+
+// Copias que pide la siguiente estrella (0 si ya las tiene todas).
+function getNextStarCost(character) {
+    return getStarCosts(character)[getStarSteps(character)] || 0;
 }
 
 function getCharacterStars(character) {
-    const base = character.rarity;
-    const extra = Math.floor(getAppliedUpgrades(character) * getStarRoom(character) / COPIES_MAX);
-    return { base, extra, max: STARS_MAX };
+    return { base: character.rarity, extra: getStarSteps(character), max: STARS_MAX };
+}
+
+// Tope de nivel con las estrellas que lleva: del Nv.50 al Nv.100 repartido
+// entre las que le faltan.
+function getLevelCapAtStep(character, step) {
+    const steps = getStarCosts(character).length;
+    return Math.min(LEVEL_MAX, Math.round(LEVEL_CAP_BASE + (LEVEL_MAX - LEVEL_CAP_BASE) * step / Math.max(1, steps)));
 }
 
 // Hasta qué nivel puede subir ahora con monedas.
 function getLevelCap(character) {
-    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE + LEVEL_CAP_PER_UPGRADE * getAppliedUpgrades(character));
+    return getLevelCapAtStep(character, getStarSteps(character));
 }
 
-// Mejoras listas para aplicar: las copias menos las ya aplicadas.
+function getNextLevelCap(character) {
+    return getLevelCapAtStep(character, getStarSteps(character) + 1);
+}
+
+// Copias que tiene sin gastar todavía.
 function getStarUpgradesAvailable(character) {
     if (!isCharacterUnlocked(character)) return 0;
-    return Math.max(0, Math.min(getCharacterCopies(character.id), COPIES_MAX) - getAppliedUpgrades(character));
+    return Math.max(0, Math.min(getCharacterCopies(character.id), getCopiesMax(character)) - getAppliedCopies(character));
 }
 
-// Aplica una mejora. Devuelve false si no había ninguna disponible.
+// ¿Tiene copias de sobra para la siguiente estrella?
+function canApplyStarStep(character) {
+    const cost = getNextStarCost(character);
+    return cost > 0 && getStarUpgradesAvailable(character) >= cost;
+}
+
+// Sube la siguiente estrella. Devuelve false si no le llegan las copias.
 function applyStarUpgrade(character) {
-    if (getStarUpgradesAvailable(character) < 1) return false;
-    const all = getAllStarUpgrades();
-    all[character.id] = getAppliedUpgrades(character) + 1;
-    localStorage.setItem(STAR_UPGRADES_KEY, JSON.stringify(all));
+    if (!canApplyStarStep(character)) return false;
+    const all = getAllStarSteps();
+    all[character.id] = getStarSteps(character) + 1;
+    localStorage.setItem(STAR_STEPS_KEY, JSON.stringify(all));
     return true;
 }
 
@@ -2981,8 +3012,8 @@ const NORMAL_MISSION_GROUPS = [
     // llegar justo a ese tope, aunque no sea múltiplo de 5 (59, no 60).
     { idPrefix: "unlock", titleFn: (t) => `Desbloquea ${t} jugadores`, getProgress: () => CHARACTERS_DATA.filter(isCharacterUnlocked).length, getTiers: () => buildLinearTiers(15, 5, CHARACTERS_DATA.length, 200) },
     // Máximo posible: cada uno de los CHARACTERS_DATA.length personajes
-    // con COPIES_MAX copias repetidas.
-    { idPrefix: "awakenings", titleFn: (t) => `Consigue ${t} copias repetidas`, getProgress: () => CHARACTERS_DATA.reduce((sum, c) => sum + getCharacterCopies(c.id), 0), getTiers: () => buildLinearTiers(5, 5, CHARACTERS_DATA.length * COPIES_MAX, 200) },
+    // con todas sus copias repetidas (getCopiesMax).
+    { idPrefix: "awakenings", titleFn: (t) => `Consigue ${t} copias repetidas`, getProgress: () => CHARACTERS_DATA.reduce((sum, c) => sum + getCharacterCopies(c.id), 0), getTiers: () => buildLinearTiers(5, 5, CHARACTERS_DATA.reduce((sum, c) => sum + getCopiesMax(c), 0), 200) },
     { idPrefix: "matchesPlayed", titleFn: (t) => `Juega ${t} partidos`, getProgress: () => getLifetimeMatchesPlayed(), getTiers: () => buildLinearTiers(5, 5, 5000, 200) },
 ];
 
@@ -3184,6 +3215,30 @@ function hasAnyClaimableMission() {
     return dailyClaimable || normalClaimable || hasClaimableEventMission();
 }
 
+// Reclama todas las completadas de una pestaña. En las Normales, al
+// reclamar una pasa a la siguiente de su racha, que puede estar ya
+// completada, así que se repite hasta que no quede ninguna.
+function getClaimableCount(tab) {
+    if (tab === "daily") return DAILY_MISSIONS.filter((m) => isMissionComplete(m) && !isMissionClaimed(m.id)).length;
+    if (tab === "normal") return getNormalMissions().filter((m) => isNormalMissionComplete(m) && !isNormalMissionClaimed(m.id)).length;
+    return hasClaimableEventMission() ? EVENT.missions.filter((m) => isEventMissionComplete(m) && !isEventMissionClaimed(m.id)).length : 0;
+}
+
+function claimAllMissions(tab) {
+    let claimed = 0;
+    for (let guard = 0; guard < 1000; guard++) {
+        let next;
+        if (tab === "daily") next = DAILY_MISSIONS.find((m) => isMissionComplete(m) && !isMissionClaimed(m.id));
+        else if (tab === "normal") next = getNormalMissions().find((m) => isNormalMissionComplete(m) && !isNormalMissionClaimed(m.id));
+        else next = isEventActive() ? EVENT.missions.find((m) => isEventMissionComplete(m) && !isEventMissionClaimed(m.id)) : null;
+        if (!next) break;
+        const claim = tab === "daily" ? claimDailyMission : tab === "normal" ? claimNormalMission : claimEventMission;
+        if (!claim(next.id)) break;
+        claimed += 1;
+    }
+    return claimed;
+}
+
 let missionsActiveTab = "daily";
 
 function buildMissionRowMarkup(mission) {
@@ -3253,6 +3308,11 @@ function renderMissionsModal() {
         body.innerHTML = buildEventTabMarkup();
     }
 
+    const claimAll = overlay.querySelector("#missions-claim-all");
+    const claimable = getClaimableCount(missionsActiveTab);
+    claimAll.disabled = claimable === 0;
+    claimAll.textContent = claimable > 0 ? `Reclamar todo (${claimable})` : "Reclamar todo";
+
     updateHomeMissionsIndicator();
 }
 
@@ -3285,6 +3345,7 @@ function ensureMissionsOverlay() {
                 <button class="missions-tab" type="button" data-tab="normal">Normales</button>
                 <button class="missions-tab" type="button" data-tab="event">Evento</button>
             </div>
+            <button class="missions-claim-all" id="missions-claim-all" type="button">Reclamar todo</button>
             <div class="missions-body" id="missions-body"></div>
         </div>
     `;
@@ -3299,6 +3360,12 @@ function ensureMissionsOverlay() {
             missionsActiveTab = btn.dataset.tab;
             renderMissionsModal();
         });
+    });
+    overlay.querySelector("#missions-claim-all").addEventListener("click", () => {
+        if (claimAllMissions(missionsActiveTab) > 0) {
+            renderMissionsModal();
+            initHomeDiamondDisplay();
+        }
     });
     overlay.querySelector(".missions-body").addEventListener("click", (event) => {
         const btn = event.target.closest(".mission-claim-btn");
