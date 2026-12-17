@@ -58,7 +58,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
 }
 .tr-empty{ grid-column:1/-1; text-align:center; color:#8fa3c7; font-size:13px; padding:20px 8px; }
 
-.tr-slots{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
+.tr-slots{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
 .tr-slot{
     aspect-ratio:1; border-radius:10px; border:2px dashed #2c3a5c;
     display:flex; align-items:center; justify-content:center;
