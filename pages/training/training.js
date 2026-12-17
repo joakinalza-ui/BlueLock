@@ -372,11 +372,12 @@ function renderRun() {
         button.className = "tr-card" + (offer.multiplier === CARD_MULTIPLIER.black ? " is-black" : offer.gold ? " is-gold" : offer.mates.length ? " has-mates" : "")
             + (offer.union ? " is-union" : "") + (offer.challenge ? " is-challenge" : "")
             + (index === selected ? " is-selected" : "");
-        const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : offer.gold ? `×${offer.multiplier}` : "";
+        const tag = offer.union ? "¡UNIÓN!" : offer.challenge ? "RETO" : "";
         button.disabled = busy;
         const mates = offer.mates.slice(0, 4).map((mate) => `<img class="${mate.card || ""}" src="${thumbOf(getCharacter(mate.id))}" alt="">`).join("");
         button.innerHTML = `
             ${tag ? `<span class="tr-card-tag">${tag}</span>` : ""}
+            ${offer.gold ? `<span class="tr-card-mult">×${offer.multiplier}</span>` : ""}
             <span class="tr-card-mates">${mates}</span>
             <span class="tr-card-icon">${STAT_SVG_ICONS[offer.stat]}</span>
             <span class="tr-card-name">${practice.name}</span>
