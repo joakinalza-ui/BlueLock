@@ -645,14 +645,8 @@ function finishRun(champion, message) {
             ${TRAINED_STATS.map((s) => `<div class="tr-final-row"><span>${s.label}</span><b>${entry.six[s.key]}</b><i class="rk rk-${getTrainedRank(entry.six[s.key])}">${getTrainedRank(entry.six[s.key])}</i></div>`).join("")}
         </div>
         <p>Guardado en Jugadores → Entrenados.</p>
-        <a class="tr-primary" id="tr-see" href="../team/index.html">Ver mis entrenados</a>
-        <button class="tr-secondary" type="button" id="tr-again">Entrenar otro</button>
+        <a class="tr-primary" href="../../index.html">Volver al inicio</a>
     `);
-    $("tr-see").addEventListener("click", () => sessionStorage.setItem("bl_team_tab", "entrenados"));
-    $("tr-again").addEventListener("click", () => {
-        closeModal();
-        showHeroPicker();
-    });
 }
 
 function confirmQuit() {
