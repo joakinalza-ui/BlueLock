@@ -1355,7 +1355,7 @@ function getTransferRivalTeamMembers(targetCharacter) {
 // partidos 5v5.
 function getTransferRivalLineup(targetCharacter, mode) {
     const team = getTransferRivalTeamMembers(targetCharacter);
-    return arrangeRivalLineup(team.slice(0, mode === "11v11" ? ONCE_SIZE : QUINTETO_SIZE), mode);
+    return arrangeRivalLineup(team, mode);
 }
 
 // Poder total del rival de ese partido: suma del poder de TODOS los
@@ -1502,17 +1502,28 @@ function getStatsAtRivalLevel(character, level) {
     return six;
 }
 
-// Un rival no tiene puestos: en cada partido se coloca donde mejor le va
-// por sus estadísticas.
-function arrangeRivalLineup(members, mode) {
+// Los porteros rivales son siempre los mismos: el del guante en el sprite
+// de cada equipo original (el nº 1 de Z a V).
+const RIVAL_KEEPER_IDS = ["iemon-naoyuki", "juraki-ito", "yuza-dokomo", "raito-fuwa", "kisaburo-hijikata"];
+
+// Un rival no tiene puestos: el portero es el de su equipo y el resto se
+// coloca donde mejor le va por sus estadísticas. "candidates" es todo el
+// equipo (o el roster); aquí se eligen los que juegan, con el portero
+// siempre dentro.
+function arrangeRivalLineup(candidates, mode) {
     const formation = mode === "11v11" ? FORMATIONS_11V11[FORMATION_11V11_DEFAULT] : FORMATIONS_5V5[FORMATION_5V5_DEFAULT];
+    const size = mode === "11v11" ? ONCE_SIZE : QUINTETO_SIZE;
+    const keeper = candidates.find((c) => RIVAL_KEEPER_IDS.includes(c.id));
+    const members = keeper
+        ? [keeper, ...candidates.filter((c) => c !== keeper).slice(0, size - 1)]
+        : candidates.slice(0, size);
     const pool = members.slice();
     const take = (count, score) => {
         pool.sort((a, b) => score(getCharacterShape(b)) - score(getCharacterShape(a)));
         return pool.splice(0, count);
     };
     const roles = {
-        POR: take(1, (st) => st.inteligencia),
+        POR: keeper ? pool.splice(pool.indexOf(keeper), 1) : take(1, (st) => st.inteligencia),
         DEL: take(formation.DEL, (st) => st.tiro),
         DEF: take(formation.DEF, (st) => st.fisico + st.resistencia),
     };
@@ -1528,12 +1539,12 @@ function getChallengeTeamMembers(teamKey) {
 }
 
 function pickChallengeRivalLineup(teamKey) {
-    return arrangeRivalLineup(getChallengeTeamMembers(teamKey).slice(0, CHALLENGE_LINEUP_SIZE), "5v5");
+    return arrangeRivalLineup(getChallengeTeamMembers(teamKey), "5v5");
 }
 
 // Rival genérico de los mapas de rareza, sacado del roster completo.
 function pickGenericChallengeRivalLineup() {
-    return arrangeRivalLineup(CHARACTERS_DATA.slice(0, CHALLENGE_LINEUP_SIZE), "5v5");
+    return arrangeRivalLineup(CHARACTERS_DATA, "5v5");
 }
 
 // Stats/poder del equipo rival de un partido concreto (1-20) de un
@@ -1810,7 +1821,7 @@ function getStoryRivalCopies(chapterKey) {
 
 // Rival "sin equipo real" (Historia), sacado del roster completo.
 function pickGenericLineupForMode(mode) {
-    return arrangeRivalLineup(CHARACTERS_DATA.slice(0, mode === "11v11" ? ONCE_SIZE : QUINTETO_SIZE), mode);
+    return arrangeRivalLineup(CHARACTERS_DATA, mode);
 }
 
 // Stats/poder del rival genérico de un partido concreto de Historia,
