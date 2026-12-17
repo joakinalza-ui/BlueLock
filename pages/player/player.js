@@ -78,10 +78,10 @@ function initStatBox() {
 }
 
 // Cuántos niveles se pueden pagar de golpe y cuánto cuestan.
-function getAffordableLevels(level, coins) {
+function getAffordableLevels(level, coins, cap) {
     let levels = 0;
     let cost = 0;
-    while (level + levels < LEVEL_MAX && cost + getLevelUpCost(level + levels) <= coins) {
+    while (level + levels < cap && cost + getLevelUpCost(level + levels) <= coins) {
         cost += getLevelUpCost(level + levels);
         levels++;
     }
@@ -142,7 +142,10 @@ function renderPanel() {
 
 function renderLevelPanel(go, coins) {
     const level = getCharacterLevel(character.id);
-    const room = LEVEL_MAX - level;
+    const cap = getLevelCap(character);
+    const room = cap - level;
+    const available = getStarUpgradesAvailable(character);
+    const note = document.getElementById("lv-note");
     const less = document.getElementById("lv-less");
     const more = document.getElementById("lv-more");
     const min = document.getElementById("lv-min");
@@ -154,16 +157,29 @@ function renderLevelPanel(go, coins) {
     document.getElementById("lv-from").textContent = `Nv.${level}`;
 
     if (room <= 0) {
-        document.getElementById("lv-to").textContent = "Nivel máximo";
+        document.getElementById("lv-to").textContent = cap >= LEVEL_MAX ? "Nivel máximo" : `Tope Nv.${cap}`;
         [less, more, min, max].forEach((b) => { b.disabled = true; });
         cost.classList.remove("is-short");
         cost.innerHTML = "—";
+        if (cap >= LEVEL_MAX) {
+            note.textContent = "";
+        } else if (available > 0) {
+            note.textContent = `Has llegado al tope. Aplica un duplicado para subirlo a Nv.${cap + LEVEL_CAP_PER_UPGRADE}.`;
+            go.textContent = "Aplicar duplicado";
+            go.disabled = false;
+            go.onclick = () => {
+                if (applyStarUpgrade(character)) refreshPlayer();
+            };
+        } else {
+            note.textContent = `Has llegado al tope. Con un duplicado subirá a Nv.${cap + LEVEL_CAP_PER_UPGRADE}.`;
+        }
         return;
     }
+    note.textContent = cap >= LEVEL_MAX ? "" : `Tope de nivel: Nv.${cap}. Cada duplicado aplicado lo sube ${LEVEL_CAP_PER_UPGRADE}.`;
 
     planLevels = Math.max(1, Math.min(planLevels, room));
     const total = getLevelsCost(level, planLevels);
-    const best = Math.max(1, Math.min(room, getAffordableLevels(level, coins).levels));
+    const best = Math.max(1, Math.min(room, getAffordableLevels(level, coins, cap).levels));
     document.getElementById("lv-to").textContent = `Nv.${level + planLevels}`;
     less.disabled = min.disabled = planLevels <= 1;
     more.disabled = planLevels >= room;
@@ -185,21 +201,20 @@ function renderLevelPanel(go, coins) {
 // Mejora de estrella: cada copia repetida da una, pero hay que aplicarla.
 function renderStarsPanel(go) {
     const available = getStarUpgradesAvailable(character);
-    const stars = getCharacterStars(character);
     document.getElementById("star-box").innerHTML = buildStarSlotsHtml(character);
     document.getElementById("player-copies-note").textContent =
-        `Copias repetidas: ${getCharacterCopies(character.id)}. Cada una te da 1 mejora de estrella (hasta 5 ★). Mejoras disponibles: ${available}.`;
+        `Duplicados: ${getCharacterCopies(character.id)}. Cada uno que aplicas da +1 estrella (hasta 5 ★) y +${LEVEL_CAP_PER_UPGRADE} niveles de tope. Tope actual: Nv.${getLevelCap(character)}. Disponibles: ${available}.`;
 
     if (available > 0) {
-        go.textContent = "Mejorar estrella";
+        go.textContent = "Aplicar duplicado";
         go.disabled = false;
         go.onclick = () => {
             if (applyStarUpgrade(character)) refreshPlayer();
         };
-    } else if (stars.base + stars.extra >= STARS_MAX) {
+    } else if (getAppliedUpgrades(character) >= COPIES_MAX) {
         go.textContent = "Al máximo";
     } else {
-        go.textContent = "Sin copias";
+        go.textContent = "Sin duplicados";
     }
 }
 

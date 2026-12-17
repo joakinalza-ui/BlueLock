@@ -1063,12 +1063,13 @@ function sumStats(stats) {
     return Object.values(stats).reduce((total, value) => total + value, 0);
 }
 
-// Copias repetidas: no influyen en el nivel. Suben su
-// ayuda como apoyo, y la primera le da su 3ª carta.
-const COPIES_MAX = 4;
+// Copias repetidas: cada una se puede APLICAR en la ficha (da +1 estrella
+// si le queda hueco y +10 niveles de tope de nivel) y sigue contando
+// como apoyo.
+const COPIES_MAX = 5;
 const CHARACTER_COPIES_KEY = "bl_character_copies";
 
-// Las copias que sobran (a partir de la 5ª) se convierten en comodines,
+// Las copias que sobran (a partir de la 6ª) se convierten en comodines,
 // que se gastan en la Tienda de Intercambio (gacha.js) para dar una
 // copia a cualquier otro jugador.
 const WILDCARDS_KEY = "bl_exchange_essence";
@@ -1099,12 +1100,16 @@ function addCharacterCopy(characterId) {
 }
 
 // Estrellas: las del jugador al conseguirlo (su rareza, 1 a 3) y las
-// extra, hasta 5 en total. Cada copia repetida da UNA mejora de estrella
-// disponible, pero la estrella solo sube cuando el jugador la APLICA
-// (botón en la ficha). Las copias no se gastan: siguen dando su bono de
-// apoyo. Las estrellas extra se pintan de otro color que las iniciales.
+// extra, hasta 5 en total. Cada copia repetida da UNA mejora disponible,
+// pero solo cuenta cuando el jugador la APLICA (botón en la ficha). Cada
+// mejora aplicada da +1 estrella (si le queda hueco hasta 5) y +10 niveles
+// de tope de nivel: se empieza en el Nv.50 y con 5 mejoras se llega al
+// Nv.100. Las copias no se gastan: siguen dando su bono de apoyo. Las
+// estrellas extra se pintan de otro color que las iniciales.
 const STARS_MAX = 5;
 const STAR_UPGRADES_KEY = "bl_star_upgrades";
+const LEVEL_CAP_BASE = 50;
+const LEVEL_CAP_PER_UPGRADE = 10;
 
 function getAllStarUpgrades() {
     try {
@@ -1120,25 +1125,33 @@ function getStarRoom(character) {
     return Math.max(0, STARS_MAX - character.rarity);
 }
 
+// Mejoras (duplicados) que ya ha aplicado.
+function getAppliedUpgrades(character) {
+    return Math.min(COPIES_MAX, getAllStarUpgrades()[character.id] || 0);
+}
+
 function getCharacterStars(character) {
     const base = character.rarity;
-    const extra = Math.min(getAllStarUpgrades()[character.id] || 0, getStarRoom(character));
+    const extra = Math.min(getAppliedUpgrades(character), getStarRoom(character));
     return { base, extra, max: STARS_MAX };
 }
 
-// Mejoras de estrella listas para aplicar: las que dan las copias
-// menos las ya aplicadas, sin pasar del tope de 5 estrellas.
+// Hasta qué nivel puede subir ahora con monedas.
+function getLevelCap(character) {
+    return Math.min(LEVEL_MAX, LEVEL_CAP_BASE + LEVEL_CAP_PER_UPGRADE * getAppliedUpgrades(character));
+}
+
+// Mejoras listas para aplicar: las copias menos las ya aplicadas.
 function getStarUpgradesAvailable(character) {
     if (!isCharacterUnlocked(character)) return 0;
-    const earned = Math.min(getCharacterCopies(character.id), getStarRoom(character));
-    return Math.max(0, earned - getCharacterStars(character).extra);
+    return Math.max(0, Math.min(getCharacterCopies(character.id), COPIES_MAX) - getAppliedUpgrades(character));
 }
 
 // Aplica una mejora. Devuelve false si no había ninguna disponible.
 function applyStarUpgrade(character) {
     if (getStarUpgradesAvailable(character) < 1) return false;
     const all = getAllStarUpgrades();
-    all[character.id] = getCharacterStars(character).extra + 1;
+    all[character.id] = getAppliedUpgrades(character) + 1;
     localStorage.setItem(STAR_UPGRADES_KEY, JSON.stringify(all));
     return true;
 }
@@ -2252,7 +2265,7 @@ function spendEgoFuel(amount) {
     return true;
 }
 
-// El nivel se sube solo con monedas, igual para todos.
+// El nivel se sube solo con monedas, hasta su tope (ver getLevelCap).
 const LEVEL_MAX = 100;
 
 function getLevelUpCost(level) {
@@ -2264,7 +2277,7 @@ function getLevelUpCost(level) {
 function canCharacterLevelUp(character) {
     if (!isCharacterUnlocked(character)) return false;
     const level = getCharacterLevel(character.id);
-    if (level >= LEVEL_MAX) return false;
+    if (level >= getLevelCap(character)) return false;
     return getEgoFuel() >= getLevelUpCost(level);
 }
 
