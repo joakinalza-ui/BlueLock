@@ -16,15 +16,16 @@ const RUN_KEY = "bl_training_run";
 const SUPPORTS_KEY = "bl_training_supports";
 
 // Las 5 tarjetas, siempre en este orden. Cada una se llama como su
-// estadística y sube las que lleva: la principal (la primera de cada lista)
-// y las otras, con sus puntos base antes de multiplicadores.
+// estadística y sube las seis: la principal mucho (12), una segunda algo
+// (6) y las otras cuatro menos (4). Son los puntos base antes de
+// multiplicadores.
 const PRACTICE_ORDER = ["fisico", "velocidad", "tecnica", "tiro", "inteligencia"];
 const PRACTICES = {
-    fisico: { name: "Físico", gains: { fisico: 15, resistencia: 6, velocidad: 4 } },
-    velocidad: { name: "Velocidad", gains: { velocidad: 15, resistencia: 6, tiro: 4 } },
-    tecnica: { name: "Técnica", gains: { tecnica: 15, velocidad: 6, fisico: 4, tiro: 3 } },
-    tiro: { name: "Tiro", gains: { tiro: 15, fisico: 6, inteligencia: 4, tecnica: 3 } },
-    inteligencia: { name: "Inteligencia", gains: { inteligencia: 15, tecnica: 6, resistencia: 4 } },
+    fisico: { name: "Físico", gains: { fisico: 12, resistencia: 6, velocidad: 4, tecnica: 4, inteligencia: 4, tiro: 4 } },
+    velocidad: { name: "Velocidad", gains: { velocidad: 12, resistencia: 6, fisico: 4, tecnica: 4, inteligencia: 4, tiro: 4 } },
+    tecnica: { name: "Técnica", gains: { tecnica: 12, velocidad: 6, resistencia: 4, fisico: 4, inteligencia: 4, tiro: 4 } },
+    tiro: { name: "Tiro", gains: { tiro: 12, fisico: 6, resistencia: 4, velocidad: 4, tecnica: 4, inteligencia: 4 } },
+    inteligencia: { name: "Inteligencia", gains: { inteligencia: 12, tecnica: 6, resistencia: 4, velocidad: 4, fisico: 4, tiro: 4 } },
 };
 
 const CONDITIONS = [
@@ -40,13 +41,13 @@ const CONDITIONS = [
 // con un equipo de referencia (5 apoyos de su nivel) gana el primer partido
 // con un 90% y llega a las finales con un 70%; sin apoyos o con apoyos
 // flojos cuesta más, y con apoyos buenos menos.
-const RIVAL_BASE = [50, 288, 485, 684, 662, 617];
-const RIVAL_PER_START = [1.4, 2.19, 2.8, 3.89, 3.99, 3.99];
+const RIVAL_BASE = [50, 205, 383, 643, 660, 700];
+const RIVAL_PER_START = [1.4, 2.44, 3.05, 3.9, 3.8, 3.6];
 // Todo lo que sube en un entrenamiento (prácticas, descanso, partidos,
 // FLOW y bonus de campeón) se multiplica por esto, para llegar a la escala
 // de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
 // con 5 apoyos 3★ Nv.100) se llega a la S y la SS queda casi perfecta.
-const POINTS_SCALE = 2.6;
+const POINTS_SCALE = 2.1;
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
