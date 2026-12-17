@@ -62,7 +62,6 @@ let pickedSupports = [];
 // Práctica marcada: un toque la enseña y el segundo la entrena.
 let selected = null;
 
-const STAT_ICONS = { resistencia: "❤", velocidad: "»", fisico: "✊", tecnica: "◎", inteligencia: "✦", tiro: "⚽" };
 
 const $ = (id) => document.getElementById(id);
 const statLabel = (key) => TRAINED_STATS.find((s) => s.key === key).label;
@@ -345,7 +344,7 @@ function renderRun() {
         const gain = card && card.gains[s.key];
         return `
         <div class="tr-stat${s.key === profile.main ? " is-main" : ""}${gain ? " is-preview" : ""}" data-stat="${s.key}">
-            <span>${STAT_ICONS[s.key]} ${s.label}</span>
+            <span>${STAT_SVG_ICONS[s.key]} ${s.label}</span>
             <b>${run.six[s.key]}</b><i class="rk rk-${getTrainedRank(run.six[s.key])}">${getTrainedRank(run.six[s.key])}</i>
             ${gain ? `<em>+${gain}</em>` : ""}
         </div>`;

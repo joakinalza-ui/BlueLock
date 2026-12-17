@@ -999,11 +999,11 @@ const CARD_MULTIPLIER = { gold: 2, black: 3 };
 // Símbolo y color de cada tipo (el que sale en las esquinas de los retratos).
 const STAT_SVG_ICONS = {
     resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
-    velocidad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>',
-    fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0V5.500a2 2 0 0 1 4 0V8a2 2 0 0 1 3 1.700V14a7 7 0 0 1-7 7h-1.500A6.500 6.500 0 0 1 5 14.500z"/></svg>',
-    tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l9 6.600-3.400 10.600H6.400L3 9.100z"/></svg>',
+    velocidad: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.500 1.800 4.200 13.600h6l-1.300 8.600 9.500-12.200h-6.200z"/></svg>',
+    fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.500" y="8" width="3" height="8" rx="1"/><rect x="4.500" y="5.500" width="3.500" height="13" rx="1.200"/><rect x="8" y="10.600" width="8" height="2.800"/><rect x="16" y="5.500" width="3.500" height="13" rx="1.200"/><rect x="19.500" y="8" width="3" height="8" rx="1"/></svg>',
+    tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.500 5.500c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v4.300c0 .6.3 1.100.8 1.300l4.200 1.900c.4.200.9.300 1.300.4l3.700.9c1.600.4 2.700 1.800 2.700 3.400v1.500c0 .6-.4 1-1 1H4.500c-.6 0-1-.4-1-1z"/><rect x="5" y="20" width="1.800" height="2.200" rx=".6"/><rect x="9" y="20" width="1.800" height="2.200" rx=".6"/><rect x="13" y="20" width="1.800" height="2.200" rx=".6"/><rect x="17" y="20" width="1.800" height="2.200" rx=".6"/></svg>',
     inteligencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500l2.600 8 8 2.500-8 2.600L12 22.500l-2.600-7.900-8-2.600 8-2.500z"/></svg>',
-    tiro: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h5l1 5 5.500 1.500L21 15v4H3z"/></svg>',
+    tiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path fill="currentColor" d="M12 7.400l4.200 3.100-1.600 4.900H9.400L7.800 10.500z"/><path d="M12 7.400V2.800M16.200 10.500l4.200-1.400M14.600 15.400l2.700 3.700M9.400 15.400l-2.700 3.700M7.800 10.500 3.600 9.100"/></svg>',
 };
 const STAT_COLORS = { resistencia: "#ec4a6c", velocidad: "#1fb4ee", fisico: "#f08a1c", tecnica: "#a855f7", inteligencia: "#14b886", tiro: "#e8b60c" };
 
