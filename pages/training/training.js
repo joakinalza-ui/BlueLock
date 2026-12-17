@@ -46,7 +46,7 @@ const RIVAL_PER_START = [1.5, 2.55, 3.69, 5.02, 5.0, 4.7];
 // FLOW y bonus de campeón) se multiplica por esto, para llegar a la escala
 // de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
 // con 5 apoyos 3★ Nv.100) se llega a la S y la SS queda casi perfecta.
-const POINTS_SCALE = 2.5;
+const POINTS_SCALE = 2.9;
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
