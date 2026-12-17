@@ -426,8 +426,7 @@ body{
 .tile-stars i{ font-style:normal; color:#4a5568; }
 .tile-stars i.on{ color:#facc15; text-shadow:0 0 3px rgba(250,204,21,0.6); }
 .tile-stars i.extra{ color:#38bdf8; text-shadow:0 0 3px rgba(56,189,248,0.7); }
-.tile-type{ position:absolute; top:3px; right:3px; width:18px; height:18px; border-radius:5px; }
-.tile-type svg{ width:11px; height:11px; }
+.tile-type{ position:absolute; top:3px; right:3px; width:17px; height:21px; }
 .tile-rank{
     position:absolute;
     bottom:21px;

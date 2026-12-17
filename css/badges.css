@@ -1,16 +1,24 @@
 /* Chapa de tipo de un jugador: el símbolo de su estadística principal
-   (resistencia, velocidad, físico, técnica, inteligencia o tiro). */
+   (resistencia, velocidad, físico, técnica, inteligencia o tiro), con forma
+de banderín como en el juego. */
 .type-badge{
+    position:relative;
     display:inline-flex;
     align-items:center;
     justify-content:center;
     flex-shrink:0;
     width:20px;
-    height:20px;
-    border-radius:6px;
-    background:var(--c, #64748b);
-    border:1.5px solid #fff;
+    height:24px;
+    padding-bottom:3px;
+    background:#fff;
     color:#fff;
-    box-shadow:0 1px 4px rgba(0,0,0,0.5);
+    clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
 }
-.type-badge svg{ width:12px; height:12px; }
+.type-badge::before{
+    content:"";
+    position:absolute;
+    inset:1.5px;
+    background:var(--c, #64748b);
+    clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
+}
+.type-badge svg{ position:relative; width:74%; height:auto; aspect-ratio:1; }

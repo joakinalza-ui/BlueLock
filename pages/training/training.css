@@ -46,8 +46,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
     background:#0a1224; border:1px solid #1d3763; border-radius:10px;
     min-width:0;
 }
-.pick-type{ position:absolute; top:6px; right:6px; width:17px; height:17px; border-radius:5px; }
-.pick-type svg{ width:10px; height:10px; }
+.pick-type{ position:absolute; top:5px; right:5px; width:16px; height:20px; }
 .tr-pick img{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:7px; background:#050b18; }
 .tr-pick-name{ font-size:10px; font-weight:700; width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .tr-pick-info{ font-size:9.5px; color:#8fa3c7; }

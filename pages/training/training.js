@@ -36,10 +36,13 @@ const CONDITIONS = [
 // al nivel del jugador que entrenas.
 const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
-const RUN_VERSION = 4;
-// Puntos base de una práctica antes de multiplicadores.
-const MAIN_POINTS = 19;
-const SECOND_POINTS = 7;
+const RUN_VERSION = 5;
+// Puntos base de una práctica antes de multiplicadores: sube su estadística
+// principal, la segunda de la práctica y 1 o 2 estadísticas más al azar
+// (siempre entre 3 y 4 subidas, para que queden más equilibradas).
+const MAIN_POINTS = 15;
+const SECOND_POINTS = 6;
+const EXTRA_POINTS = [4, 3];
 // Repetir una práctica la sube de nivel (cada 3 veces).
 const PRACTICE_MAX_LEVEL = 5;
 const PRACTICE_USES_PER_LEVEL = 3;
@@ -300,6 +303,10 @@ function rollOffer() {
 
         const second = PRACTICES[card.stat].second;
         const points = { [card.stat]: MAIN_POINTS, [second]: SECOND_POINTS };
+        const others = shuffle(TRAINED_STATS.map((s) => s.key).filter((key) => key !== card.stat && key !== second));
+        EXTRA_POINTS.slice(0, chance(0.5) ? 1 : 2).forEach((extra, i) => {
+            points[others[i]] = extra;
+        });
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
