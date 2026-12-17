@@ -41,8 +41,8 @@ const CONDITIONS = [
 // con un equipo de referencia (4 apoyos de su nivel) gana el primer partido
 // con un 90% y llega a las finales con un 70%; sin apoyos o con apoyos
 // flojos cuesta más, y con apoyos buenos menos.
-const RIVAL_BASE = [50, 205, 383, 643, 660, 700];
-const RIVAL_PER_START = [1.4, 2.44, 3.05, 3.9, 3.8, 3.6];
+const RIVAL_BASE = [54, 221, 414, 694, 713, 756];
+const RIVAL_PER_START = [1.51, 2.64, 3.29, 4.21, 4.1, 3.89];
 // Todo lo que sube en un entrenamiento (prácticas, descanso, partidos,
 // FLOW y bonus de campeón) se multiplica por esto, para llegar a la escala
 // de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
@@ -96,6 +96,25 @@ function getCharacter(id) {
 
 function thumbOf(character) {
     return resolveAssetPath(character.sprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER);
+}
+
+// Las habilidades de entrenamiento del jugador entrenado valen enteras y
+// las de cada apoyo (las que ya tiene abiertas por su nivel) la mitad;
+// todas se suman.
+const SUPPORT_SKILL_SHARE = 0.5;
+
+function getRunSkillWeights() {
+    return [[run.heroId, 1], ...run.supports.map((id) => [id, SUPPORT_SKILL_SHARE])]
+        .map(([id, share]) => [getCharacter(id), share])
+        .filter(([character]) => character);
+}
+
+function getRunSkillGain(statKey, practiceStat) {
+    return getRunSkillWeights().reduce((sum, [c, share]) => sum + share * getSkillGainBonus(c, statKey, practiceStat), 0);
+}
+
+function getRunSkillTotal(kind) {
+    return getRunSkillWeights().reduce((sum, [c, share]) => sum + share * getSkillTotal(c, kind), 0);
 }
 
 // El nivel del jugador acelera su mejora (el doble en el nivel 100).
@@ -312,7 +331,7 @@ function rollOffer() {
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = growthRatios[key] / 100;
-            card.gains[key] = Math.round(points[key] * POINTS_SCALE * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getSkillGainBonus(hero, key, card.stat)));
+            card.gains[key] = Math.round(points[key] * POINTS_SCALE * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getRunSkillGain(key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
@@ -465,7 +484,7 @@ function train(index) {
 
     // Entrenar cansa; con un gran éxito no. En Extrema cuesta menos que
     // baje, y un Reto la baja seguro.
-    const tired = (run.condition === 0 ? 0.2 : 0.4) * (1 - getSkillTotal(getCharacter(run.heroId), "rest"));
+    const tired = (run.condition === 0 ? 0.2 : 0.4) * (1 - Math.min(0.9, getRunSkillTotal("rest")));
     const worse = !great && run.condition < CONDITIONS.length - 1 && (card.challenge || chance(tired));
     if (worse) run.condition += 1;
     if (getPracticeLevel(card.stat) > levelBefore) floatText(`${PRACTICES[card.stat].name} Nv.${getPracticeLevel(card.stat)}`, "info", 900);
@@ -480,7 +499,7 @@ function train(index) {
 function rest() {
     if (busy || run.pendingMatch !== null) return;
     busy = true;
-    run.condition = chance(Math.min(1, REST_EXTREME_CHANCE + getSkillTotal(getCharacter(run.heroId), "recover"))) ? 0 : 1;
+    run.condition = chance(Math.min(1, REST_EXTREME_CHANCE + getRunSkillTotal("recover"))) ? 0 : 1;
     floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info");
     let raised = [];
     if (chance(0.25)) {
@@ -604,7 +623,7 @@ function playMatch() {
 
     // Ganar un partido sube todas las estadísticas.
     const isFinal = index >= INTERIM_TURNS.length;
-    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * POINTS_SCALE * getLevelFactor(run.heroId) * (1 + getSkillTotal(getCharacter(run.heroId), "match")));
+    const bonus = Math.round((isFinal ? 27 + 7 * (index - INTERIM_TURNS.length) : 13 + 4 * index) * POINTS_SCALE * getLevelFactor(run.heroId) * (1 + getRunSkillTotal("match")));
     addToAll(bonus);
 
     if (index === INTERIM_TURNS.length + FINAL_MATCHES - 1) {
