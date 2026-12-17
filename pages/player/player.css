@@ -252,7 +252,8 @@ body{
     font-size:11px;
     font-weight:900;
 }
-.pf-card i{ font-style:normal; font-size:24px; line-height:1.1; margin-top:8px; }
+.pf-card i{ font-style:normal; line-height:1; margin-top:8px; color:#fff; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+.pf-card i svg{ display:block; width:26px; height:26px; }
 .pf-card span{ font-size:8.5px; font-weight:800; line-height:1.1; text-align:center; }
 
 /* Panel claro de abajo */
@@ -429,7 +430,8 @@ body{
     .player-meta-row{ margin-top:4px; }
     .pd-pill{ padding:3px 9px; }
     .pf-card{ width:44px; height:46px; }
-    .pf-card i{ font-size:19px; margin-top:7px; }
+    .pf-card i{ margin-top:7px; }
+    .pf-card i svg{ width:21px; height:21px; }
     .pf-card span{ display:none; }
     .pf-card.is-locked span{ display:block; }
     .pf-cards{ padding:2px 14px 6px; }

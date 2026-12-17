@@ -702,7 +702,8 @@ function getCharacterShape(character) {
 // Su tipo (estadística principal) y su segundo tipo: al entrenar son las
 // que más rápido suben. Si no traen segundo tipo se usa el de su práctica.
 const STAT_SECOND = { tiro: "fisico", tecnica: "velocidad", resistencia: "velocidad", velocidad: "resistencia", fisico: "resistencia", inteligencia: "tecnica" };
-const STAT_PRACTICE_NAME = { tiro: "Tiro a puerta", tecnica: "Conducción", resistencia: "Ida y vuelta", velocidad: "Sprints", fisico: "Gimnasio", inteligencia: "Visualización" };
+// Las tarjetas se llaman igual que la estadística que suben.
+const STAT_PRACTICE_NAME = Object.fromEntries(TRAINED_STATS.map((s) => [s.key, s.label]));
 
 function getTrainingProfile(character) {
     if (character.tipo) return { main: character.tipo, second: character.tipo2 || STAT_SECOND[character.tipo] };
@@ -774,7 +775,7 @@ function getTrainingSkills(character) {
         const values = slot.values || SKILL_VALUES[slot.kind];
         let text = texts[slot.kind];
         if (slot.kind === "stat") text = `Aumento de ${getStatLabel(slot.stat)} en entrenamiento`;
-        if (slot.kind === "practice") text = `Aumento de ${getStatLabel(slot.stat)} en ${STAT_PRACTICE_NAME[slot.stat]}`;
+        if (slot.kind === "practice") text = `Aumento en la tarjeta de ${STAT_PRACTICE_NAME[slot.stat]}`;
         return {
             kind: slot.kind,
             stat: slot.stat || null,
@@ -1003,7 +1004,7 @@ const CARD_MULTIPLIER = { gold: 2, black: 3 };
 // Símbolo y color de cada tipo (el que sale en las esquinas de los retratos).
 const STAT_SVG_ICONS = {
     resistencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C1 8.6 2.9 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.900 6.200 15.400 5 17.600 5 21.100 5 23 8.600 21.600 11.700 19.500 16.300 12 21 12 21z"/></svg>',
-    velocidad: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(24 0) scale(-1 1)"><path d="M1.500 15.800c0-.8.500-1.400 1.200-1.600l3.300-.7 1.800-3.300c.3-.5.9-.7 1.400-.4l1.200.8c.9.6 2 1 3.100 1.100l1.700.2c1.600.2 2.800 1.600 2.800 3.200V18c0 .6-.4 1-1 1H2.500c-.6 0-1-.4-1-1z"/><path d="M16.200 10.800c1.900-.1 3.600-1.200 4.800-3.200.5 2-.1 3.900-1.700 5.100z"/><path d="M16.800 13c2-.1 3.800-1.100 5.100-2.800.3 2-.6 3.800-2.300 4.800z"/><path d="M17 15.300c1.800.1 3.300-.6 4.500-1.900-.1 1.700-1.100 3-2.600 3.700z"/></g></svg>',
+    velocidad: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.500 1.800 4.200 13.600h6l-1.300 8.600 9.500-12.200h-6.200z"/></svg>',
     fisico: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.500" y="8" width="3" height="8" rx="1"/><rect x="4.500" y="5.500" width="3.500" height="13" rx="1.200"/><rect x="8" y="10.600" width="8" height="2.800"/><rect x="16" y="5.500" width="3.500" height="13" rx="1.200"/><rect x="19.500" y="8" width="3" height="8" rx="1"/></svg>',
     tecnica: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l9 6.600-3.400 10.600H6.400L3 9.100z"/></svg>',
     inteligencia: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500l2.600 8 8 2.500-8 2.600L12 22.500l-2.600-7.900-8-2.600 8-2.500z"/></svg>',
@@ -1016,8 +1017,6 @@ function buildTypeBadge(character, extraClass) {
     if (!character.tipo) return "";
     return `<span class="type-badge ${extraClass || ""}" style="--c:${STAT_COLORS[character.tipo]}" title="${getStatLabel(character.tipo)}">${STAT_SVG_ICONS[character.tipo]}</span>`;
 }
-
-const STAT_PRACTICE_ICON = { tiro: "⚽", tecnica: "👟", resistencia: "🔁", velocidad: "⚡", fisico: "💪", inteligencia: "🧠" };
 
 // Como mucho 3 tarjetas, que se desbloquean con el nivel: la 1.ª siempre,
 // la 2.ª en el Nv.65 y la 3.ª en el Nv.100 (en los de 3★ la 3.ª es la negra).

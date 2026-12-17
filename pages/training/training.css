@@ -230,11 +230,9 @@ button{ font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highligh
     font-size:9px; font-weight:800; line-height:1.1; text-align:center; color:#f4f6fb;
 }
 .tr-card.is-gold .tr-card-name{ color:#3a2600; }
-.tr-card-icon{
-    font-size:27px; line-height:1.2; margin:1px 0;
-    filter:grayscale(1) brightness(1.7) drop-shadow(0 0 3px rgba(255,255,255,0.45)); opacity:0.92;
-}
-.tr-card.is-gold .tr-card-icon{ filter:grayscale(1) brightness(0.25) drop-shadow(0 0 2px rgba(255,236,160,0.6)); opacity:0.85; }
+.tr-card-icon{ display:flex; margin:1px 0; color:#f4f6fb; filter:drop-shadow(0 0 3px rgba(255,255,255,0.4)); opacity:0.95; }
+.tr-card-icon svg{ width:28px; height:28px; }
+.tr-card.is-gold .tr-card-icon{ color:#3a2600; filter:drop-shadow(0 0 2px rgba(255,236,160,0.6)); }
 .tr-card-mates{ display:flex; justify-content:center; align-items:center; height:19px; width:100%; }
 .tr-card-mates img{ width:17px; height:17px; border-radius:3px; object-fit:cover; border:1.5px solid #fff; background:#050b18; }
 .tr-card-mates img + img{ margin-left:-6px; }

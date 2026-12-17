@@ -61,7 +61,7 @@ function renderSkills() {
 function renderCards() {
     document.getElementById("player-cards").innerHTML = getCharacterCards(character).map((card) =>
         card.unlocked
-            ? `<div class="pf-card${card.color === "black" ? " is-black" : ""}"><b>×${card.multiplier}</b><i>${STAT_PRACTICE_ICON[card.stat]}</i><span>${STAT_PRACTICE_NAME[card.stat]}</span></div>`
+            ? `<div class="pf-card${card.color === "black" ? " is-black" : ""}"><b>×${card.multiplier}</b><i>${STAT_SVG_ICONS[card.stat]}</i><span>${STAT_PRACTICE_NAME[card.stat]}</span></div>`
             : `<div class="pf-card is-locked"><b>×${card.multiplier}</b><i>🔒</i><span>Nv.${card.unlockLevel}</span></div>`
     ).join("");
 }

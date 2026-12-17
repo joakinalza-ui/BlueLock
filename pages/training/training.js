@@ -15,13 +15,16 @@ const MAX_SUPPORTS = 5;
 const RUN_KEY = "bl_training_run";
 const SUPPORTS_KEY = "bl_training_supports";
 
+// Las 5 tarjetas, siempre en este orden. Cada una se llama como su
+// estadística y sube las que lleva: la principal (la primera de cada lista)
+// y las otras, con sus puntos base antes de multiplicadores.
+const PRACTICE_ORDER = ["fisico", "velocidad", "tecnica", "inteligencia", "tiro"];
 const PRACTICES = {
-    tiro: { name: "Tiro a puerta", icon: "⚽", second: "fisico" },
-    tecnica: { name: "Conducción", icon: "👟", second: "velocidad" },
-    resistencia: { name: "Ida y vuelta", icon: "🔁", second: "velocidad" },
-    velocidad: { name: "Sprints", icon: "⚡", second: "resistencia" },
-    fisico: { name: "Gimnasio", icon: "💪", second: "resistencia" },
-    inteligencia: { name: "Visualiza­ción", icon: "🧠", second: "tecnica" },
+    fisico: { name: "Físico", gains: { fisico: 15, resistencia: 6, velocidad: 4 } },
+    velocidad: { name: "Velocidad", gains: { velocidad: 15, resistencia: 6, tiro: 4 } },
+    tecnica: { name: "Técnica", gains: { tecnica: 15, velocidad: 6, fisico: 4, tiro: 3 } },
+    inteligencia: { name: "Inteligencia", gains: { inteligencia: 15, tecnica: 6, resistencia: 4 } },
+    tiro: { name: "Tiro", gains: { tiro: 15, fisico: 6, inteligencia: 4, tecnica: 3 } },
 };
 
 const CONDITIONS = [
@@ -36,13 +39,7 @@ const CONDITIONS = [
 // al nivel del jugador que entrenas.
 const RIVAL_STRENGTH = [165, 260, 360, 420, 480, 540];
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
-const RUN_VERSION = 5;
-// Puntos base de una práctica antes de multiplicadores: sube su estadística
-// principal, la segunda de la práctica y 1 o 2 estadísticas más al azar
-// (siempre entre 3 y 4 subidas, para que queden más equilibradas).
-const MAIN_POINTS = 15;
-const SECOND_POINTS = 6;
-const EXTRA_POINTS = [4, 3];
+const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
 const PRACTICE_MAX_LEVEL = 5;
 const PRACTICE_USES_PER_LEVEL = 3;
@@ -54,6 +51,8 @@ const UNION_BONUS = 1.25;
 const CHALLENGE_CHANCE = 0.25;
 const CHALLENGE_BONUS = 1.5;
 const REDRAWS = 3;
+// Descansar casi siempre deja la condición en Extrema.
+const REST_EXTREME_CHANCE = 0.95;
 // El FLOW se carga entrenando bien y estalla antes de las finales.
 const FLOW_THRESHOLDS = [5, 10, 15];
 const FLOW_BONUS = [0, 12, 24, 40];
@@ -255,7 +254,7 @@ function startRun() {
     Object.entries(getStartBonuses(pickedSupports)).forEach(([key, points]) => {
         six[key] += points;
     });
-    run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 2, six, pendingMatch: null, offer: null, uses: {}, flow: 0, redraws: REDRAWS };
+    run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 1, six, pendingMatch: null, offer: null, uses: {}, flow: 0, redraws: REDRAWS };
     run.offer = rollOffer();
     saveRun();
     showRun();
@@ -265,10 +264,7 @@ function startRun() {
 function rollOffer() {
     const hero = getCharacter(run.heroId);
     const profile = getTrainingProfile(hero);
-    const keys = shuffle(TRAINED_STATS.map((s) => s.key)).slice(0, 5);
-    const cards = TRAINED_STATS.map((s) => s.key)
-        .filter((key) => keys.includes(key))
-        .map((key) => ({ stat: key, mates: [], gold: false, gains: {} }));
+    const cards = PRACTICE_ORDER.map((key) => ({ stat: key, mates: [], gold: false, gains: {} }));
 
     // Cada apoyo suele aparecer en una práctica, a veces atraído por las
     // de sus cartas.
@@ -301,12 +297,7 @@ function rollOffer() {
             return sum + 0.08 + 0.17 * (getCharacterLevel(mate.id) / LEVEL_MAX) + 0.015 * support.rarity;
         }, 0);
 
-        const second = PRACTICES[card.stat].second;
-        const points = { [card.stat]: MAIN_POINTS, [second]: SECOND_POINTS };
-        const others = shuffle(TRAINED_STATS.map((s) => s.key).filter((key) => key !== card.stat && key !== second));
-        EXTRA_POINTS.slice(0, chance(0.5) ? 1 : 2).forEach((extra, i) => {
-            points[others[i]] = extra;
-        });
+        const points = PRACTICES[card.stat].gains;
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = key === profile.main ? 1.25 : key === profile.second ? 1.12 : 1;
@@ -387,7 +378,7 @@ function renderRun() {
         button.innerHTML = `
             ${tag ? `<span class="tr-card-tag">${tag}</span>` : ""}
             <span class="tr-card-mates">${mates}</span>
-            <span class="tr-card-icon">${practice.icon}</span>
+            <span class="tr-card-icon">${STAT_SVG_ICONS[offer.stat]}</span>
             <span class="tr-card-name">${practice.name}</span>
             <span class="tr-card-go">${index === selected ? "ENTRENAR" : `Nv.${offer.level || 1}`}</span>
         `;
@@ -477,7 +468,7 @@ function train(index) {
 function rest() {
     if (busy || run.pendingMatch !== null) return;
     busy = true;
-    run.condition = chance(0.3 + getSkillTotal(getCharacter(run.heroId), "recover")) ? 0 : 1;
+    run.condition = chance(Math.min(1, REST_EXTREME_CHANCE + getSkillTotal(getCharacter(run.heroId), "recover"))) ? 0 : 1;
     floatText(`Condición: ${CONDITIONS[run.condition].name}`, "info");
     let raised = [];
     if (chance(0.25)) {
