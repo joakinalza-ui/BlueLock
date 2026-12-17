@@ -1139,7 +1139,7 @@ const STARS_MAX = 5;
 const STAR_STEPS_KEY = "bl_star_steps";
 const LEVEL_CAP_BASE = 50;
 // Copias que pide cada estrella que le falta, en orden. La última pide una más.
-const STAR_STEP_COSTS = { 3: [1, 2], 2: [2, 2, 3], 1: [3, 3, 3, 4] };
+const STAR_STEP_COSTS = { 3: [1, 2], 2: [3, 3, 4], 1: [5, 5, 5, 6] };
 
 function getAllStarSteps() {
     try {
