@@ -1141,7 +1141,7 @@ const STAR_STEPS_KEY = "bl_star_steps";
 const LEVEL_CAP_BASE = 50;
 const LEVEL_CAP_PER_UPGRADE = 10;
 // Copias que pide cada una de las 5 mejoras, en orden. La última pide una más.
-const STAR_STEP_COSTS = { 3: [1, 1, 1, 1, 2], 2: [2, 2, 2, 2, 3], 1: [4, 4, 4, 4, 5] };
+const STAR_STEP_COSTS = { 3: [1, 1, 1, 1, 2], 2: [3, 3, 3, 3, 4], 1: [5, 5, 5, 5, 6] };
 
 function getAllStarSteps() {
     try {
