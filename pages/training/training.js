@@ -48,6 +48,10 @@ const RIVAL_PER_START = [1.51, 2.64, 3.29, 4.21, 4.1, 3.89];
 // de 0 a 9999 de las estadísticas: con el mejor equipo posible (un 3★ Nv.100
 // con 4 apoyos 3★ Nv.100) se llega a la S y la SS queda casi perfecta.
 const POINTS_SCALE = 2.1;
+// Cerca del tope cuesta más: a partir de "start" lo que sube una práctica
+// va bajando hasta "min" (la fracción que queda) justo en el 9999, así
+// que llegar a tener muchas estadísticas al máximo es muy difícil.
+const STAT_FALLOFF = { start: 4500, min: 0.1 };
 const RARITY_GROWTH = { 1: 0.9, 2: 0.95, 3: 1 };
 const RUN_VERSION = 6;
 // Repetir una práctica la sube de nivel (cada 3 veces).
@@ -96,6 +100,12 @@ function getCharacter(id) {
 
 function thumbOf(character) {
     return resolveAssetPath(character.sprite ? getCharacterThumbSprite(character) : PLAYER_DETAIL_PLACEHOLDER);
+}
+
+function getFalloff(value) {
+    const { start, min } = STAT_FALLOFF;
+    if (value <= start) return 1;
+    return Math.max(min, 1 - (1 - min) * (value - start) / (STAT_MAX - start));
 }
 
 // Las habilidades de entrenamiento del jugador entrenado valen enteras y
@@ -331,7 +341,7 @@ function rollOffer() {
         const luck = rand(0.9, 1.1);
         Object.keys(points).forEach((key) => {
             const growth = growthRatios[key] / 100;
-            card.gains[key] = Math.round(points[key] * POINTS_SCALE * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getRunSkillGain(key, card.stat)));
+            card.gains[key] = Math.round(getFalloff(run.six[key]) * points[key] * POINTS_SCALE * speed * growth * (1 + help) * luck * boost * card.multiplier * (1 + getRunSkillGain(key, card.stat)));
         });
         card.great = Math.min(0.8, 0.05 + 0.14 * card.mates.length + (card.gold ? 0.1 : 0));
     });
@@ -456,7 +466,7 @@ function addPoints(gains) {
 }
 
 function addToAll(points) {
-    addPoints(Object.fromEntries(TRAINED_STATS.map((s) => [s.key, points])));
+    addPoints(Object.fromEntries(TRAINED_STATS.map((s) => [s.key, Math.round(points * getFalloff(run.six[s.key]))])));
 }
 
 function markUp(keys) {
