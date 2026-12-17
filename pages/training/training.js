@@ -285,10 +285,11 @@ function rollOffer() {
         const card = own.length && chance(0.3) ? pick(own) : pick(cards);
         card.mates.push({ id, card: getSupportCardType(support, card.stat) });
     });
-    // Si el apoyo trae una tarjeta de esta práctica, lo que sube se
-    // multiplica (dorada x3, negra x5); con varias vale la mejor.
+    // Si un apoyo o el propio jugador entrenado trae una tarjeta de esta
+    // práctica, lo que sube se multiplica (dorada x3, negra x5); con
+    // varias vale la mejor.
     cards.forEach((card) => {
-        card.multiplier = Math.max(1, ...card.mates.map((mate) => CARD_MULTIPLIER[mate.card] || 1));
+        card.multiplier = Math.max(1, CARD_MULTIPLIER[getSupportCardType(hero, card.stat)] || 1, ...card.mates.map((mate) => CARD_MULTIPLIER[mate.card] || 1));
         card.gold = card.multiplier > 1;
     });
 
