@@ -18,13 +18,13 @@ const SUPPORTS_KEY = "bl_training_supports";
 // Las 5 tarjetas, siempre en este orden. Cada una se llama como su
 // estadística y sube las que lleva: la principal (la primera de cada lista)
 // y las otras, con sus puntos base antes de multiplicadores.
-const PRACTICE_ORDER = ["fisico", "velocidad", "tecnica", "inteligencia", "tiro"];
+const PRACTICE_ORDER = ["fisico", "velocidad", "tecnica", "tiro", "inteligencia"];
 const PRACTICES = {
     fisico: { name: "Físico", gains: { fisico: 15, resistencia: 6, velocidad: 4 } },
     velocidad: { name: "Velocidad", gains: { velocidad: 15, resistencia: 6, tiro: 4 } },
     tecnica: { name: "Técnica", gains: { tecnica: 15, velocidad: 6, fisico: 4, tiro: 3 } },
-    inteligencia: { name: "Inteligencia", gains: { inteligencia: 15, tecnica: 6, resistencia: 4 } },
     tiro: { name: "Tiro", gains: { tiro: 15, fisico: 6, inteligencia: 4, tecnica: 3 } },
+    inteligencia: { name: "Inteligencia", gains: { inteligencia: 15, tecnica: 6, resistencia: 4 } },
 };
 
 const CONDITIONS = [
@@ -252,7 +252,7 @@ function startRun() {
     const hero = getCharacter(pickedHeroId);
     const six = getBaseStats(hero, getCharacterLevel(hero.id));
     Object.entries(getStartBonuses(pickedSupports)).forEach(([key, points]) => {
-        six[key] += points;
+        six[key] = Math.min(STAT_MAX, six[key] + points);
     });
     run = { v: RUN_VERSION, heroId: hero.id, supports: pickedSupports.slice(), turn: 1, condition: 1, six, pendingMatch: null, offer: null, uses: {}, flow: 0, redraws: REDRAWS };
     run.offer = rollOffer();
@@ -420,7 +420,7 @@ function floatText(text, kind, delay = 0) {
 
 function addPoints(gains) {
     Object.keys(gains).forEach((key) => {
-        run.six[key] += gains[key];
+        run.six[key] = Math.min(STAT_MAX, run.six[key] + gains[key]);
     });
 }
 

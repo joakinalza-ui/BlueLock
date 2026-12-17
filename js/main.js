@@ -641,11 +641,13 @@ const TRAINED_STATS = [
     { key: "tiro", label: "Tiro" },
 ];
 
-// Letra de cada estadística (y de la media de las 6). Calibrada con
-// entrenamientos simulados: un Nv.1 sin apoyos acaba en F, uno con apoyos en
-// E/D, un Nv.50 con apoyos en C, un Nv.100 con apoyos en S, y la SS queda
-// solo para entrenamientos casi perfectos.
-const TRAINED_RANKS = [["G", 0], ["F", 400], ["E", 650], ["D", 900], ["C", 1200], ["B", 1500], ["A", 1800], ["S", 2100], ["SS", 2450]];
+// Ninguna estadística pasa de 9999.
+const STAT_MAX = 9999;
+
+// Letra de cada estadística (y de la media de las 6): las 9 letras se
+// reparten a partes iguales entre 0 y 9999 (G 0, F 1111, E 2222... SS 8889).
+const TRAINED_RANK_LETTERS = ["G", "F", "E", "D", "C", "B", "A", "S", "SS"];
+const TRAINED_RANKS = TRAINED_RANK_LETTERS.map((letter, i) => [letter, Math.round(i * (STAT_MAX + 1) / TRAINED_RANK_LETTERS.length)]);
 
 function getTrainedRank(value) {
     let letter = TRAINED_RANKS[0][0];
@@ -679,7 +681,7 @@ function getBaseStats(character, level) {
     const shape = getCharacterShape(character);
     const six = {};
     TRAINED_STATS.forEach((s) => {
-        six[s.key] = Math.round(shape[s.key] * factor);
+        six[s.key] = Math.min(STAT_MAX, Math.round(shape[s.key] * factor));
     });
     return six;
 }
@@ -1449,7 +1451,7 @@ function getStatsAtRivalLevel(character, level) {
     const shape = sumStats(own) / TRAINED_STATS.length;
     const six = {};
     TRAINED_STATS.forEach((s) => {
-        six[s.key] = Math.round((average * own[s.key]) / shape);
+        six[s.key] = Math.min(STAT_MAX, Math.round((average * own[s.key]) / shape));
     });
     return six;
 }
