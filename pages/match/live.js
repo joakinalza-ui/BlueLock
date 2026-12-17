@@ -121,7 +121,7 @@ function paintField() {
 
 // --- Cara a cara ---
 
-const getStatLabel = (key) => (key ? TRAINED_STATS.find((s) => s.key === key).label : "Defensa");
+const getDuelStatLabel = (key) => (key ? TRAINED_STATS.find((s) => s.key === key).label : "Defensa");
 
 function paintCard(side, character, role, statKey, value, fallbackLabel) {
     const card = el(`lm-card-${side}`);
@@ -133,7 +133,7 @@ function paintCard(side, character, role, statKey, value, fallbackLabel) {
     img.classList.toggle("is-action", isActionArt(character.sprite));
     img.alt = character.name;
     card.querySelector(".lm-player").textContent = character.name;
-    card.querySelector(".lm-stat-name").textContent = statKey ? getStatLabel(statKey) : fallbackLabel;
+    card.querySelector(".lm-stat-name").textContent = statKey ? getDuelStatLabel(statKey) : fallbackLabel;
     card.querySelector(".lm-stat-value").textContent = Math.round(value);
 }
 
@@ -223,7 +223,7 @@ function renderAttackActions() {
             `<span class="lm-action-icon">${info.icon}</span>
              <span class="lm-action-label">${info.label}</span>
              <span class="lm-odds ${getOddsClass(percent)}">${percent}%</span>
-             <span class="lm-hint">${getStatLabel(duel.statKey)}</span>
+             <span class="lm-hint">${getDuelStatLabel(duel.statKey)}</span>
              <span class="lm-hint">${hint}</span>`,
             () => playAttack(action)
         );
@@ -243,7 +243,7 @@ function renderDefenseActions() {
             "lm-action is-defense",
             `<span class="lm-action-icon">${info.icon}</span>
              <span class="lm-action-label">${info.label}</span>
-             <span class="lm-hint">${getStatLabel(duel.statKey)} ${Math.round(duel.params.myStat)}</span>
+             <span class="lm-hint">${getDuelStatLabel(duel.statKey)} ${Math.round(duel.params.myStat)}</span>
              <span class="lm-hint">${info.hint}</span>`,
             () => playDefense(choice)
         );
